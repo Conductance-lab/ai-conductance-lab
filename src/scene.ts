@@ -2,7 +2,7 @@
 // 高亮只改颜色缓冲、选中只改两个实例的矩阵 —— 都不重建几何。
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { DISCIPLINES, GROUPS, NODE_DISC, NODES } from './data'
+import { NODE_DISC, NODES } from './data'
 import type { Graph } from './graph'
 import { R_COURSE, R_DOWN, R_NONE, R_RELATED, R_SELF, R_UP } from './graph'
 
@@ -146,8 +146,9 @@ export class View {
   }
 
   // ══════════════════════════════════════════════════════════════════════
-  // 装饰层：星空 + 大地 + 七个方向的扇形底盘 + 逐层投影环
+  // 装饰层：星空 + 大地 + 底盘七个「方向」扇区与文字
   // 全部用 AdditiveBlending + depthWrite:false，所以不会遮挡节点。
+  // （曾有过一版「把图例类别投影到地面上」的分类环，按用户要求已整段删除）
   // ══════════════════════════════════════════════════════════════════════
   private buildDecor(discHex: string[]) {
     const g = this.g
@@ -297,98 +298,6 @@ export class View {
       const hgt = maxR * 0.085
       sp.scale.set(hgt * (sp.userData.aspect as number), hgt, 1)
       this.scene.add(sp)
-    }
-
-    // ── 地面分类环：把图例上的类别投影到大地面上 ──
-    // 一道环 = 一个**门类**（图例里的分组），环上按**专业类**的色相画区块，
-    // 每个区块只画在「该类节点实际占据的角度」上；门类名压在环带外侧，
-    // 专业类名压在各自区块上。环的半径顺序按门类在树里的**平均深度**，
-    // 于是地面读起来就是这棵树纵向结构的投影（浅的靠内、深的靠外）。
-    const usedGroup = new Set<string>()
-    for (let i = 0; i < g.n; i++) usedGroup.add(DISCIPLINES[NODE_DISC[i]]?.group ?? '')
-    const groups: string[] = []
-    for (const grp of GROUPS) if (usedGroup.has(grp.code)) groups.push(grp.code)
-    const groupMeanDepth = (code: string) => {
-      let s = 0
-      let c = 0
-      for (let i = 0; i < g.n; i++) {
-        if (DISCIPLINES[NODE_DISC[i]]?.group !== code) continue
-        s += g.depth[i]
-        c++
-      }
-      return c ? s / c : 0
-    }
-    groups.sort((a, b) => groupMeanDepth(a) - groupMeanDepth(b) || (a < b ? -1 : 1))
-
-    const BINS = 360
-    const ringR0 = maxR * 0.42
-    const ringR1 = maxR * 3.0
-    const dr = (ringR1 - ringR0) / Math.max(1, groups.length)
-    const bw = dr * 0.66
-    for (let gi = 0; gi < groups.length; gi++) {
-      const code = groups[gi]
-      const r = ringR0 + (gi + 0.5) * dr
-      const inGroup: number[] = []
-      for (let i = 0; i < g.n; i++) {
-        if (DISCIPLINES[NODE_DISC[i]]?.group === code && !inGroup.includes(NODE_DISC[i])) {
-          inGroup.push(NODE_DISC[i])
-        }
-      }
-      let gMin = Number.POSITIVE_INFINITY
-      let gMax = Number.NEGATIVE_INFINITY
-      for (const d of inGroup) {
-        const bins = new Uint8Array(BINS)
-        for (let i = 0; i < g.n; i++) {
-          if (NODE_DISC[i] !== d) continue
-          const a = Math.atan2(pos[i * 3 + 2], pos[i * 3])
-          let b = Math.floor(((a + Math.PI) / (Math.PI * 2)) * BINS)
-          if (b < 0) b += BINS
-          if (b >= BINS) b -= BINS
-          bins[b] = 1
-        }
-        col.set(discHex[d] ?? '#8fa6c4')
-        let start = -1
-        let bestS = -1
-        let bestL = 0
-        for (let b = 0; b <= BINS; b++) {
-          const on = b < BINS && bins[b] === 1
-          if (on && start < 0) start = b
-          if (!on && start >= 0) {
-            const len = b - start
-            if (len > bestL) {
-              bestL = len
-              bestS = start
-            }
-            const a0 = (start / BINS) * Math.PI * 2 - Math.PI
-            const a1 = (b / BINS) * Math.PI * 2 - Math.PI
-            pushSector(col, yBase + 0.3, a0, a1, r - bw / 2, r + bw / 2, 0.62)
-            gMin = Math.min(gMin, a0)
-            gMax = Math.max(gMax, a1)
-            start = -1
-          }
-        }
-        // 专业类名压在它自己最宽的那段弧中间
-        if (bestS >= 0) {
-          const mid = ((bestS + bestL / 2) / BINS) * Math.PI * 2 - Math.PI
-          const sp = this.makeLabel(DISCIPLINES[d]?.name ?? String(d), '#' + col.getHexString())
-          sp.position.set(Math.cos(mid) * r, yBase + span * 0.008, Math.sin(mid) * r)
-          const hgt = Math.max(maxR * 0.019, bw * 0.62)
-          sp.scale.set(hgt * (sp.userData.aspect as number), hgt, 1)
-          this.scene.add(sp)
-        }
-      }
-      // 门类名：压在环带外侧、该门类占据角度的中间
-      if (Number.isFinite(gMin)) {
-        const mid = (gMin + gMax) / 2
-        const code2 = DISCIPLINES.findIndex(x => x.group === code)
-        const label = GROUPS.find(x => x.code === code)?.name ?? code
-        const cc = new THREE.Color(discHex[code2] ?? '#8fa6c4')
-        const sp = this.makeLabel(label, '#' + cc.getHexString())
-        sp.position.set(Math.cos(mid) * (r + bw * 0.95), yBase + span * 0.014, Math.sin(mid) * (r + bw * 0.95))
-        const hgt = Math.max(maxR * 0.032, bw * 0.85)
-        sp.scale.set(hgt * (sp.userData.aspect as number), hgt, 1)
-        this.scene.add(sp)
-      }
     }
 
     const geo = new THREE.BufferGeometry()
