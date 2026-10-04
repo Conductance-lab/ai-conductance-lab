@@ -78,24 +78,19 @@ const A_NODE_RELATED = 0.8
 // 定格在 0.2 —— 明显退到后面，但依旧看得见个体。
 const A_NODE_DIM = 0.2
 const A_EDGE_LIT = 1
-// ── 缩放/平移灵敏度（每屏幕像素的百分比，线性）────────────────────────────
-// ── 滚轮 / 触控板 ──
-// 鼠标滚轮一格 ≈ 100px（Windows 普遍 100/120）且**只有竖直分量**；
-// 触控板每一步只有 1~10px（快速甩动时单次也能到 60~100px，但通常带横向分量）。
-// ★ 关键：**一次连续手势只判定一次**（间隔超过 WHEEL_IDLE 才算新手势）。
-//   若按单次 delta 逐事件分流，「横滑起手 → 中途转斜滑」会在平移/缩放之间跳变。
-const WHEEL_IDLE = 200 // ms：两次滚轮之间超过它 = 新手势，重新判定设备
-const MOUSE_NOTCH_PX = 80 // 像素模式下 |ΔY| ≥ 它、且无横向分量 → 鼠标滚轮一格
-const ZOOM_PER_PX_MOUSE = 0.0005 // 鼠标滚轮：100px → 5%
+// ── 缩放/平移灵敏度（每屏幕像素的百分比，线性）──
+// 滚轮 / 触控板：**统一按二维控制处理**
+// ★ 不判断设备类型、不猜手势意图：
+//   无 Ctrl 的滚轮 / 双指滑动 → **二维平移**（横、竖、斜滑全是同一条路径）
+//   Ctrl+滚轮 / 双指捏合       → 缩放
+// Ctrl 缩放内部要分两档，靠**步长**而不是设备区分（一整格 ≈100px vs 捏合的一小步）：
+const CTRL_NOTCH_PX = 80 // |Δy| ≥ 它 = 真滚轮一整格 → 中档；否则 = 捏合小步 → 细档
 const ZOOM_PER_PX_CTRL = 0.0002 // Ctrl+滚轮（真滚轮一格）：100px → 2%
-const ZOOM_PER_PX_PAD = 0.004 // 触控板捏合（小步长）：5px → 2%
+const ZOOM_PER_PX_PAD = 0.004 // 双指捏合（小步长）：5px → 2%
 // 平移阻尼：与 OrbitControls 的 dampingFactor 共用同一个值
 const PAN_DAMP = 0.08
 // 无关的线：同为默认线的约 60%，看得出"退到后面"，又不会断成一片黑
 const A_EDGE_DIM = 0.24
-
-/** 一次滚轮手势判定出的设备类型（none = 尚未判定） */
-type WheelKind = 'none' | 'pad' | 'mouse'
 
 /** 三种高亮互斥：none = 全局默认；disc / course / node 各自按 id 高亮 */
 export type ViewMode = 'none' | 'disc' | 'course' | 'node'
@@ -110,12 +105,8 @@ export class View {
   private zoomTarget = 0
   private readonly tmpDir = new THREE.Vector3()
   private readonly tmpUp = new THREE.Vector3()
-  /** 待平移量（世界单位）：触控板横滑/竖滑与 Shift+拖 都累加到它，每帧阻尼消耗 */
+  /** 待平移量（世界单位）：滚轮/双指滑动与 Shift+拖 都累加到它，每帧阻尼消耗 */
   private readonly panPending = new THREE.Vector3()
-  /** 当前滚轮手势的判定结果；一次连续手势内不变（见 onWheel） */
-  private wheelKind: WheelKind = 'none'
-  /** 上一次 wheel 事件的时刻（ms） */
-  private wheelAt = 0
   /** 触摸屏触点：pointerId → 最新位置（两指捏合缩放用；双指平移交给 OrbitControls） */
   private readonly touchPts = new Map<number, { x: number; y: number }>()
   /** 上一次测到的两指间距（0 = 不足两指） */
@@ -1032,7 +1023,7 @@ export class View {
   }
 
   /**
-   * 触控板横滑/竖滑、Shift+拖 的平移：累加到 panPending，由 applyDampedPan 每帧阻尼消耗
+   * 滚轮/双指滑动、Shift+拖 的平移：累加到 panPending，由 applyDampedPan 每帧阻尼消耗
    * （与 OrbitControls 给旋转/平移的 dampingFactor 同一套手感）。
    */
   private panByPixels(dx: number, dy: number) {
@@ -1064,18 +1055,10 @@ export class View {
   /**
    * 滚轮 / 触控板 / 捏合 的唯一入口。
    *
-   * ★ 设计原则：**一次连续手势只判定一次设备类型**（间隔 > WHEEL_IDLE 算新手势），
-   *   之后整段手势沿用同一结论。绝不能逐事件按单次 delta 分流：
-   *   横滑起手、中途转斜滑时两个轴此消彼长，会在「平移 / 缩放」之间反复跳变。
-   *
-   * 判定规则（只看手势的首个事件）：
-   *   - `deltaMode ≠ 0`（Firefox 行/页模式，只可能来自真滚轮）→ 鼠标
-   *   - `|Δx| ≥ MOUSE_NOTCH_PX` 且纯竖直 → 鼠标（一整格那种大跳）
-   *   - 其余 → 触控板
-   *
-   * 判定后的行为：
-   *   - 触控板且无 Ctrl → 两轴**一起平移**（自然滚动：内容跟着手指走，斜滑天然支持）
-   *   - 其余（鼠标滚轮 / Ctrl+滚轮 / 触控板/屏幕两指捏合）→ **缩放**
+   * ★ 只判断一件事：**有没有按 Ctrl**。
+   *   - 无 Ctrl → 二维平移（横、竖、斜滑同一条路径，不看方向、不看设备、不猜意图）
+   *   - 有 Ctrl → 缩放（真滚轮按整格，触控板握合按小步长）
+   * 再也不会出现「手势中途从平移跳成缩放」：这里根本没有跨事件的记忆。
    */
   private onWheel(e: WheelEvent) {
     const c = this.controls
@@ -1085,21 +1068,16 @@ export class View {
     const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1
     const px = e.deltaY * k
     const pxX = e.deltaX * k
-    const now = performance.now()
-    if (now - this.wheelAt > WHEEL_IDLE) this.wheelKind = 'none'
-    this.wheelAt = now
-    if (this.wheelKind === 'none') {
-      const isMouse = e.deltaMode !== 0 || (pxX === 0 && Math.abs(px) >= MOUSE_NOTCH_PX)
-      this.wheelKind = isMouse ? 'mouse' : 'pad'
-    }
-    // 触控板两指滑动 = 平移。⚠ 屏幕 y 轴向下、相机 up 向上，所以 y 翻一次符号
-    if (this.wheelKind === 'pad' && !e.ctrlKey) {
-      this.panByPixels(-pxX, px)
+    // 二维平移。方向与**可滚动容器**一致：页面滚动 deltaY 像素的效果是内容上移 deltaY 像素，
+    // 等价于相机沿 up **反向**移动；横向同理（内容左移 = 相机沿 right 正向移动）。
+    // 这样 OS 的"自然滚动"开关自动被 delta 的符号带进来，不需要我们自己判方向。
+    if (!e.ctrlKey) {
+      if (px || pxX) this.panByPixels(pxX, -px)
       return
     }
     if (!px) return
-    // 缩放：触控板/捏合步长小 → 细档；鼠标一格 → 粗档；Ctrl+一格 → 中档
-    const per = this.wheelKind === 'pad' ? ZOOM_PER_PX_PAD : e.ctrlKey ? ZOOM_PER_PX_CTRL : ZOOM_PER_PX_MOUSE
+    // Ctrl 档位只看步长：一整格（≥ 80px）= 中档；捏合的小步长 = 细档
+    const per = Math.abs(px) >= CTRL_NOTCH_PX ? ZOOM_PER_PX_CTRL : ZOOM_PER_PX_PAD
     this.zoomBy(1 + px * per) // 上滚（px<0）→ f<1 → 距离变小 = 放大
   }
 
