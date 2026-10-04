@@ -7,18 +7,22 @@ import type { Graph } from './graph'
 import { R_COURSE, R_DOWN, R_NONE, R_RELATED, R_SELF, R_UP } from './graph'
 
 /**
- * 七个树根的**领域概括**名。
- * 根节点本身是「第一课」式的具体知识点（认识数 / 点、线、面 / 物质的特征…），
- * 当叶片方向名太细，所以底盘上改用上一层的领域描述。
+ * 七个树根的**领域概括名 + 专属颜色**。
+ * 名字：根节点本身是「第一课」式的具体知识点（认识数 / 点、线、面 / 物质的特征…），
+ *   当方向名太细，所以底盘上改用上一层的领域描述。
+ * 颜色：**不能直接用专业类的 DISC_HEX** —— 七个根里有四个（认识数/点、线、面/
+ *   物质的特征/生物的基本特征）都落在「理学」同一个色相带里，只有明度微差，
+ *   甚至「认识数」与「点、线、面」同属 0701 数学类、颜色**完全相同**。
+ *   所以这七个方向用一套独立的、色相均匀错开的调色板。
  */
-const ROOT_DOMAIN: Record<string, string> = {
-  p_num_recognition: '数字',
-  p_point_line: '几何',
-  sci_matter: '物质',
-  sci_life: '生命',
-  lng_shape_sound: '语言',
-  ctp_self: '社会',
-  artp_sense: '艺术',
+const ROOT_DOMAIN: Record<string, { name: string; color: string }> = {
+  p_num_recognition: { name: '数字', color: '#3b82f6' }, // 蓝
+  p_point_line: { name: '几何', color: '#d946ef' }, // 品红
+  sci_matter: { name: '物质', color: '#8b5cf6' }, // 紫
+  sci_life: { name: '生命', color: '#10b981' }, // 翠绿
+  lng_shape_sound: { name: '语言', color: '#eab308' }, // 黄
+  ctp_self: { name: '社会', color: '#84cc16' }, // 黄绿
+  artp_sense: { name: '艺术', color: '#ef4444' }, // 红
 }
 
 const R_BASE = 1.5
@@ -177,7 +181,7 @@ export class View {
       x ^= x >>> 13
       return ((x >>> 0) % 100003) / 100003
     }
-    const buildStars = (count: number, rNear: number, rFar: number, size: number, dim: number) => {
+    const buildStars = (count: number, rNear: number, rFar: number, sizePx: number, dim: number) => {
       const sp = new Float32Array(count * 3)
       const sc = new Float32Array(count * 3)
       for (let i = 0; i < count; i++) {
@@ -202,8 +206,12 @@ export class View {
       return new THREE.Points(
         geo,
         new THREE.PointsMaterial({
-          size,
-          sizeAttenuation: true,
+          // ★ 固定屏幕像素大小（sizeAttenuation:false），**不能用世界尺寸**：
+          //   星壳半径是 maxR*2.2~11，相机又在壳内（约 maxR*4），于是总有几颗星
+          //   距离相机极近 → 透视放大到占满半屏 → 镜头一转就“啪”地一大块变亮。
+          //   真实星星本就是点光源，屏幕尺寸恒定才对。乘 dpr 保证 CSS 尺寸一致。
+          size: sizePx * this.renderer.getPixelRatio(),
+          sizeAttenuation: false,
           vertexColors: true,
           transparent: true,
           opacity: 1,
@@ -212,9 +220,11 @@ export class View {
         }),
       )
     }
-    // 两层：远处密集的微星 + 近处（但仍在树外）较亮较大的星
-    this.scene.add(buildStars(5200, 2.2, 11, maxR * 0.022, 0.85))
-    this.scene.add(buildStars(900, 1.6, 5, maxR * 0.042, 1.0))
+    // 两层：远处密集的微星 + 稍大稍亮的星（尺寸单位 = CSS 像素）
+    for (const st of [buildStars(5200, 2.2, 11, 2.2, 0.85), buildStars(900, 1.6, 5, 3.6, 1)]) {
+      st.renderOrder = -1
+      this.scene.add(st)
+    }
 
     // ── 大地：一个大圆盘，径向外淡出（合星级背景）──
     const groundR = maxR * 3.4
@@ -235,10 +245,19 @@ export class View {
     })()
     const ground = new THREE.Mesh(
       new THREE.CircleGeometry(groundR, 96),
-      new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }),
+      new THREE.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        depthWrite: false,
+        // ⚠ 必须加法混合：否则它会和底盘的加法扇区争抢绘制顺序，
+        //   镜头一转到排序翻转的角度，地面就“盖”在扇区上 → 突然变暗的硬切。
+        blending: THREE.AdditiveBlending,
+      }),
     )
     ground.rotation.x = -Math.PI / 2
     ground.position.y = groundY
+    // 显式固定绘制顺序（全部 depthWrite:false，不靠自动排序）
+    ground.renderOrder = -3
     this.scene.add(ground)
 
     // ── 七个方向的扇形底盘 + 方向文字 ──
@@ -282,40 +301,45 @@ export class View {
     const rIn = maxR * 0.08
     const rOut = Math.max(rFirst * 1.35, maxR * 0.42)
     for (let k = 0; k < roots.length; k++) {
-      col.copy(this.baseColor[roots[k]])
-      pushSector(col, yBase, k * slot, (k + 1) * slot, rIn, rOut, 0.16)
+      const root = roots[k]
+      const dom = ROOT_DOMAIN[NODES[root].id]
+      col.set(dom?.color ?? '#' + this.baseColor[root].getHexString())
+      pushSector(col, yBase, k * slot, (k + 1) * slot, rIn, rOut, 0.2)
       // 外沿亮边
       pushSector(col, yBase + 0.4, k * slot + slot * 0.06, (k + 1) * slot - slot * 0.06,
-        rOut * 0.985, rOut, 0.5)
+        rOut * 0.985, rOut, 0.7)
     }
-    // 方向文字（Sprite，始终面向相机）—— 用领域概括名，不用根节点自己的名字
+    // 方向文字（Sprite，始终面向相机）—— 用领域概括名 + 该领域的专属色
     for (let k = 0; k < roots.length; k++) {
       const mid = (k + 0.5) * slot
-      const label = ROOT_DOMAIN[NODES[roots[k]].id] ?? NODES[roots[k]].name
-      const sp = this.makeLabel(label, '#' + this.baseColor[roots[k]].getHexString())
+      const dom = ROOT_DOMAIN[NODES[roots[k]].id]
+      const label = dom?.name ?? NODES[roots[k]].name
+      const sp = this.makeLabel(label, dom?.color ?? '#' + this.baseColor[roots[k]].getHexString())
       // 压在底盘上方一点点（而不是升到第 1 层），避免和该层节点重叠
       sp.position.set(Math.cos(mid) * rOut * 0.92, yBase + span * 0.022, Math.sin(mid) * rOut * 0.92)
       const hgt = maxR * 0.085
       sp.scale.set(hgt * (sp.userData.aspect as number), hgt, 1)
+      sp.renderOrder = 1 // 标签永远画在最上层
       this.scene.add(sp)
     }
 
     const geo = new THREE.BufferGeometry()
     geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3))
     geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3))
-    this.scene.add(
-      new THREE.Mesh(
-        geo,
-        new THREE.MeshBasicMaterial({
-          vertexColors: true,
-          transparent: true,
-          opacity: 0.95,
-          side: THREE.DoubleSide,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending,
-        }),
-      ),
+    const sectorMesh = new THREE.Mesh(
+      geo,
+      new THREE.MeshBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.95,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
     )
+    // 固定顺序：地面(-3) → 底盘扇区(-2) → 星空(-1) → 节点/边(0)
+    sectorMesh.renderOrder = -2
+    this.scene.add(sectorMesh)
   }
 
   /** 生成一张文字精灵（底盘方向标签用） */
