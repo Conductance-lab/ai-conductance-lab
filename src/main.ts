@@ -94,7 +94,9 @@ const ROLE_LABEL: Record<number, string> = {
 function showCard(i: number) {
   const n = NODES[i]
   const discs = n.disciplines.map(disciplineNameOf).join(' / ')
-  const courses = NODE_COURSES[i].map(ci => COURSES[ci].name)
+  const courses = NODE_COURSES[i]
+    .map(ci => `<span class="link" data-course="${ci}">${COURSES[ci].name}</span>`)
+    .join(' · ')
   const members = new Set<number>()
   for (const c of NODE_COURSES[i]) for (const m of COURSE_MEMBERS[c]) members.add(m)
   members.delete(i)
@@ -108,14 +110,22 @@ function showCard(i: number) {
     <div class="en">${n.nameEn}</div>
     <div class="tags">${n.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
     <div class="row">学科：${discs}</div>
-    <div class="row">课程：${courses.join(' · ')}</div>
+    <div class="row">所属课程：${courses}</div>
     <div class="counts">
       同课程知识点：<b>${members.size}</b> 个<br/>
       前置：<b>${up}</b> 个<br/>
       下游：<b>${g.closure[i]}</b> 个
     </div>
+    <div class="note">点课程名可看该课程内部</div>
   `
   document.getElementById('cardClose')!.onclick = clearSelection
+}
+
+const STAGE_CN: Record<string, string> = {
+  primary: '小学',
+  middle: '初中',
+  high_school: '高中',
+  undergrad: '本科',
 }
 
 /** 图例分类卡片：点某个专业类时弹出 */
@@ -127,7 +137,7 @@ function showDiscCard(di: number) {
   // 该类落在哪些课程里，按点数降序
   const byCourse = new Map<number, number>()
   for (const i of members) for (const c of NODE_COURSES[i]) byCourse.set(c, (byCourse.get(c) ?? 0) + 1)
-  const top = [...byCourse.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)
+  const top = [...byCourse.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12)
   card.classList.remove('hidden')
   card.innerHTML = `
     <span class="close" id="cardClose">✕</span>
@@ -137,18 +147,55 @@ function showDiscCard(di: number) {
       知识点：<b>${members.length}</b> 个<br/>
       分布在 <b>${byCourse.size}</b> 门课程里
     </div>
-    <div class="ltitle">主要课程</div>
+    <div class="ltitle">主要课程（可点击）</div>
     <div class="tags">${top
-      .map(([c, n]) => `<span class="tag">${COURSES[c].name} · ${n}</span>`)
+      .map(([c, n]) => `<span class="tag link" data-course="${c}">${COURSES[c].name} · ${n}</span>`)
       .join('')}</div>
     <div class="note">再点一次图例可取消高亮</div>
   `
   document.getElementById('cardClose')!.onclick = clearDisc
 }
 
+/** 课程卡片：展示课程内部情况（知识点清单可点击跳转） */
+function showCourseCard(ci: number) {
+  const c = COURSES[ci]
+  const members = COURSE_MEMBERS[ci]
+  const byDisc = new Map<number, number>()
+  let dmin = Infinity
+  let dmax = -1
+  for (const i of members) {
+    byDisc.set(NODE_DISC[i], (byDisc.get(NODE_DISC[i]) ?? 0) + 1)
+    if (g.depth[i] < dmin) dmin = g.depth[i]
+    if (g.depth[i] > dmax) dmax = g.depth[i]
+  }
+  const topDisc = [...byDisc.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10)
+  card.classList.remove('hidden')
+  card.innerHTML = `
+    <span class="close" id="cardClose">✕</span>
+    <h2>${c.name}</h2>
+    <div class="en">${(STAGE_CN[c.stage] ?? c.stage) + ' · ' + c.id}</div>
+    <div class="counts">
+      知识点：<b>${members.length}</b> 个<br/>
+      深度范围：<b>d${dmin} ~ d${dmax}</b><br/>
+      跨越 <b>${byDisc.size}</b> 个专业类
+    </div>
+    <div class="ltitle">涉及的专业类</div>
+    <div class="tags">${topDisc
+      .map(([di, n]) => `<span class="tag"><i class="sw" style="background:${DISC_HEX[di]}"></i>${DISCIPLINES[di].name} · ${n}</span>`)
+      .join('')}</div>
+    <div class="ltitle">课程内知识点（可点击）</div>
+    <div class="tags">${members
+      .map(i => `<span class="tag link" data-node="${i}">${NODES[i].name}</span>`)
+      .join('')}</div>
+    <div class="note">已高亮本课程的节点与连线（显示逻辑同图例分类）</div>
+  `
+  document.getElementById('cardClose')!.onclick = clearCourse
+}
+
 function select(i: number) {
-  // 与图例分类高亮**互斥**：选中知识点时先取消分类高亮（图标态/卡片/底盘一起复位）
+  // 三个视图（节点 / 图例分类 / 课程）**互斥**
   if (activeDisc >= 0) setDisc(-1)
+  if (activeCourse >= 0) { activeCourse = -1; view.setCourseHighlight(-1) }
   roles = rolesOf(g, i, NODE_COURSES, COURSE_MEMBERS)
   view.setRoles(roles, i)
   view.setSelected(i)
@@ -159,15 +206,33 @@ function clearSelection() {
   roles = null
   view.setRoles(null, -1)
   view.setSelected(-1)
-  // 如果当前有图例分类高亮，把分类卡片也恢复回来（高亮本来就没被取消）
-  if (activeDisc >= 0) showDiscCard(activeDisc)
+  // 恢复之前处于活动状态的那个视图的卡片
+  if (activeCourse >= 0) showCourseCard(activeCourse)
+  else if (activeDisc >= 0) showDiscCard(activeDisc)
   else card.classList.add('hidden')
+}
+
+// ── 课程高亮（显示逻辑与图例分类视图一致）──
+let activeCourse = -1
+function setCourse(ci: number) {
+  activeCourse = ci
+  activeDisc = -1
+  for (const el of legendEl.querySelectorAll('.chip')) el.classList.remove('active')
+  roles = null
+  view.setSelected(-1)
+  view.setCourseHighlight(ci)
+  if (ci < 0) card.classList.add('hidden')
+  else showCourseCard(ci)
+}
+function clearCourse() {
+  setCourse(-1)
 }
 
 // ── 图例分类高亮 ──
 let activeDisc = -1
 function setDisc(di: number) {
   activeDisc = di
+  activeCourse = -1 // 与课程视图互斥
   for (const el of legendEl.querySelectorAll('.chip')) {
     el.classList.toggle('active', Number((el as HTMLElement).dataset.disc) === di)
   }
@@ -180,6 +245,14 @@ function setDisc(di: number) {
 function clearDisc() {
   setDisc(-1)
 }
+
+// 卡片里的「课程名 / 知识点」链接：事件委托
+card.addEventListener('click', e => {
+  const el = (e.target as HTMLElement).closest('.link') as HTMLElement | null
+  if (!el) return
+  if (el.dataset.course !== undefined) setCourse(Number(el.dataset.course))
+  else if (el.dataset.node !== undefined) select(Number(el.dataset.node))
+})
 
 legendEl.addEventListener('click', e => {
   const el = (e.target as HTMLElement).closest('.chip') as HTMLElement | null
@@ -233,8 +306,9 @@ canvas.addEventListener('click', e => {
 
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
-    clearSelection()
+    setCourse(-1)
     setDisc(-1)
+    clearSelection()
   }
 })
 

@@ -2,7 +2,7 @@
 // 高亮只改颜色缓冲、选中只改两个实例的矩阵 —— 都不重建几何。
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { NODE_DISC, NODES } from './data'
+import { COURSE_MEMBERS, NODE_DISC, NODES } from './data'
 import type { Graph } from './graph'
 import { R_COURSE, R_DOWN, R_NONE, R_RELATED, R_SELF, R_UP } from './graph'
 import type { LayoutMeta } from './layout'
@@ -46,6 +46,21 @@ const EDGE_GREY = 0.22
 const DECK_OFF = new THREE.Color(0.42, 0.46, 0.54)
 const DECK_ON_GAIN = 1.45 // 点亮时在基础增益上再提亮
 
+// ── 透明度模型 ──────────────────────────────────────────────────────────
+// 目标：默认状态整体半透明（避免视觉过于繁茂）；高亮时相关部分不透明、无关部分更透明。
+// ⚠ 节点与边**都不写深度**（depthWrite:false），靠「边缘稀疏 → 通透 / 中心密集 → 多次混合
+//   自然堆成实心」得到有体积感的云，同时彻底避开 InstancedMesh 无法逐实例排序的问题。
+//   代价：没有硬遮挡，所以把无关部分的 alpha 压得很低，避免它给高亮部分“蒙灰”。
+//   绘制顺序用 renderOrder 固定：边(0) → 节点(1) → 方向文字(2)。
+const A_NODE_BASE = 0.72 // 默认状态的节点
+const A_EDGE_BASE = 0.24 // 默认状态的边（内部连线只当一层薄雾，不然太乱）
+const A_NODE_SELF = 1 // 选中：完全不透明
+const A_NODE_LIT = 0.98 // 前置 / 下游 / 同课程 / 同类
+const A_NODE_RELATED = 0.8
+const A_NODE_DIM = 0.08 // 无关：几乎透明
+const A_EDGE_LIT = 1
+const A_EDGE_DIM = 0.06
+
 export class View {
   readonly renderer: THREE.WebGLRenderer
   readonly scene: THREE.Scene
@@ -53,6 +68,8 @@ export class View {
   readonly controls: OrbitControls
 
   private nodeMesh: THREE.InstancedMesh
+  /** 逐实例透明度（InstancedMesh 的 instanceColor 只有 RGB，透明度得另加属性） */
+  private nodeAlpha!: THREE.InstancedBufferAttribute
   private lineColor: THREE.BufferAttribute
   private readonly g: Graph
   private readonly pos: Float32Array
@@ -66,6 +83,10 @@ export class View {
   private selected = -1
   /** 图例分类高亮：-1 = 无。与 roles 互斥，roles 优先 */
   private discHL = -1
+  /** 课程高亮：课程 id；-1 = 无。与 discHL 互斥，roles 优先 */
+  private courseHL = -1
+  /** 当前高亮课程的成员集合（null = 无课程高亮）；applyEdges 用它判边 */
+  private courseSet: Set<number> | null = null
   /** 当前 roles（用于重写边色时判断），null = 无选中 */
   private curRoles: Uint8Array | null = null
 
@@ -130,11 +151,22 @@ export class View {
     for (let i = 0; i < n; i++) {
       this.baseColor[i] = new THREE.Color(discHex[NODE_DISC[i]] ?? '#8fa6c4')
     }
-    this.nodeMesh = new THREE.InstancedMesh(
-      new THREE.IcosahedronGeometry(R_BASE, 0),
-      new THREE.MeshLambertMaterial(),
-      n,
-    )
+    const nodeMat = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false })
+    // 逐实例 alpha：MeshLambertMaterial 不认实例 alpha，补一处着色器注入
+    nodeMat.onBeforeCompile = shader => {
+      shader.vertexShader =
+        'attribute float aAlpha;\nvarying float vAlpha;\n' +
+        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vAlpha = aAlpha;')
+      shader.fragmentShader =
+        'varying float vAlpha;\n' +
+        shader.fragmentShader.replace(
+          '#include <color_fragment>',
+          '#include <color_fragment>\n  diffuseColor.a *= vAlpha;',
+        )
+    }
+    this.nodeMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(R_BASE, 0), nodeMat, n)
+    this.nodeAlpha = new THREE.InstancedBufferAttribute(new Float32Array(n).fill(A_NODE_BASE), 1)
+    this.nodeMesh.geometry.setAttribute('aAlpha', this.nodeAlpha)
     for (let i = 0; i < n; i++) {
       this.m4.makeTranslation(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2])
       this.nodeMesh.setMatrixAt(i, this.m4)
@@ -142,14 +174,17 @@ export class View {
     }
     this.nodeMesh.instanceMatrix.needsUpdate = true
     if (this.nodeMesh.instanceColor) this.nodeMesh.instanceColor.needsUpdate = true
+    this.nodeMesh.renderOrder = 1 // 先画边、再画节点（固定顺序，不依赖自动排序）
     this.scene.add(this.nodeMesh)
 
     // ── 边（前置边，扁平索引对）──
+    // ⚠ 颜色属性用 **itemSize 4（RGBA）**：three 见到 4 分量 color 会启用 USE_COLOR_ALPHA，
+    //   于是每条边可以有自己的透明度（“无关的线更透明”靠它实现）
     const e = g.preFrom.length
     this.edgeBase = new Float32Array(e)
     const positions = new Float32Array(e * 6)
-    const colors = new Float32Array(e * 6)
-    this.lineColor = new THREE.BufferAttribute(colors, 3)
+    const colors = new Float32Array(e * 8)
+    this.lineColor = new THREE.BufferAttribute(colors, 4)
     for (let i = 0; i < e; i++) {
       const a = g.preFrom[i]
       const b = g.preTo[i]
@@ -161,17 +196,17 @@ export class View {
       positions[i * 6 + 5] = pos[b * 3 + 2]
       const isTree = g.treeParent[b] === a
       this.edgeBase[i] = isTree ? 1 : 0.5
-      this.writeEdge(i, this.edgeBase[i])
+      this.writeEdge(i, this.edgeBase[i], A_EDGE_BASE)
     }
     const lineGeo = new THREE.BufferGeometry()
     lineGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
     lineGeo.setAttribute('color', this.lineColor)
-    this.scene.add(
-      new THREE.LineSegments(
-        lineGeo,
-        new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85 }),
-      ),
+    const lines = new THREE.LineSegments(
+      lineGeo,
+      new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }),
     )
+    lines.renderOrder = 0
+    this.scene.add(lines)
 
     this.buildRootIndex()
     this.buildDecor(discHex)
@@ -523,29 +558,33 @@ export class View {
     return sp
   }
 
-  private writeEdge(i: number, k: number) {
+  private writeEdge(i: number, k: number, alpha: number) {
     const a = this.lineColor.array as Float32Array
-    const o = i * 6
+    const o = i * 8
     a[o] = Math.min(1, DIR_PARENT[0] * k)
     a[o + 1] = Math.min(1, DIR_PARENT[1] * k)
     a[o + 2] = Math.min(1, DIR_PARENT[2] * k)
-    a[o + 3] = Math.min(1, DIR_CHILD[0] * k)
-    a[o + 4] = Math.min(1, DIR_CHILD[1] * k)
-    a[o + 5] = Math.min(1, DIR_CHILD[2] * k)
+    a[o + 3] = alpha
+    a[o + 4] = Math.min(1, DIR_CHILD[0] * k)
+    a[o + 5] = Math.min(1, DIR_CHILD[1] * k)
+    a[o + 6] = Math.min(1, DIR_CHILD[2] * k)
+    a[o + 7] = alpha
   }
 
   /** 中性灰的边（两端口色相同 → 看起来就是一条灰线） */
-  private writeEdgeGrey(i: number) {
+  private writeEdgeGrey(i: number, alpha: number) {
     const a = this.lineColor.array as Float32Array
-    const o = i * 6
-    for (let j = 0; j < 6; j++) a[o + j] = EDGE_GREY
+    const o = i * 8
+    for (let j = 0; j < 4; j++) a[o + j] = j === 3 ? alpha : EDGE_GREY
+    for (let j = 4; j < 8; j++) a[o + j] = j === 7 ? alpha : EDGE_GREY
   }
 
   /** 纯白的边：前端链（选中 → 一路往上）专用 */
-  private writeEdgeWhite(i: number) {
+  private writeEdgeWhite(i: number, alpha: number) {
     const a = this.lineColor.array as Float32Array
-    const o = i * 6
-    for (let j = 0; j < 6; j++) a[o + j] = 1
+    const o = i * 8
+    for (let j = 0; j < 4; j++) a[o + j] = j === 3 ? alpha : 1
+    for (let j = 4; j < 8; j++) a[o + j] = j === 7 ? alpha : 1
   }
 
   private frameCamera() {
@@ -572,12 +611,15 @@ export class View {
   setRoles(roles: Uint8Array | null, sel = -1) {
     const g = this.g
     this.curRoles = roles && sel >= 0 ? roles : null
+    const na = this.nodeAlpha.array as Float32Array
     if (!this.curRoles) {
-      // 取消选中时保留图例分类高亮
-      if (this.discHL >= 0) this.setDiscHighlight(this.discHL)
+      // 取消选中时保留课程 / 图例分类高亮
+      if (this.courseHL >= 0) this.setCourseHighlight(this.courseHL)
+      else if (this.discHL >= 0) this.setDiscHighlight(this.discHL)
       else {
         this.applyBase()
         this.applyDeck(null)
+        this.applyEdges()
       }
     } else {
       const hit: number[] = []
@@ -585,23 +627,26 @@ export class View {
         const r = roles![i]
         const c = this.tmpColor.copy(this.baseColor[i])
         if (r !== R_NONE) hit.push(i)
+        // ① 颜色：无关的压暗（同色相），其余保留本色
         if (r === R_NONE) {
-          // 未点亮：同色相压暗
           c.multiplyScalar(NONE_DIM)
         } else if (r === R_SELF) {
           c.setRGB(1, 1, 1)
         } else if (r === R_RELATED) {
-          // 关联（related 边）：略微向白提一点，区别于先修链
           c.lerp(WHITE, RELATED_WHITE).multiplyScalar(RELATED_BRIGHT)
         }
-        // 其余（前置 R_UP / 下游 R_DOWN / 同课程 R_COURSE）：**保留本学科本色**
-        // —— 按用户要求去掉了原来的「越白越亮」逻辑；方向靠边的冷→暖渐变与
-        //    tooltip 徽标区分，不再靠白度/亮度，避免和学科色相互干扰。
         if (c.r > 1) c.r = 1
         if (c.g > 1) c.g = 1
         if (c.b > 1) c.b = 1
         this.nodeMesh.setColorAt(i, c)
+        // ② 透明度：选中的完全不透明、相关的高不透明、无关的几乎透明
+        na[i] =
+          r === R_NONE ? A_NODE_DIM
+          : r === R_SELF ? A_NODE_SELF
+          : r === R_RELATED ? A_NODE_RELATED
+          : A_NODE_LIT
       }
+      this.nodeAlpha.needsUpdate = true
       // 底盘：点亮「被高亮的子图」涉及的**全部**根（经常跨多个根）
       this.applyDeck(this.flagsForNodes(hit))
     }
@@ -610,56 +655,73 @@ export class View {
   }
 
   /**
-   * 重写全部边的颜色。优先级：选中者的 roles > 图例分类高亮 > 底色。
+   * 重写全部边的颜色与透明度。优先级：选中者的 roles > 课程高亮 > 图例分类高亮 > 底色。
    * 选中时：
-   *   - **前置链**（两端都是 选中/前置）→ **纯白**（用户要求：“将前置这个链路上的线条变成白色”）
-   *   - 下游 / 同课程子图内部（两端都被点亮）→ 保留方向渐变高亮（“下游的显示基本都正确”）
-   *   - 其余（只要有一端没点亮，含「前置节点指向其他分支」）→ 中性灰
-   * 图例分类高亮时：**两端都属于该类**的边保留渐变，其余中性灰。
+   *   - **前置链**（两端都是 选中/前置）→ **纯白 · 不透明**
+   *   - 下游 / 同课程子图内部（两端都被点亮）→ 方向渐变 · 接近不透明
+   *   - 其余（任一端未点亮）→ 中性灰 · 几乎透明
+   * 课程 / 图例分类高亮时：**两端都属于该集合**的边高亮，其余几乎透明。
    */
   private applyEdges() {
     const g = this.g
     const R = this.curRoles
+    const C = this.courseSet
     for (let i = 0; i < this.edgeBase.length; i++) {
       let k = this.edgeBase[i]
       let mode = 0 // 0 = 渐变高亮 · 1 = 中性灰 · 2 = 纯白
+      let alpha = A_EDGE_BASE
       if (R) {
         const ra = R[g.preFrom[i]]
         const rb = R[g.preTo[i]]
         const aOn = ra === R_SELF || ra === R_UP
         const bOn = rb === R_SELF || rb === R_UP
-        if (ra === R_NONE || rb === R_NONE) mode = 1
-        else if (aOn && bOn) mode = 2
-        else k *= 1.4
+        if (ra === R_NONE || rb === R_NONE) {
+          mode = 1
+          alpha = A_EDGE_DIM
+        } else {
+          alpha = A_EDGE_LIT
+          if (aOn && bOn) mode = 2
+          else k *= 1.4
+        }
+      } else if (C) {
+        if (C.has(g.preFrom[i]) && C.has(g.preTo[i])) { k *= 1.6; alpha = A_EDGE_LIT }
+        else { mode = 1; alpha = A_EDGE_DIM }
       } else if (this.discHL >= 0) {
-        if (NODE_DISC[g.preFrom[i]] === this.discHL && NODE_DISC[g.preTo[i]] === this.discHL) k *= 1.6
-        else mode = 1
+        if (NODE_DISC[g.preFrom[i]] === this.discHL && NODE_DISC[g.preTo[i]] === this.discHL) {
+          k *= 1.6
+          alpha = A_EDGE_LIT
+        } else { mode = 1; alpha = A_EDGE_DIM }
       }
-      if (mode === 1) this.writeEdgeGrey(i)
-      else if (mode === 2) this.writeEdgeWhite(i)
-      else this.writeEdge(i, k)
+      if (mode === 1) this.writeEdgeGrey(i, alpha)
+      else if (mode === 2) this.writeEdgeWhite(i, alpha)
+      else this.writeEdge(i, k, alpha)
     }
     this.lineColor.needsUpdate = true
   }
 
-  /** 底色（无选中、无分类高亮） */
+  /** 底色（无选中、无分类/课程高亮）—— 默认状态：整体半透明 */
   private applyBase() {
     for (let i = 0; i < this.g.n; i++) this.nodeMesh.setColorAt(i, this.baseColor[i])
     if (this.nodeMesh.instanceColor) this.nodeMesh.instanceColor.needsUpdate = true
+    this.nodeAlpha.array.fill(A_NODE_BASE)
+    this.nodeAlpha.needsUpdate = true
   }
 
   /**
-   * 图例分类高亮：按「专业类」点亮——属于该类的节点保持本色并提亮，其余压暗。
+   * 图例分类高亮：按「专业类」点亮——属于该类的节点保持本色并不透明，其余几乎透明。
    * 底盘七个方向同步：**子树里含有该类的方向**点亮（含根节点本身），其余转灰。
    */
   setDiscHighlight(disc: number) {
     this.discHL = disc
+    this.courseHL = -1 // 与课程高亮互斥
+    this.courseSet = null
     this.applyDeck(this.flagsForDisc(disc))
     this.applyEdges()
     if (disc < 0) {
       this.applyBase()
       return
     }
+    const na = this.nodeAlpha.array as Float32Array
     for (let i = 0; i < this.g.n; i++) {
       const c = this.tmpColor.copy(this.baseColor[i])
       // 根节点的"本学科"意义特殊：它代表一个方向，只要它的**子树**涉及该类就该亮
@@ -670,8 +732,42 @@ export class View {
       if (c.g > 1) c.g = 1
       if (c.b > 1) c.b = 1
       this.nodeMesh.setColorAt(i, c)
+      na[i] = on ? A_NODE_LIT : A_NODE_DIM
     }
+    this.nodeAlpha.needsUpdate = true
     if (this.nodeMesh.instanceColor) this.nodeMesh.instanceColor.needsUpdate = true
+  }
+
+  /**
+   * 课程高亮：**显示逻辑与图例分类视图一致** —— 课程内的节点/连线高亮，其余更透明。
+   * 底盘同步点亮「该课程的节点涉及的那些根」。
+   */
+  setCourseHighlight(course: number) {
+    this.courseHL = course
+    this.discHL = -1 // 与图例分类互斥
+    this.curRoles = null
+    if (course < 0) {
+      this.courseSet = null
+      this.applyBase()
+      this.applyDeck(null)
+      this.applyEdges()
+      return
+    }
+    const members = COURSE_MEMBERS[course] ?? []
+    const set = new Set<number>(members)
+    this.courseSet = set
+    const na = this.nodeAlpha.array as Float32Array
+    for (let i = 0; i < this.g.n; i++) {
+      const on = set.has(i)
+      const c = this.tmpColor.copy(this.baseColor[i])
+      if (!on) c.multiplyScalar(NONE_DIM)
+      this.nodeMesh.setColorAt(i, c)
+      na[i] = on ? A_NODE_LIT : A_NODE_DIM
+    }
+    this.nodeAlpha.needsUpdate = true
+    if (this.nodeMesh.instanceColor) this.nodeMesh.instanceColor.needsUpdate = true
+    this.applyDeck(this.flagsForNodes(members))
+    this.applyEdges()
   }
   setSelected(i: number) {
     if (i === this.selected) return
