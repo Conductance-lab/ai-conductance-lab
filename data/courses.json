@@ -142,6 +142,11 @@
     { "id": "operations_research", "name": "运筹学", "nameEn": "Operations Research", "stage": "undergrad", "disciplines": ["1201"], "prereqCourses": ["math_linear_algebra"] },
     { "id": "management_information_systems", "name": "管理信息系统", "nameEn": "Management Information Systems", "stage": "undergrad", "disciplines": ["1201"], "prereqCourses": ["cs_database"] },
     { "id": "accounting", "name": "会计学", "nameEn": "Accounting", "stage": "undergrad", "disciplines": ["1202"], "prereqCourses": ["management_principles"] },
-    { "id": "corporate_finance", "name": "财务管理", "nameEn": "Corporate Finance", "stage": "undergrad", "disciplines": ["1202"], "prereqCourses": ["accounting"] }
+    { "id": "corporate_finance", "name": "财务管理", "nameEn": "Corporate Finance", "stage": "undergrad", "disciplines": ["1202"], "prereqCourses": ["accounting"] },
+    { "id": "marketing", "name": "市场营销学", "nameEn": "Marketing", "stage": "undergrad", "disciplines": ["1202"], "prereqCourses": ["microeconomics", "management_principles"] },
+    { "id": "human_resources", "name": "人力资源管理", "nameEn": "Human Resource Management", "stage": "undergrad", "disciplines": ["1202"], "prereqCourses": ["management_principles"] },
+    { "id": "strategic_management", "name": "战略管理", "nameEn": "Strategic Management", "stage": "undergrad", "disciplines": ["1202"], "prereqCourses": ["management_principles", "accounting"] },
+    { "id": "agricultural_economics", "name": "农业经济学", "nameEn": "Agricultural Economics", "stage": "undergrad", "disciplines": ["1203"], "prereqCourses": ["microeconomics"] },
+    { "id": "public_administration", "name": "行政管理学", "nameEn": "Public Administration", "stage": "undergrad", "disciplines": ["1204"], "prereqCourses": ["management_principles", "political_science"] }
   ]
 }
