@@ -26923,6 +26923,108 @@
       "to": "enp_phonics",
       "type": "prereq",
       "status": "accepted"
+    },
+    {
+      "from": "log_applied",
+      "to": "invst_chain",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "log_proposition",
+      "to": "ai_knowledge_rep",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "log_proposition",
+      "to": "cc_formal_language",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "eth_normative",
+      "to": "mgmt_ethics_decision",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "lin_syntax",
+      "to": "rw_syntax",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "chn_prehistory",
+      "to": "phh_preqin",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "wld_renaissance",
+      "to": "pol_politics",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "wld_renaissance",
+      "to": "phh_greek",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "chn_prehistory",
+      "to": "fa_china",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "wld_renaissance",
+      "to": "fa_renaissance",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "it_theory",
+      "to": "lg_chain",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "jou_concept",
+      "to": "ft_what",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "mar_chemistry",
+      "to": "fis_aqua_biology",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "gph_seismology",
+      "to": "geol_geophysical",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "fin_public_sector",
+      "to": "pp_instrument",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "law_constitution",
+      "to": "pa_law",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "grs_grass_biology",
+      "to": "an_nutrition",
+      "type": "prereq",
+      "status": "accepted"
     }
   ]
 }
