@@ -1,0 +1,4 @@
+# 统一以 LF 存储与检出。
+# 原因：scripts/seed-curriculum.mjs 用「文本级插入」改 JSON（在数组结尾 ] 前插行），
+# 若 git 在检出时把 LF 转成 CRLF，插入的新行会是 LF、旧行是 CRLF，行尾混杂。
+* text=auto eol=lf
