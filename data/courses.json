@@ -158,6 +158,9 @@
     { "id": "music_theory", "name": "基本乐理", "nameEn": "Fundamentals of Music Theory", "stage": "undergrad", "disciplines": ["1302"], "prereqCourses": ["science_primary"] },
     { "id": "film_theory", "name": "影视艺术概论", "nameEn": "Introduction to Film and Television Art", "stage": "undergrad", "disciplines": ["1303"], "prereqCourses": ["art_theory"] },
     { "id": "fine_arts", "name": "美术史", "nameEn": "History of Fine Arts", "stage": "undergrad", "disciplines": ["1304"], "prereqCourses": ["art_theory"] },
-    { "id": "design_intro", "name": "设计概论", "nameEn": "Introduction to Design", "stage": "undergrad", "disciplines": ["1305"], "prereqCourses": ["art_theory"] }
+    { "id": "design_intro", "name": "设计概论", "nameEn": "Introduction to Design", "stage": "undergrad", "disciplines": ["1305"], "prereqCourses": ["art_theory"] },
+    { "id": "art_primary", "name": "小学艺术", "nameEn": "Primary School Art", "stage": "primary", "disciplines": ["1301", "1302", "1304"], "prereqCourses": [] },
+    { "id": "art_middle", "name": "初中艺术", "nameEn": "Middle School Art", "stage": "middle", "disciplines": ["1301", "1302", "1304"], "prereqCourses": ["art_primary"] },
+    { "id": "art_hs", "name": "高中艺术", "nameEn": "High School Art", "stage": "high_school", "disciplines": ["1301", "1302", "1304"], "prereqCourses": ["art_middle"] }
   ]
 }

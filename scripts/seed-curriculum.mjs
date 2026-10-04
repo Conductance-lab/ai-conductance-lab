@@ -1011,6 +1011,60 @@ const SEED = [
       ['di_practice', '设计表达与实践', 'Design Representation and Practice', ['di_visual', 'di_product']],
     ],
   },
+  {
+    id: 'art_primary', name: '小学艺术', nameEn: 'Primary School Art',
+    disciplines: ['1301', '1302', '1304'], prereqCourses: [], stage: 'primary', tag: '艺术',
+    nodes: [
+      ['artp_sense', '艺术感受与欣赏', 'Artistic Perception and Appreciation', []],
+      ['artp_line', '线条与涂画', 'Lines and Drawing', ['artp_sense']],
+      ['artp_color', '色彩与形状', 'Colour and Shape', ['artp_sense']],
+      ['artp_draw', '绘画与表现', 'Painting and Expression', ['artp_line']],
+      ['artp_sing', '唱歌与节奏', 'Singing and Rhythm', ['artp_sense']],
+      ['artp_rhythm', '拍手与节拍', 'Clapping and Beat', ['artp_sing']],
+      ['artp_listen', '聆听与音乐感受', 'Listening and Musical Feeling', ['artp_sense']],
+      ['artp_craft', '手工与材料', 'Crafts and Materials', ['artp_sense']],
+      ['artp_folk', '民间艺术与传统', 'Folk Art and Tradition', ['artp_sense']],
+      ['artp_imagine', '想象与创意表达', 'Imagination and Creative Expression', ['artp_craft']],
+      ['artp_show', '艺术展演与交流', 'Performance and Sharing', ['artp_sing', 'artp_draw']],
+      ['artp_appreciate', '作品欣赏与评述', 'Appreciation and Comment on Artworks', ['artp_listen', 'artp_draw']],
+    ],
+  },
+  {
+    id: 'art_middle', name: '初中艺术', nameEn: 'Middle School Art',
+    disciplines: ['1301', '1302', '1304'], prereqCourses: ['art_primary'], stage: 'middle', tag: '艺术',
+    nodes: [
+      ['artm_form', '造型与色彩表现', 'Form and Colour Expression', ['绘画与表现', '色彩与形状']],
+      ['artm_sketch', '素描与写生', 'Sketching and Drawing from Life', ['artm_form']],
+      ['artm_perspective', '透视与构图', 'Perspective and Composition', ['artm_form']],
+      ['artm_pitch', '音高与音准', 'Pitch and Intonation', ['拍手与节拍']],
+      ['artm_notation', '简谱与识谱', 'Numbered Notation and Score Reading', ['artm_pitch']],
+      ['artm_ensemble', '合唱与合奏', 'Choral and Instrumental Ensemble', ['artm_notation', '唱歌与节奏']],
+      ['artm_masterpiece', '中外艺术名作', 'Masterworks of Chinese and World Art', ['作品欣赏与评述']],
+      ['artm_style', '风格与流派初步', 'Style and Schools: An Introduction', ['artm_masterpiece']],
+      ['artm_design', '设计与生活', 'Design and Everyday Life', ['artm_perspective']],
+      ['artm_poster', '海报与版式', 'Posters and Layout', ['artm_perspective', 'artm_design']],
+      ['artm_stage', '表演与舞台', 'Performance and Stagecraft', ['artm_ensemble']],
+      ['artm_appreciate', '艺术鉴赏与评述', 'Art Appreciation and Criticism', ['artm_style', 'artm_poster']],
+    ],
+  },
+  {
+    id: 'art_hs', name: '高中艺术', nameEn: 'High School Art',
+    disciplines: ['1301', '1302', '1304'], prereqCourses: ['art_middle'], stage: 'high_school', tag: '艺术',
+    nodes: [
+      ['arth_aesthetic', '审美与艺术观念', 'Aesthetics and Artistic Concepts', ['艺术鉴赏与评述']],
+      ['arth_art_history', '中外艺术史脉络', 'Outline of Chinese and World Art History', ['arth_aesthetic']],
+      ['arth_language', '艺术语言与表现手法', 'Artistic Language and Techniques', ['arth_aesthetic']],
+      ['arth_music_genre', '音乐体裁与形式', 'Musical Genres and Forms', ['合唱与合奏']],
+      ['arth_harmony', '和声与曲式初步', 'Harmony and Musical Form: An Introduction', ['arth_music_genre']],
+      ['arth_fine_arts', '中西绘画与雕塑', 'Chinese and Western Painting and Sculpture', ['arth_art_history']],
+      ['arth_film', '影视与新媒体艺术', 'Film, Television and New Media Art', ['arth_aesthetic']],
+      ['arth_design', '设计艺术与形式美', 'Design Art and Formal Beauty', ['arth_aesthetic']],
+      ['arth_critique', '艺术批评与鉴赏方法', 'Methods of Art Criticism and Connoisseurship', ['arth_language', 'arth_art_history']],
+      ['arth_create', '艺术创作与实践', 'Artistic Creation and Practice', ['arth_design', 'arth_music_genre']],
+      ['arth_culture', '艺术与文化传统', 'Art and Cultural Tradition', ['arth_art_history']],
+      ['arth_modern', '现代艺术思潮', 'Trends in Modern Art', ['arth_critique', 'arth_film']],
+    ],
+  },
 ]
 
 // 原地改名（修 B 类「XX学」、C 类超长名、中文名重复）
@@ -1194,7 +1248,7 @@ for (const c of allUnits) {
   if (isNewCourse) {
     outCourses.push(
       `    { "id": ${JSON.stringify(c.id)}, "name": ${JSON.stringify(c.name)},` +
-      ` "nameEn": ${JSON.stringify(c.nameEn)}, "stage": "undergrad",` +
+      ` "nameEn": ${JSON.stringify(c.nameEn)}, "stage": ${JSON.stringify(c.stage ?? 'undergrad')},` +
       ` "disciplines": [${c.disciplines.map(d => JSON.stringify(d)).join(', ')}],` +
       ` "prereqCourses": [${(c.prereqCourses ?? []).map(d => JSON.stringify(d)).join(', ')}] },`,
     )

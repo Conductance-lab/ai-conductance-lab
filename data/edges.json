@@ -24983,13 +24983,6 @@
       "source": "curriculum"
     },
     {
-      "from": "chn_prehistory",
-      "to": "art_what",
-      "type": "prereq",
-      "status": "accepted",
-      "source": "curriculum"
-    },
-    {
       "from": "art_what",
       "to": "art_origin",
       "type": "prereq",
@@ -25810,6 +25803,344 @@
     {
       "from": "art_category",
       "to": "mt_sound",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "lng_grapheme_phoneme",
+      "to": "chp_pinyin",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "lng_grapheme_phoneme",
+      "to": "enp_phonics",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "comp_digital_logic",
+      "to": "mosfet",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "voltage_reference",
+      "to": "pull_resistor",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "artp_sense",
+      "to": "artp_line",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artp_sense",
+      "to": "artp_color",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artp_line",
+      "to": "artp_draw",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artp_sense",
+      "to": "artp_sing",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artp_sing",
+      "to": "artp_rhythm",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artp_sense",
+      "to": "artp_listen",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artp_sense",
+      "to": "artp_craft",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artp_sense",
+      "to": "artp_folk",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artp_craft",
+      "to": "artp_imagine",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artp_sing",
+      "to": "artp_show",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artp_draw",
+      "to": "artp_show",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artp_listen",
+      "to": "artp_appreciate",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artp_draw",
+      "to": "artp_appreciate",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artp_draw",
+      "to": "artm_form",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artp_color",
+      "to": "artm_form",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artm_form",
+      "to": "artm_sketch",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artm_form",
+      "to": "artm_perspective",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artp_rhythm",
+      "to": "artm_pitch",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artm_pitch",
+      "to": "artm_notation",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artm_notation",
+      "to": "artm_ensemble",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artp_sing",
+      "to": "artm_ensemble",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artp_appreciate",
+      "to": "artm_masterpiece",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artm_masterpiece",
+      "to": "artm_style",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artm_perspective",
+      "to": "artm_design",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artm_perspective",
+      "to": "artm_poster",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artm_design",
+      "to": "artm_poster",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artm_ensemble",
+      "to": "artm_stage",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artm_style",
+      "to": "artm_appreciate",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artm_poster",
+      "to": "artm_appreciate",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artm_appreciate",
+      "to": "arth_aesthetic",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "arth_aesthetic",
+      "to": "arth_art_history",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "arth_aesthetic",
+      "to": "arth_language",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "artm_ensemble",
+      "to": "arth_music_genre",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "arth_music_genre",
+      "to": "arth_harmony",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "arth_art_history",
+      "to": "arth_fine_arts",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "arth_aesthetic",
+      "to": "arth_film",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "arth_aesthetic",
+      "to": "arth_design",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "arth_language",
+      "to": "arth_critique",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "arth_art_history",
+      "to": "arth_critique",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "arth_design",
+      "to": "arth_create",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "arth_music_genre",
+      "to": "arth_create",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "arth_art_history",
+      "to": "arth_culture",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "arth_critique",
+      "to": "arth_modern",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "arth_film",
+      "to": "arth_modern",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "arth_aesthetic",
+      "to": "art_what",
       "type": "prereq",
       "status": "accepted"
     }

@@ -1,0 +1,110 @@
+#!/usr/bin/env node
+// 通用图编辑（幂等）：node scripts/graph-edit.mjs [--apply]
+// 用于那些「不属于任何新课程」的结构性改动：
+//   ADD_NODES   新增节点（可同时属于多门已有课程 —— EXTRA 做不到这点）
+//   PATCH_NODES 改已有节点的字段（courses / disciplines / tags / name / nameEn）
+//   ADD_EDGES   加前置边
+//   DEL_EDGES   删前置边
+// 每条都写理由；--apply 前 dry-run，写后 JSON.parse 回读校验。
+import { readFileSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+const apply = process.argv.includes('--apply')
+
+// ── 新增节点 ────────────────────────────────────────────────────────────
+const ADD_NODES = []
+
+// ── 改已有节点字段 ──────────────────────────────────────────────────────
+const PATCH_NODES = []
+
+// ── 加边 ────────────────────────────────────────────────────────────────
+const ADD_EDGES = [
+  ['审美与艺术观念', '艺术的本质与门类',
+    '艺术独立成根：由刚建立的 K12 艺术学段链（小学艺术→初中艺术→高中艺术）支撑，不再借道中国古代史'],
+]
+
+// ── 删边 ────────────────────────────────────────────────────────────────
+const DEL_EDGES = [
+  ['史前与早期文明', '艺术的本质与门类',
+    '内容上相关（艺术起源），但不是先修关系：不懂中国古代史也能学艺术概论。' +
+    '它把整条艺术分支挂成了「历史学 → 艺术」的子分支，现改为艺术自己的 K12 学段链'],
+]
+
+// ════════════════════════════════════════════════════════════════════════
+const nd = JSON.parse(readFileSync(join(root, 'data/nodes.json'), 'utf8'))
+const ed = JSON.parse(readFileSync(join(root, 'data/edges.json'), 'utf8'))
+const cr = JSON.parse(readFileSync(join(root, 'data/courses.json'), 'utf8'))
+const nodeById = new Map(nd.map(n => [n.id, n]))
+const nodeByName = new Map(nd.filter(n => !nd.some(m => m !== n && m.name === n.name)).map(n => [n.name, n]))
+const courseIds = new Set(cr.courses.map(c => c.id))
+const key = e => `${e.from}>${e.to}`
+const edgeKeys = new Set(ed.edges.map(key))
+const resolve = ref => nodeById.get(ref)?.id ?? nodeByName.get(ref)?.id ?? (planned.has(ref) ? ref : undefined)
+const nm = id => nodeById.get(id)?.name ?? planned.get(id)?.name ?? id
+
+const errs = []
+// 待新增节点先登记进索引，这样后面加边时可以直接用 id / 中文名引用
+const planned = new Map(ADD_NODES.map(n => [n.id, n]))
+let add = 0, patch = 0, ae = 0, de = 0
+
+// 1. 新节点
+for (const n of ADD_NODES) {
+  if (nodeById.has(n.id)) { console.log(`skip  节点 ${n.id}（已存在）`); continue }
+  if (nodeByName.has(n.name)) errs.push(`中文名重复：${n.name}`)
+  for (const c of n.courses) if (!courseIds.has(c)) errs.push(`课程不存在：${c}`)
+  add++
+  console.log(`+node ${n.name} (${n.id})  courses=${n.courses.join(',')}\n      ${n.why}`)
+}
+// 2. 改字段
+for (const p of PATCH_NODES) {
+  const cur = nodeById.get(p.id)
+  if (!cur) { errs.push(`节点不存在：${p.id}`); continue }
+  const same = Object.entries(p.set).every(([k, v]) => JSON.stringify(cur[k]) === JSON.stringify(v))
+  if (same) { console.log(`skip  PATCH ${p.id}（已符合）`); continue }
+  patch++
+  console.log(`~node ${cur.name} (${p.id})\n      ${Object.entries(p.set).map(([k, v]) => `${k}: ${JSON.stringify(cur[k])} → ${JSON.stringify(v)}`).join('\n      ')}\n      ${p.why}`)
+}
+// 3. 加边
+for (const [from, to, why] of ADD_EDGES) {
+  const a = resolve(from), b = resolve(to)
+  if (!a) { errs.push(`from 不存在：${from}`); continue }
+  if (!b) { errs.push(`to 不存在：${to}`); continue }
+  if (edgeKeys.has(`${a}>${b}`)) { console.log(`skip  边 ${nm(a)} → ${nm(b)}（已存在）`); continue }
+  if (edgeKeys.has(`${b}>${a}`)) { errs.push(`反向边已存在（会成环）：${nm(a)} ⇄ ${nm(b)}`); continue }
+  ae++
+  console.log(`+edge ${nm(a)} → ${nm(b)}\n      ${why}`)
+}
+// 4. 删边
+for (const [from, to, why] of DEL_EDGES) {
+  const a = resolve(from), b = resolve(to)
+  if (!edgeKeys.has(`${a}>${b}`)) { console.log(`skip  边 ${nm(a)} → ${nm(b)}（不存在）`); continue }
+  de++
+  console.log(`-edge ${nm(a)} → ${nm(b)}\n      ${why}`)
+}
+
+if (errs.length) { console.error('\n✗ 有错误:\n  ' + errs.join('\n  ')); process.exit(1) }
+if (!apply) { console.log(`\n（dry-run：+${add} 节点 · ~${patch} 字段 · +${ae} 边 · -${de} 边；加 --apply 生效）`); process.exit(0) }
+
+// ── 写入（先备份，再写，再回读）──
+for (const n of ADD_NODES) {
+  if (nodeById.has(n.id)) continue
+  nd.push({ id: n.id, name: n.name, nameEn: n.nameEn, disciplines: n.disciplines, courses: n.courses, tags: n.tags })
+}
+for (const p of PATCH_NODES) Object.assign(nodeById.get(p.id), p.set)
+for (const [from, to] of ADD_EDGES) {
+  const a = resolve(from), b = resolve(to)
+  if (!edgeKeys.has(`${a}>${b}`)) { ed.edges.push({ from: a, to: b, type: 'prereq', status: 'accepted' }); edgeKeys.add(`${a}>${b}`) }
+}
+for (const [from, to] of DEL_EDGES) {
+  const a = resolve(from), b = resolve(to)
+  const i = ed.edges.findIndex(e => e.from === a && e.to === b)
+  if (i >= 0) ed.edges.splice(i, 1)
+}
+writeFileSync(join(root, 'data/nodes.json'), JSON.stringify(nd, null, 2) + '\n', 'utf8')
+writeFileSync(join(root, 'data/edges.json'), JSON.stringify(ed, null, 2) + '\n', 'utf8')
+const nd2 = JSON.parse(readFileSync(join(root, 'data/nodes.json'), 'utf8'))
+const ed2 = JSON.parse(readFileSync(join(root, 'data/edges.json'), 'utf8'))
+if (nd2.length !== nd.length || ed2.edges.length !== ed.edges.length) throw new Error('回读条数不符')
+console.log(`\n已写入：节点 ${nd2.length} · 边 ${ed2.edges.length}（回读 ✓）`)
