@@ -118,6 +118,16 @@
     { "id": "public_finance", "name": "财政学", "nameEn": "Public Finance", "stage": "undergrad", "disciplines": ["0202"], "prereqCourses": ["macroeconomics"] },
     { "id": "money_banking", "name": "货币金融学", "nameEn": "Money and Banking", "stage": "undergrad", "disciplines": ["0203"], "prereqCourses": ["macroeconomics"] },
     { "id": "investment", "name": "证券投资学", "nameEn": "Securities Investment", "stage": "undergrad", "disciplines": ["0203"], "prereqCourses": ["money_banking", "math_probability"] },
-    { "id": "international_trade", "name": "国际贸易学", "nameEn": "International Trade", "stage": "undergrad", "disciplines": ["0204"], "prereqCourses": ["microeconomics", "macroeconomics"] }
+    { "id": "international_trade", "name": "国际贸易学", "nameEn": "International Trade", "stage": "undergrad", "disciplines": ["0204"], "prereqCourses": ["microeconomics", "macroeconomics"] },
+    { "id": "jurisprudence", "name": "法理学", "nameEn": "Jurisprudence", "stage": "undergrad", "disciplines": ["0301"], "prereqCourses": [] },
+    { "id": "constitutional_law", "name": "宪法学", "nameEn": "Constitutional Law", "stage": "undergrad", "disciplines": ["0301"], "prereqCourses": ["jurisprudence"] },
+    { "id": "civil_law", "name": "民法学", "nameEn": "Civil Law", "stage": "undergrad", "disciplines": ["0301"], "prereqCourses": ["jurisprudence"] },
+    { "id": "criminal_law", "name": "刑法学", "nameEn": "Criminal Law", "stage": "undergrad", "disciplines": ["0301"], "prereqCourses": ["jurisprudence"] },
+    { "id": "procedural_law", "name": "诉讼法学", "nameEn": "Procedural Law", "stage": "undergrad", "disciplines": ["0301"], "prereqCourses": ["civil_law", "criminal_law"] },
+    { "id": "political_science", "name": "政治学原理", "nameEn": "Principles of Political Science", "stage": "undergrad", "disciplines": ["0302"], "prereqCourses": [] },
+    { "id": "sociology", "name": "社会学概论", "nameEn": "Introduction to Sociology", "stage": "undergrad", "disciplines": ["0303"], "prereqCourses": [] },
+    { "id": "ethnology", "name": "民族学概论", "nameEn": "Introduction to Ethnology", "stage": "undergrad", "disciplines": ["0304"], "prereqCourses": ["sociology"] },
+    { "id": "marxism_basic", "name": "马克思主义基本原理", "nameEn": "Basic Principles of Marxism", "stage": "undergrad", "disciplines": ["0305"], "prereqCourses": ["political_science"] },
+    { "id": "criminal_investigation", "name": "侦查学", "nameEn": "Criminal Investigation", "stage": "undergrad", "disciplines": ["0306"], "prereqCourses": ["criminal_law", "procedural_law"] }
   ]
 }
