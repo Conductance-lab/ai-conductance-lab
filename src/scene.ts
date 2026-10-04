@@ -181,6 +181,23 @@ export class View {
       x ^= x >>> 13
       return ((x >>> 0) % 100003) / 100003
     }
+    // 星点贴图：圆形柔光。**不贴图时 `PointsMaterial` 画的是硬边方块**，
+    //   小尺寸下看起来像噪点、大尺寸下像色块，都不像"星辰"。
+    const starTex = (() => {
+      const c = document.createElement('canvas')
+      c.width = c.height = 64
+      const ctx = c.getContext('2d')!
+      const gr = ctx.createRadialGradient(32, 32, 0, 32, 32, 32)
+      gr.addColorStop(0, 'rgba(255,255,255,1)')
+      gr.addColorStop(0.22, 'rgba(255,255,255,0.92)')
+      gr.addColorStop(0.5, 'rgba(255,255,255,0.28)')
+      gr.addColorStop(1, 'rgba(255,255,255,0)')
+      ctx.fillStyle = gr
+      ctx.fillRect(0, 0, 64, 64)
+      const t = new THREE.CanvasTexture(c)
+      t.colorSpace = THREE.SRGBColorSpace
+      return t
+    })()
     const buildStars = (count: number, rNear: number, rFar: number, sizePx: number, dim: number) => {
       const sp = new Float32Array(count * 3)
       const sc = new Float32Array(count * 3)
@@ -212,6 +229,7 @@ export class View {
           //   真实星星本就是点光源，屏幕尺寸恒定才对。乘 dpr 保证 CSS 尺寸一致。
           size: sizePx * this.renderer.getPixelRatio(),
           sizeAttenuation: false,
+          map: starTex,
           vertexColors: true,
           transparent: true,
           opacity: 1,
@@ -220,8 +238,8 @@ export class View {
         }),
       )
     }
-    // 两层：远处密集的微星 + 稍大稍亮的星（尺寸单位 = CSS 像素）
-    for (const st of [buildStars(5200, 2.2, 11, 2.2, 0.85), buildStars(900, 1.6, 5, 3.6, 1)]) {
+    // 两层：远处密集的微星 + 稍大稍亮的星（尺寸单位 = CSS 像素；贴图让实际亮心更小）
+    for (const st of [buildStars(5200, 2.2, 11, 1.8, 0.85), buildStars(900, 1.6, 5, 2.6, 1)]) {
       st.renderOrder = -1
       this.scene.add(st)
     }
@@ -342,7 +360,13 @@ export class View {
     this.scene.add(sectorMesh)
   }
 
-  /** 生成一张文字精灵（底盘方向标签用） */
+  /**
+   * 生成一张文字精灵（底盘方向标签用）。
+   * ⚠ 文字**不能直接用扇区本色**：扇区是加法混合、gain 仅 0.2，底色很暗，
+   *   同色相的文字贴上去亮度差不多 → 看着「糊」在一起（用户反馈）。
+   *   所以文字用「本色→白」的亮色（白 72%），发光仍用纯本色以保留方向色辨识度，
+   *   再叠一层深色描边保证任何背景（亮节点/星星）上都可读。
+   */
   private makeLabel(text: string, color: string): THREE.Sprite {
     const pad = 12
     const c = document.createElement('canvas')
@@ -354,10 +378,15 @@ export class View {
     c.height = 72
     const ctx2 = c.getContext('2d')!
     ctx2.font = font
-    ctx2.fillStyle = color
+    const bright = new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.72)
     ctx2.textBaseline = 'middle'
+    ctx2.lineJoin = 'round'
+    ctx2.lineWidth = 4
+    ctx2.strokeStyle = 'rgba(0,0,0,0.55)'
+    ctx2.strokeText(text, pad, 38)
     ctx2.shadowColor = color
-    ctx2.shadowBlur = 14
+    ctx2.shadowBlur = 18
+    ctx2.fillStyle = '#' + bright.getHexString()
     ctx2.fillText(text, pad, 38)
     const t = new THREE.CanvasTexture(c)
     t.colorSpace = THREE.SRGBColorSpace
