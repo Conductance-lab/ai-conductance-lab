@@ -9,6 +9,7 @@ import {
   GROUPS,
   NODE_COURSES,
   NODE_DISC,
+  NODE_DISCS,
   NODES,
   disciplineNameOf,
 } from './data'
@@ -53,7 +54,7 @@ if (baked) console.info('[layout] 使用构建期预计算坐标 public/layout.j
 
 // ── 图例 ──（只列"实际用到的学科"：骨架有 92 个专业类，未收录的不占版面）
 const usedDisc = new Set<number>()
-for (let i = 0; i < g.n; i++) usedDisc.add(NODE_DISC[i])
+for (let i = 0; i < g.n; i++) for (const di of NODE_DISCS[i]) usedDisc.add(di)
 const groupBlocks = GROUPS.map(grp => {
   const chips = DISCIPLINES.map((d, i) => ({ d, i }))
     .filter(({ d, i }) => d.group === grp.code && usedDisc.has(i))
@@ -136,7 +137,8 @@ function showDiscCard(di: number) {
   const d = DISCIPLINES[di]
   const grp = GROUPS.find(x => x.code === d.group)
   const members: number[] = []
-  for (let i = 0; i < g.n; i++) if (NODE_DISC[i] === di) members.push(i)
+  // ★ 用**全部 disciplines**：66 个节点同时属于两个专业类（K12 艺术 = 音乐+美术）
+  for (let i = 0; i < g.n; i++) if (NODE_DISCS[i].includes(di)) members.push(i)
   // 该类落在哪些课程里，按点数降序
   const byCourse = new Map<number, number>()
   for (const i of members) for (const c of NODE_COURSES[i]) byCourse.set(c, (byCourse.get(c) ?? 0) + 1)
@@ -167,7 +169,7 @@ function showCourseCard(ci: number) {
   let dmin = Infinity
   let dmax = -1
   for (const i of members) {
-    byDisc.set(NODE_DISC[i], (byDisc.get(NODE_DISC[i]) ?? 0) + 1)
+    for (const di of NODE_DISCS[i]) byDisc.set(di, (byDisc.get(di) ?? 0) + 1)
     if (g.depth[i] < dmin) dmin = g.depth[i]
     if (g.depth[i] > dmax) dmax = g.depth[i]
   }

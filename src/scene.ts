@@ -2,7 +2,7 @@
 // 高亮只改颜色缓冲、选中只改两个实例的矩阵 —— 都不重建几何。
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { COURSE_MEMBERS, NODE_DISC, NODES } from './data'
+import { COURSE_MEMBERS, NODE_DISC, NODE_DISCS, NODES } from './data'
 import type { Graph } from './graph'
 import { R_COURSE, R_DOWN, R_NONE, R_RELATED, R_SELF, R_UP } from './graph'
 import type { LayoutMeta } from './layout'
@@ -116,8 +116,15 @@ export class View {
   private rootSlotOf!: Int32Array
   /** rootHasDisc[k][di] = 第 k 个根的子树里是否含专业类 di */
   private rootHasDisc: Uint8Array[] = []
-  /** rootDiscCount[k][di] = 第 k 个根的子树里专业类 di 的节点**个数**（算参与度用） */
-  private rootDiscCount: Uint16Array[] = []
+  /** rootDiscCount[k][di] = 第 k 个根的子树里专业类 di 的参与量（算参与度用，见 buildDiscIndex） */
+  private rootDiscCount: Uint32Array[] = []
+  /** discMask[di][i] = 节点 i 是否属于专业类 di（**全部 disciplines**，不只 disciplines[0]） */
+  private discMask: Uint8Array[] = []
+  /**
+   * ★ closureRoots[i * NR + k] = 「{节点 i} ∪ 它的**全部前置**」里属于第 k 个方向的节点数
+   *   （集合语义，每个祖先只算 1 票）。三种选择的底盘权重都从它求和得到，见 weightsOf。
+   */
+  private closureRoots: Uint16Array = new Uint16Array(0)
   private sectorMesh: THREE.Mesh | null = null
   private readonly rootLabels: THREE.Sprite[] = []
   /** 每个顶点所属的扇区下标 / 该顶点的基础增益 */
@@ -263,12 +270,62 @@ export class View {
       }
     }
     this.rootHasDisc = this.deckRoots.map(() => new Uint8Array(this.discCount))
-    this.rootDiscCount = this.deckRoots.map(() => new Uint16Array(this.discCount))
+    this.rootDiscCount = this.deckRoots.map(() => new Uint32Array(this.discCount))
     for (let i = 0; i < g.n; i++) {
       const k = this.rootOf[i]
-      if (k >= 0) {
-        this.rootHasDisc[k][NODE_DISC[i]] = 1
-        this.rootDiscCount[k][NODE_DISC[i]]++
+      if (k < 0) continue
+      for (const di of NODE_DISCS[i]) {
+        this.rootHasDisc[k][di] = 1
+      }
+    }
+    this.buildDiscIndex()
+  }
+
+  /**
+   * ★ 专业类成员（**全部 disciplines**，不只 disciplines[0]）+ 依赖闭包的根分布。
+   *
+   * `discMask[di][i]`：节点 i 是否属于专业类 di —— 全树 66 个节点同时属于两个专业类
+   *   （K12 艺术三门课 = `['1302','1304']`），只看 `disciplines[0]` 会让音乐/美术类
+   *   少算 3/4 的节点。
+   *
+   * `closureRoots[i*NR + k]`：「{节点 i} ∪ 它的全部前置」里属于第 k 个方向的**节点数**
+   *   （集合语义，每个祖先 1 票）。三种选择的底盘权重都由它求和而来：
+   *     node   → 选中那一个；course → 全部课程成员；disc → 全部该类成员
+   *   于是三个模式用的是**同一套判据**：把"该选择涉及的知识点及其全部前置"各记 1 票。
+   *   ⚠ 不能只看节点自身的 `rootOf`：`rootOf` 是沿 treeParent 单亲继承的，
+   *     一门课的内部链只要共享一个起点，整门课就会退化成 100% 单方向
+   *     （实测：课程 141/178、专业类 60/92 是单方向）。
+   */
+  private buildDiscIndex() {
+    const g = this.g
+    const n = g.n
+    const NR = this.deckRoots.length
+    this.discMask = Array.from({ length: this.discCount }, () => new Uint8Array(n))
+    for (let i = 0; i < n; i++) for (const di of NODE_DISCS[i]) this.discMask[di][i] = 1
+
+    this.closureRoots = new Uint16Array(n * NR)
+    const seen = new Uint32Array(n)
+    const st: number[] = []
+    for (let i = 0; i < n; i++) {
+      const base = i * NR
+      const k0 = this.rootOf[i]
+      if (k0 >= 0) this.closureRoots[base + k0] = 1
+      seen[i] = i + 1
+      st.length = 0
+      st.push(i)
+      while (st.length) {
+        const x = st.pop()!
+        for (const p of g.parents[x]) {
+          if (seen[p] === i + 1) continue
+          seen[p] = i + 1
+          const k = this.rootOf[p]
+          if (k >= 0) this.closureRoots[base + k]++
+          st.push(p)
+        }
+      }
+      // 顺带把该类的参与量累加进 rootDiscCount（用闭包分布，与权重口径一致）
+      for (const di of NODE_DISCS[i]) {
+        for (let k = 0; k < NR; k++) this.rootDiscCount[k][di] += this.closureRoots[base + k]
       }
     }
   }
@@ -543,7 +600,7 @@ export class View {
     }
   }
 
-  /** 图例分类：各根子树里该专业类的**节点数与占比** */
+  /** 专业类：该类的全部成员（含各自依赖闭包）落在各根方向的占比 */
   private weightsForDisc(di: number): number[] | null {
     if (di < 0) return null
     let total = 0
@@ -553,18 +610,27 @@ export class View {
   }
 
   /**
-   * 一组节点涉及各根方向的**强度**（= 该根子树内的节点数 / 总数）。
-   * ★ node 模式传的是「选中 + 前置」：底盘回答的是「**这个知识点是从哪些方向走过来的**」。
-   *   **不看下游**（一个靠前的节点下游会铺满全树 → 7 个盘全亮，等于没信息），
-   *   也不看同课程/关联（一门课横跨多个认知维度是常态：高中数学 31 个成员里 3 个是几何）。
+   * ★ 统一的底盘权重：把「这一组知识点的依赖闭包」各记 1 票，按根归一化。
+   *
+   * `nodes` 传的是该**选择对象的知识点集合**，函数各自加上它们的前置：
+   *   node   → 只传选中的那一个（→ 选中 + 全部前置）
+   *   course → 传全部课程成员（→ 成员 + 全部前置）
+   *   disc   → 直接查 rootDiscCount（→ 该类成员 + 全部前置）
+   * **三个模式判据完全一致**，都回答「这个选择在依赖上牵动哪些方向」。
+   *
+   * ⚠ 不要退回「只看节点自身的 rootOf」：那是沿 treeParent 单亲继承的，
+   *   一门课的内部链只要共享一个起点就会退化成 100% 单方向
+   *   （实测：课程 141/178、专业类 60/92 单方向；改用闭包后 → 70/178、18/92）。
+   * ⚠ 也**不看下游**：靠前的节点下游会铺满全树（7 个盘全亮 = 零信息）。
    */
   private weightsForNodes(nodes: number[]): number[] {
-    const c = new Array<number>(this.deckRoots.length).fill(0)
+    const NR = this.deckRoots.length
+    const c = new Array<number>(NR).fill(0)
     for (const i of nodes) {
-      const k = this.rootOf[i]
-      if (k >= 0) c[k]++
+      const base = i * NR
+      for (let k = 0; k < NR; k++) c[k] += this.closureRoots[base + k]
     }
-    const total = nodes.length || 1
+    const total = c.reduce((a, b) => a + b, 0) || 1
     return c.map(x => x / total)
   }
 
@@ -693,7 +759,7 @@ export class View {
       } else if (mode === 'disc') {
         // 根节点的"本学科"意义特殊：它代表一个方向，只要它的**子树**涉及该类就该亮
         const slot = this.rootSlotOf[i]
-        on = NODE_DISC[i] === id || (slot >= 0 && this.rootHasDisc[slot][id] === 1)
+        on = this.discMask[id][i] === 1 || (slot >= 0 && this.rootHasDisc[slot][id] === 1)
         if (on) c.multiplyScalar(1.7)
       } else if (mode === 'course') {
         on = this.courseSet!.has(i)
@@ -724,23 +790,16 @@ export class View {
     this.nodeAlpha.needsUpdate = true
     if (this.nodeMesh.instanceColor) this.nodeMesh.instanceColor.needsUpdate = true
     // ── 底盘 ──
-    // ★ 三个模式各自用"对应的比例"：
-    //   node   → 「选中 + 前置」占各根的比例（**只看上游**，下游会铺满全树）
-    //   course → 该课程成员占各根的比例
-    //   disc   → 该专业类节点占各根的比例
+    // ★ 三个模式用**同一套判据**：把「该选择涉及的知识点 + 它们的全部前置」各记 1 票，
+    //   再按根归一化（weightsForNodes / weightsForDisc 都基于 closureRoots）。
+    //   node   → 选中的那一个（→ 选中 + 全部前置）
+    //   course → 全部课程成员（→ 成员 + 全部前置）
+    //   disc   → 该类全部成员（→ 成员 + 全部前置）
     // ★ 参与度是连续量，不是开关 → 只被"顺带"牵动的方向自然很淡。
     let deck: number[] | null = null
     if (mode === 'disc') deck = this.weightsForDisc(id)
     else if (mode === 'course') deck = this.weightsForNodes(hit)
-    else if (mode === 'node') {
-      const R = this.curRoles!
-      const dep: number[] = []
-      for (const i of hit) {
-        const r = R[i]
-        if (r === R_SELF || r === R_UP) dep.push(i)
-      }
-      deck = this.weightsForNodes(dep)
-    }
+    else if (mode === 'node') deck = this.weightsForNodes([id])
     this.applyDeck(deck)
     this.applyEdges()
   }
@@ -787,7 +846,8 @@ export class View {
           alpha = A_EDGE_DIM
         }
       } else if (this.mode === 'disc') {
-        if (NODE_DISC[g.preFrom[i]] === this.modeId && NODE_DISC[g.preTo[i]] === this.modeId) {
+        const m = this.discMask[this.modeId]
+        if (m[g.preFrom[i]] === 1 && m[g.preTo[i]] === 1) {
           k *= 1.6
           alpha = A_EDGE_LIT
         } else {

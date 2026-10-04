@@ -85,6 +85,18 @@ export function discIndex(id: string): number {
 /** 每个节点的主学科索引（决定颜色） */
 export const NODE_DISC: Int32Array = Int32Array.from(NODES.map(n => discIndex(n.disciplines[0] ?? '')))
 
+/**
+ * ★ 每个节点**所属的全部**专业类索引（不是只有 disciplines[0]）。
+ * 66 个节点同时属于两个专业类（如 K12 艺术三门课 = `['1302','1304']`）。
+ * 「按专业类筛选/统计」必须用这个，否则音乐/美术之类的类别会少算 3/4 的节点。
+ */
+export const NODE_DISCS: number[][] = NODES.map(n => {
+  const s = new Set<number>()
+  for (const id of n.disciplines) s.add(discIndex(id))
+  if (!s.size) s.add(0)
+  return [...s]
+})
+
 /** 每个节点所属的课程索引 */
 export const NODE_COURSES: number[][] = NODES.map(n =>
   n.courses.map(c => COURSE_INDEX.get(c) ?? -1).filter(i => i >= 0),
