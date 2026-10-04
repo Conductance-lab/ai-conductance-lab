@@ -22806,13 +22806,6 @@
       "source": "curriculum"
     },
     {
-      "from": "chh_ancient_culture",
-      "to": "chn_prehistory",
-      "type": "prereq",
-      "status": "accepted",
-      "source": "curriculum"
-    },
-    {
       "from": "chn_prehistory",
       "to": "chn_xia_shang",
       "type": "prereq",
@@ -22909,13 +22902,6 @@
     {
       "from": "chn_ming",
       "to": "chn_economy",
-      "type": "prereq",
-      "status": "accepted",
-      "source": "curriculum"
-    },
-    {
-      "from": "chh_literary_history_brief",
-      "to": "wld_renaissance",
       "type": "prereq",
       "status": "accepted",
       "source": "curriculum"
@@ -23018,13 +23004,6 @@
     {
       "from": "wld_decolonisation",
       "to": "wld_global",
-      "type": "prereq",
-      "status": "accepted",
-      "source": "curriculum"
-    },
-    {
-      "from": "chh_literary_history_brief",
-      "to": "his_what",
       "type": "prereq",
       "status": "accepted",
       "source": "curriculum"
@@ -27023,6 +27002,821 @@
     {
       "from": "grs_grass_biology",
       "to": "an_nutrition",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "p_time_unit",
+      "to": "hmt_time",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hmt_time",
+      "to": "hmt_source",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hmt_time",
+      "to": "hmt_ancient_cn",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hmt_time",
+      "to": "hmt_world_ancient",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hmt_ancient_cn",
+      "to": "hmt_modern_cn",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hmt_world_ancient",
+      "to": "hmt_world_modern",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hmt_source",
+      "to": "hmt_map",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hmt_ancient_cn",
+      "to": "hmt_economy",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hmt_ancient_cn",
+      "to": "hmt_culture",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hmt_ancient_cn",
+      "to": "hmt_society",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hmt_ancient_cn",
+      "to": "hmt_people",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hmt_modern_cn",
+      "to": "hmt_compare",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hmt_world_modern",
+      "to": "hmt_compare",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hmt_source",
+      "to": "hmt_method",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hmt_method",
+      "to": "hht_historiography",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hmt_ancient_cn",
+      "to": "hht_ancient_cn",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hmt_modern_cn",
+      "to": "hht_modern_cn",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hmt_world_modern",
+      "to": "hht_world_modern",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hht_ancient_cn",
+      "to": "hht_politics",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hht_modern_cn",
+      "to": "hht_reform",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hht_world_modern",
+      "to": "hht_reform",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hht_modern_cn",
+      "to": "hht_economy",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hht_modern_cn",
+      "to": "hht_thought",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hht_world_modern",
+      "to": "hht_war",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hht_historiography",
+      "to": "hht_evidence",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hht_war",
+      "to": "hht_global",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hht_reform",
+      "to": "hht_modernisation",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hht_economy",
+      "to": "hht_modernisation",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hht_evidence",
+      "to": "hht_writing",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "p_point_line",
+      "to": "gmt_map",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "sci_water_air",
+      "to": "gmt_climate",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "gmt_map",
+      "to": "gmt_terrain",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "gmt_climate",
+      "to": "gmt_water",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "gmt_map",
+      "to": "gmt_world",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "gmt_terrain",
+      "to": "gmt_china",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "gmt_map",
+      "to": "gmt_chart",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "gmt_climate",
+      "to": "gmt_env",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "gmt_water",
+      "to": "gmt_env",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "gmt_china",
+      "to": "gmt_population",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "gmt_china",
+      "to": "gmt_region",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "gmt_world",
+      "to": "gmt_region",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "gmt_chart",
+      "to": "gmt_field",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "gmt_env",
+      "to": "gmt_resource",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "gmt_region",
+      "to": "gmt_application",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "gmt_resource",
+      "to": "gmt_application",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "gmt_climate",
+      "to": "ght_atmos",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "gmt_env",
+      "to": "ght_atmos",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "gmt_water",
+      "to": "ght_hydro",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "gmt_terrain",
+      "to": "ght_litho",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ght_litho",
+      "to": "ght_soil_bio",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "gmt_chart",
+      "to": "ght_gis",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "gmt_population",
+      "to": "ght_population",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "gmt_region",
+      "to": "ght_industry",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ght_atmos",
+      "to": "ght_natural",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ght_hydro",
+      "to": "ght_natural",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ght_soil_bio",
+      "to": "ght_natural",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ght_industry",
+      "to": "ght_transport",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ght_natural",
+      "to": "ght_global",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ght_population",
+      "to": "ght_human",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ght_transport",
+      "to": "ght_human",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ght_natural",
+      "to": "ght_region",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ght_human",
+      "to": "ght_region",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ght_region",
+      "to": "ght_survey",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ght_gis",
+      "to": "ght_survey",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ctp_self",
+      "to": "ctp_family",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ctp_self",
+      "to": "ctp_school",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ctp_self",
+      "to": "ctp_country",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ctp_school",
+      "to": "ctp_community",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ctp_school",
+      "to": "ctp_rules",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ctp_community",
+      "to": "ctp_nature_love",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ctp_rules",
+      "to": "ctp_manners",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ctp_rules",
+      "to": "ctp_safety",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ctp_manners",
+      "to": "ctp_fairness",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ctp_manners",
+      "to": "ctp_honesty",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ctp_safety",
+      "to": "ctp_law_around",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ctp_law_around",
+      "to": "ctp_citizen",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ctp_fairness",
+      "to": "ctp_citizen",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ctp_citizen",
+      "to": "cmt_public_order",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ctp_law_around",
+      "to": "cmt_rule_law",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "cmt_public_order",
+      "to": "cmt_morality",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "cmt_rule_law",
+      "to": "cmt_constitution",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "cmt_rule_law",
+      "to": "cmt_law_life",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "cmt_constitution",
+      "to": "cmt_duty",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "cmt_constitution",
+      "to": "cmt_rule_of_law",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "cmt_public_order",
+      "to": "cmt_national",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "cmt_public_order",
+      "to": "cmt_economy_life",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "cmt_national",
+      "to": "cmt_culture_cn",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "cmt_national",
+      "to": "cmt_politics_life",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "cmt_national",
+      "to": "cmt_global",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "cmt_rule_of_law",
+      "to": "cmt_practice",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "cmt_culture_cn",
+      "to": "cmt_practice",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "cmt_economy_life",
+      "to": "pht_economy",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "cmt_national",
+      "to": "pht_marxism",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "cmt_duty",
+      "to": "pht_rights",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "cmt_rule_of_law",
+      "to": "pht_law_base",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pht_marxism",
+      "to": "pht_socialism",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "cmt_politics_life",
+      "to": "pht_politics",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "cmt_culture_cn",
+      "to": "pht_culture",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pht_economy",
+      "to": "pht_economics",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pht_marxism",
+      "to": "pht_philosophy",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pht_philosophy",
+      "to": "pht_dialectics",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pht_philosophy",
+      "to": "pht_value",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "cmt_global",
+      "to": "pht_global",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pht_politics",
+      "to": "pht_participate",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pht_law_base",
+      "to": "law_source",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "pht_rights",
+      "to": "law_relation",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "pht_politics",
+      "to": "pol_ideology",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "cmt_public_order",
+      "to": "soc_society",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "pht_philosophy",
+      "to": "marx_materialism",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "pht_economics",
+      "to": "mic_demand_supply",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ght_natural",
+      "to": "geo_earth_structure",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ght_atmos",
+      "to": "atm_radiation",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hht_ancient_cn",
+      "to": "hht_overview",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hht_politics",
+      "to": "hht_overview",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hht_thought",
+      "to": "hht_overview",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "hht_overview",
+      "to": "chn_prehistory",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hht_modernisation",
+      "to": "wld_renaissance",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hht_writing",
+      "to": "his_what",
       "type": "prereq",
       "status": "accepted"
     }

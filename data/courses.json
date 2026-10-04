@@ -168,6 +168,13 @@
     { "id": "forestry", "name": "林学", "nameEn": "Forestry", "stage": "undergrad", "disciplines": ["0905"], "prereqCourses": ["agronomy"] },
     { "id": "animal_science", "name": "动物科学", "nameEn": "Animal Science", "stage": "undergrad", "disciplines": ["0903"], "prereqCourses": ["agronomy"] },
     { "id": "pharmacy", "name": "药学", "nameEn": "Pharmacy", "stage": "undergrad", "disciplines": ["1007"], "prereqCourses": ["basic_medicine"] },
-    { "id": "statistics", "name": "统计学", "nameEn": "Statistics", "stage": "undergrad", "disciplines": ["0712"], "prereqCourses": ["math_probability"] }
+    { "id": "statistics", "name": "统计学", "nameEn": "Statistics", "stage": "undergrad", "disciplines": ["0712"], "prereqCourses": ["math_probability"] },
+    { "id": "history_middle", "name": "初中历史", "nameEn": "Middle School History", "stage": "middle", "disciplines": ["0601"], "prereqCourses": [] },
+    { "id": "history_hs", "name": "高中历史", "nameEn": "High School History", "stage": "high_school", "disciplines": ["0601"], "prereqCourses": ["history_middle"] },
+    { "id": "geography_middle", "name": "初中地理", "nameEn": "Middle School Geography", "stage": "middle", "disciplines": ["0705"], "prereqCourses": [] },
+    { "id": "geography_hs", "name": "高中地理", "nameEn": "High School Geography", "stage": "high_school", "disciplines": ["0705"], "prereqCourses": ["geography_middle"] },
+    { "id": "civics_primary", "name": "小学道德与法治", "nameEn": "Primary School Morality and Rule of Law", "stage": "primary", "disciplines": ["0301"], "prereqCourses": [] },
+    { "id": "civics_middle", "name": "初中道德与法治", "nameEn": "Middle School Morality and Rule of Law", "stage": "middle", "disciplines": ["0301"], "prereqCourses": ["civics_primary"] },
+    { "id": "politics_hs", "name": "高中思想政治", "nameEn": "High School Ideology and Politics", "stage": "high_school", "disciplines": ["0302"], "prereqCourses": ["civics_middle"] }
   ]
 }

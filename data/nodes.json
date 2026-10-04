@@ -39560,5 +39560,1293 @@
     "tags": [
       "语言"
     ]
+  },
+  {
+    "id": "hmt_time",
+    "name": "历史的时序与年代",
+    "nameEn": "Chronology and Historical Periods",
+    "disciplines": [
+      "0601"
+    ],
+    "courses": [
+      "history_middle"
+    ],
+    "tags": [
+      "历史"
+    ]
+  },
+  {
+    "id": "hmt_source",
+    "name": "史料与实物证据",
+    "nameEn": "Historical Sources and Material Evidence",
+    "disciplines": [
+      "0601"
+    ],
+    "courses": [
+      "history_middle"
+    ],
+    "tags": [
+      "历史"
+    ]
+  },
+  {
+    "id": "hmt_ancient_cn",
+    "name": "中国古代的朝代更替",
+    "nameEn": "Dynastic Succession in Ancient China",
+    "disciplines": [
+      "0601"
+    ],
+    "courses": [
+      "history_middle"
+    ],
+    "tags": [
+      "历史"
+    ]
+  },
+  {
+    "id": "hmt_world_ancient",
+    "name": "世界古代文明",
+    "nameEn": "Ancient World Civilisations",
+    "disciplines": [
+      "0601"
+    ],
+    "courses": [
+      "history_middle"
+    ],
+    "tags": [
+      "历史"
+    ]
+  },
+  {
+    "id": "hmt_modern_cn",
+    "name": "中国近代的变革",
+    "nameEn": "China’s Modern Transformations",
+    "disciplines": [
+      "0601"
+    ],
+    "courses": [
+      "history_middle"
+    ],
+    "tags": [
+      "历史"
+    ]
+  },
+  {
+    "id": "hmt_world_modern",
+    "name": "世界近代的兴起",
+    "nameEn": "Rise of the Modern World",
+    "disciplines": [
+      "0601"
+    ],
+    "courses": [
+      "history_middle"
+    ],
+    "tags": [
+      "历史"
+    ]
+  },
+  {
+    "id": "hmt_map",
+    "name": "历史地图与地理",
+    "nameEn": "Historical Maps and Geography",
+    "disciplines": [
+      "0601"
+    ],
+    "courses": [
+      "history_middle"
+    ],
+    "tags": [
+      "历史"
+    ]
+  },
+  {
+    "id": "hmt_economy",
+    "name": "古代经济与农业",
+    "nameEn": "Ancient Economy and Agriculture",
+    "disciplines": [
+      "0601"
+    ],
+    "courses": [
+      "history_middle"
+    ],
+    "tags": [
+      "历史"
+    ]
+  },
+  {
+    "id": "hmt_culture",
+    "name": "古代思想与文化",
+    "nameEn": "Ancient Thought and Culture",
+    "disciplines": [
+      "0601"
+    ],
+    "courses": [
+      "history_middle"
+    ],
+    "tags": [
+      "历史"
+    ]
+  },
+  {
+    "id": "hmt_society",
+    "name": "古代社会与生活",
+    "nameEn": "Ancient Society and Daily Life",
+    "disciplines": [
+      "0601"
+    ],
+    "courses": [
+      "history_middle"
+    ],
+    "tags": [
+      "历史"
+    ]
+  },
+  {
+    "id": "hmt_people",
+    "name": "历史人物与评价",
+    "nameEn": "Historical Figures and Judgements",
+    "disciplines": [
+      "0601"
+    ],
+    "courses": [
+      "history_middle"
+    ],
+    "tags": [
+      "历史"
+    ]
+  },
+  {
+    "id": "hmt_compare",
+    "name": "中外历史比较",
+    "nameEn": "Comparative History",
+    "disciplines": [
+      "0601"
+    ],
+    "courses": [
+      "history_middle"
+    ],
+    "tags": [
+      "历史"
+    ]
+  },
+  {
+    "id": "hmt_method",
+    "name": "史料分析与历史解释",
+    "nameEn": "Source Analysis and Historical Interpretation",
+    "disciplines": [
+      "0601"
+    ],
+    "courses": [
+      "history_middle"
+    ],
+    "tags": [
+      "历史"
+    ]
+  },
+  {
+    "id": "hht_historiography",
+    "name": "历史解释与史学方法",
+    "nameEn": "Historical Interpretation and Method",
+    "disciplines": [
+      "0601"
+    ],
+    "courses": [
+      "history_hs"
+    ],
+    "tags": [
+      "历史"
+    ]
+  },
+  {
+    "id": "hht_ancient_cn",
+    "name": "中国古代的政治制度",
+    "nameEn": "Political Institutions of Ancient China",
+    "disciplines": [
+      "0601"
+    ],
+    "courses": [
+      "history_hs"
+    ],
+    "tags": [
+      "历史"
+    ]
+  },
+  {
+    "id": "hht_modern_cn",
+    "name": "中国近代化历程",
+    "nameEn": "China’s Road to Modernisation",
+    "disciplines": [
+      "0601"
+    ],
+    "courses": [
+      "history_hs"
+    ],
+    "tags": [
+      "历史"
+    ]
+  },
+  {
+    "id": "hht_world_modern",
+    "name": "世界近现代的变迁",
+    "nameEn": "The Modern World in Transition",
+    "disciplines": [
+      "0601"
+    ],
+    "courses": [
+      "history_hs"
+    ],
+    "tags": [
+      "历史"
+    ]
+  },
+  {
+    "id": "hht_politics",
+    "name": "中西政治制度比较",
+    "nameEn": "Comparing Chinese and Western Institutions",
+    "disciplines": [
+      "0601"
+    ],
+    "courses": [
+      "history_hs"
+    ],
+    "tags": [
+      "历史"
+    ]
+  },
+  {
+    "id": "hht_reform",
+    "name": "改革与革命",
+    "nameEn": "Reform and Revolution",
+    "disciplines": [
+      "0601"
+    ],
+    "courses": [
+      "history_hs"
+    ],
+    "tags": [
+      "历史"
+    ]
+  },
+  {
+    "id": "hht_economy",
+    "name": "近代经济与社会变迁",
+    "nameEn": "Modern Economic and Social Change",
+    "disciplines": [
+      "0601"
+    ],
+    "courses": [
+      "history_hs"
+    ],
+    "tags": [
+      "历史"
+    ]
+  },
+  {
+    "id": "hht_thought",
+    "name": "近代思想解放潮流",
+    "nameEn": "Modern Intellectual Emancipation",
+    "disciplines": [
+      "0601"
+    ],
+    "courses": [
+      "history_hs"
+    ],
+    "tags": [
+      "历史"
+    ]
+  },
+  {
+    "id": "hht_war",
+    "name": "两次世界大战与格局",
+    "nameEn": "The Two World Wars and the World Order",
+    "disciplines": [
+      "0601"
+    ],
+    "courses": [
+      "history_hs"
+    ],
+    "tags": [
+      "历史"
+    ]
+  },
+  {
+    "id": "hht_evidence",
+    "name": "史料实证与历史论证",
+    "nameEn": "Evidence-Based Historical Argument",
+    "disciplines": [
+      "0601"
+    ],
+    "courses": [
+      "history_hs"
+    ],
+    "tags": [
+      "历史"
+    ]
+  },
+  {
+    "id": "hht_global",
+    "name": "全球化与当代世界",
+    "nameEn": "Globalisation and the Contemporary World",
+    "disciplines": [
+      "0601"
+    ],
+    "courses": [
+      "history_hs"
+    ],
+    "tags": [
+      "历史"
+    ]
+  },
+  {
+    "id": "hht_modernisation",
+    "name": "现代化的路径",
+    "nameEn": "Paths of Modernisation",
+    "disciplines": [
+      "0601"
+    ],
+    "courses": [
+      "history_hs"
+    ],
+    "tags": [
+      "历史"
+    ]
+  },
+  {
+    "id": "hht_writing",
+    "name": "历史论述与写作",
+    "nameEn": "Historical Writing and Argument",
+    "disciplines": [
+      "0601"
+    ],
+    "courses": [
+      "history_hs"
+    ],
+    "tags": [
+      "历史"
+    ]
+  },
+  {
+    "id": "gmt_map",
+    "name": "地图与经纬网",
+    "nameEn": "Maps, Longitude and Latitude",
+    "disciplines": [
+      "0705"
+    ],
+    "courses": [
+      "geography_middle"
+    ],
+    "tags": [
+      "地理"
+    ]
+  },
+  {
+    "id": "gmt_climate",
+    "name": "天气与气候",
+    "nameEn": "Weather and Climate",
+    "disciplines": [
+      "0705"
+    ],
+    "courses": [
+      "geography_middle"
+    ],
+    "tags": [
+      "地理"
+    ]
+  },
+  {
+    "id": "gmt_terrain",
+    "name": "地形与地貌",
+    "nameEn": "Terrain and Landforms",
+    "disciplines": [
+      "0705"
+    ],
+    "courses": [
+      "geography_middle"
+    ],
+    "tags": [
+      "地理"
+    ]
+  },
+  {
+    "id": "gmt_water",
+    "name": "河流与水资源",
+    "nameEn": "Rivers and Water Resources",
+    "disciplines": [
+      "0705"
+    ],
+    "courses": [
+      "geography_middle"
+    ],
+    "tags": [
+      "地理"
+    ]
+  },
+  {
+    "id": "gmt_world",
+    "name": "世界地理概况",
+    "nameEn": "Overview of World Geography",
+    "disciplines": [
+      "0705"
+    ],
+    "courses": [
+      "geography_middle"
+    ],
+    "tags": [
+      "地理"
+    ]
+  },
+  {
+    "id": "gmt_china",
+    "name": "中国地理概况",
+    "nameEn": "Overview of China’s Geography",
+    "disciplines": [
+      "0705"
+    ],
+    "courses": [
+      "geography_middle"
+    ],
+    "tags": [
+      "地理"
+    ]
+  },
+  {
+    "id": "gmt_chart",
+    "name": "图表判读与地理信息",
+    "nameEn": "Reading Charts and Geographic Information",
+    "disciplines": [
+      "0705"
+    ],
+    "courses": [
+      "geography_middle"
+    ],
+    "tags": [
+      "地理"
+    ]
+  },
+  {
+    "id": "gmt_env",
+    "name": "自然环境与人类活动",
+    "nameEn": "Natural Environment and Human Activity",
+    "disciplines": [
+      "0705"
+    ],
+    "courses": [
+      "geography_middle"
+    ],
+    "tags": [
+      "地理"
+    ]
+  },
+  {
+    "id": "gmt_population",
+    "name": "人口与聚落",
+    "nameEn": "Population and Settlements",
+    "disciplines": [
+      "0705"
+    ],
+    "courses": [
+      "geography_middle"
+    ],
+    "tags": [
+      "地理"
+    ]
+  },
+  {
+    "id": "gmt_region",
+    "name": "区域差异与区域发展",
+    "nameEn": "Regional Difference and Development",
+    "disciplines": [
+      "0705"
+    ],
+    "courses": [
+      "geography_middle"
+    ],
+    "tags": [
+      "地理"
+    ]
+  },
+  {
+    "id": "gmt_field",
+    "name": "地理观察与调查",
+    "nameEn": "Geographic Observation and Survey",
+    "disciplines": [
+      "0705"
+    ],
+    "courses": [
+      "geography_middle"
+    ],
+    "tags": [
+      "地理"
+    ]
+  },
+  {
+    "id": "gmt_resource",
+    "name": "自然资源与可持续发展",
+    "nameEn": "Natural Resources and Sustainability",
+    "disciplines": [
+      "0705"
+    ],
+    "courses": [
+      "geography_middle"
+    ],
+    "tags": [
+      "地理"
+    ]
+  },
+  {
+    "id": "gmt_application",
+    "name": "地理实践与应用",
+    "nameEn": "Geographic Practice and Application",
+    "disciplines": [
+      "0705"
+    ],
+    "courses": [
+      "geography_middle"
+    ],
+    "tags": [
+      "地理"
+    ]
+  },
+  {
+    "id": "ght_atmos",
+    "name": "气候与大气环流",
+    "nameEn": "Climate and Atmospheric Circulation",
+    "disciplines": [
+      "0705"
+    ],
+    "courses": [
+      "geography_hs"
+    ],
+    "tags": [
+      "地理"
+    ]
+  },
+  {
+    "id": "ght_hydro",
+    "name": "洋流与水循环",
+    "nameEn": "Ocean Currents and the Water Cycle",
+    "disciplines": [
+      "0705"
+    ],
+    "courses": [
+      "geography_hs"
+    ],
+    "tags": [
+      "地理"
+    ]
+  },
+  {
+    "id": "ght_litho",
+    "name": "地貌与地质作用",
+    "nameEn": "Landforms and Geological Processes",
+    "disciplines": [
+      "0705"
+    ],
+    "courses": [
+      "geography_hs"
+    ],
+    "tags": [
+      "地理"
+    ]
+  },
+  {
+    "id": "ght_soil_bio",
+    "name": "土壤与植被",
+    "nameEn": "Soils and Vegetation",
+    "disciplines": [
+      "0705"
+    ],
+    "courses": [
+      "geography_hs"
+    ],
+    "tags": [
+      "地理"
+    ]
+  },
+  {
+    "id": "ght_gis",
+    "name": "地理信息技术与遥感",
+    "nameEn": "Geographic Information Technology and Remote Sensing",
+    "disciplines": [
+      "0705"
+    ],
+    "courses": [
+      "geography_hs"
+    ],
+    "tags": [
+      "地理"
+    ]
+  },
+  {
+    "id": "ght_population",
+    "name": "人口与城市化",
+    "nameEn": "Population and Urbanisation",
+    "disciplines": [
+      "0705"
+    ],
+    "courses": [
+      "geography_hs"
+    ],
+    "tags": [
+      "地理"
+    ]
+  },
+  {
+    "id": "ght_industry",
+    "name": "产业区位与产业转移",
+    "nameEn": "Industrial Location and Relocation",
+    "disciplines": [
+      "0705"
+    ],
+    "courses": [
+      "geography_hs"
+    ],
+    "tags": [
+      "地理"
+    ]
+  },
+  {
+    "id": "ght_natural",
+    "name": "自然环境的整体性",
+    "nameEn": "Unity of the Natural Environment",
+    "disciplines": [
+      "0705"
+    ],
+    "courses": [
+      "geography_hs"
+    ],
+    "tags": [
+      "地理"
+    ]
+  },
+  {
+    "id": "ght_transport",
+    "name": "交通与区域联系",
+    "nameEn": "Transport and Regional Linkages",
+    "disciplines": [
+      "0705"
+    ],
+    "courses": [
+      "geography_hs"
+    ],
+    "tags": [
+      "地理"
+    ]
+  },
+  {
+    "id": "ght_global",
+    "name": "全球环境问题",
+    "nameEn": "Global Environmental Problems",
+    "disciplines": [
+      "0705"
+    ],
+    "courses": [
+      "geography_hs"
+    ],
+    "tags": [
+      "地理"
+    ]
+  },
+  {
+    "id": "ght_human",
+    "name": "人文地理与区域发展",
+    "nameEn": "Human Geography and Regional Development",
+    "disciplines": [
+      "0705"
+    ],
+    "courses": [
+      "geography_hs"
+    ],
+    "tags": [
+      "地理"
+    ]
+  },
+  {
+    "id": "ght_region",
+    "name": "区域可持续发展",
+    "nameEn": "Regional Sustainable Development",
+    "disciplines": [
+      "0705"
+    ],
+    "courses": [
+      "geography_hs"
+    ],
+    "tags": [
+      "地理"
+    ]
+  },
+  {
+    "id": "ght_survey",
+    "name": "地理调查与规划",
+    "nameEn": "Geographic Survey and Planning",
+    "disciplines": [
+      "0705"
+    ],
+    "courses": [
+      "geography_hs"
+    ],
+    "tags": [
+      "地理"
+    ]
+  },
+  {
+    "id": "ctp_self",
+    "name": "认识我自己",
+    "nameEn": "Knowing Myself",
+    "disciplines": [
+      "0301"
+    ],
+    "courses": [
+      "civics_primary"
+    ],
+    "tags": [
+      "道德与法治"
+    ]
+  },
+  {
+    "id": "ctp_family",
+    "name": "家庭与亲情",
+    "nameEn": "Family and Kinship",
+    "disciplines": [
+      "0301"
+    ],
+    "courses": [
+      "civics_primary"
+    ],
+    "tags": [
+      "道德与法治"
+    ]
+  },
+  {
+    "id": "ctp_school",
+    "name": "学校与班级生活",
+    "nameEn": "School and Class Life",
+    "disciplines": [
+      "0301"
+    ],
+    "courses": [
+      "civics_primary"
+    ],
+    "tags": [
+      "道德与法治"
+    ]
+  },
+  {
+    "id": "ctp_country",
+    "name": "国旗国歌与祖国",
+    "nameEn": "National Flag, Anthem and Homeland",
+    "disciplines": [
+      "0301"
+    ],
+    "courses": [
+      "civics_primary"
+    ],
+    "tags": [
+      "道德与法治"
+    ]
+  },
+  {
+    "id": "ctp_community",
+    "name": "社区与公共服务",
+    "nameEn": "Community and Public Services",
+    "disciplines": [
+      "0301"
+    ],
+    "courses": [
+      "civics_primary"
+    ],
+    "tags": [
+      "道德与法治"
+    ]
+  },
+  {
+    "id": "ctp_rules",
+    "name": "规则与秩序",
+    "nameEn": "Rules and Order",
+    "disciplines": [
+      "0301"
+    ],
+    "courses": [
+      "civics_primary"
+    ],
+    "tags": [
+      "道德与法治"
+    ]
+  },
+  {
+    "id": "ctp_nature_love",
+    "name": "爱护自然与环境",
+    "nameEn": "Caring for Nature and the Environment",
+    "disciplines": [
+      "0301"
+    ],
+    "courses": [
+      "civics_primary"
+    ],
+    "tags": [
+      "道德与法治"
+    ]
+  },
+  {
+    "id": "ctp_manners",
+    "name": "文明礼貌与公德",
+    "nameEn": "Manners and Public Morality",
+    "disciplines": [
+      "0301"
+    ],
+    "courses": [
+      "civics_primary"
+    ],
+    "tags": [
+      "道德与法治"
+    ]
+  },
+  {
+    "id": "ctp_safety",
+    "name": "安全与自护",
+    "nameEn": "Safety and Self-Protection",
+    "disciplines": [
+      "0301"
+    ],
+    "courses": [
+      "civics_primary"
+    ],
+    "tags": [
+      "道德与法治"
+    ]
+  },
+  {
+    "id": "ctp_fairness",
+    "name": "公平与尊重他人",
+    "nameEn": "Fairness and Respect for Others",
+    "disciplines": [
+      "0301"
+    ],
+    "courses": [
+      "civics_primary"
+    ],
+    "tags": [
+      "道德与法治"
+    ]
+  },
+  {
+    "id": "ctp_honesty",
+    "name": "诚实守信与责任",
+    "nameEn": "Honesty and Responsibility",
+    "disciplines": [
+      "0301"
+    ],
+    "courses": [
+      "civics_primary"
+    ],
+    "tags": [
+      "道德与法治"
+    ]
+  },
+  {
+    "id": "ctp_law_around",
+    "name": "法律就在身边",
+    "nameEn": "Law All Around Us",
+    "disciplines": [
+      "0301"
+    ],
+    "courses": [
+      "civics_primary"
+    ],
+    "tags": [
+      "道德与法治"
+    ]
+  },
+  {
+    "id": "ctp_citizen",
+    "name": "小小公民与参与",
+    "nameEn": "Being a Young Citizen",
+    "disciplines": [
+      "0301"
+    ],
+    "courses": [
+      "civics_primary"
+    ],
+    "tags": [
+      "道德与法治"
+    ]
+  },
+  {
+    "id": "cmt_public_order",
+    "name": "社会生活与公共秩序",
+    "nameEn": "Social Life and Public Order",
+    "disciplines": [
+      "0301"
+    ],
+    "courses": [
+      "civics_middle"
+    ],
+    "tags": [
+      "道德与法治"
+    ]
+  },
+  {
+    "id": "cmt_rule_law",
+    "name": "规则与法律",
+    "nameEn": "Rules and Law",
+    "disciplines": [
+      "0301"
+    ],
+    "courses": [
+      "civics_middle"
+    ],
+    "tags": [
+      "道德与法治"
+    ]
+  },
+  {
+    "id": "cmt_morality",
+    "name": "道德与美德",
+    "nameEn": "Morality and Virtue",
+    "disciplines": [
+      "0301"
+    ],
+    "courses": [
+      "civics_middle"
+    ],
+    "tags": [
+      "道德与法治"
+    ]
+  },
+  {
+    "id": "cmt_constitution",
+    "name": "宪法与公民权利",
+    "nameEn": "Constitution and Civil Rights",
+    "disciplines": [
+      "0301"
+    ],
+    "courses": [
+      "civics_middle"
+    ],
+    "tags": [
+      "道德与法治"
+    ]
+  },
+  {
+    "id": "cmt_law_life",
+    "name": "法律与日常生活",
+    "nameEn": "Law in Everyday Life",
+    "disciplines": [
+      "0301"
+    ],
+    "courses": [
+      "civics_middle"
+    ],
+    "tags": [
+      "道德与法治"
+    ]
+  },
+  {
+    "id": "cmt_duty",
+    "name": "公民的义务与责任",
+    "nameEn": "Civic Duties and Responsibilities",
+    "disciplines": [
+      "0301"
+    ],
+    "courses": [
+      "civics_middle"
+    ],
+    "tags": [
+      "道德与法治"
+    ]
+  },
+  {
+    "id": "cmt_rule_of_law",
+    "name": "法治与依法治国",
+    "nameEn": "The Rule of Law",
+    "disciplines": [
+      "0301"
+    ],
+    "courses": [
+      "civics_middle"
+    ],
+    "tags": [
+      "道德与法治"
+    ]
+  },
+  {
+    "id": "cmt_national",
+    "name": "国情与基本制度",
+    "nameEn": "National Conditions and Basic Institutions",
+    "disciplines": [
+      "0301"
+    ],
+    "courses": [
+      "civics_middle"
+    ],
+    "tags": [
+      "道德与法治"
+    ]
+  },
+  {
+    "id": "cmt_economy_life",
+    "name": "经济生活与消费",
+    "nameEn": "Economic Life and Consumption",
+    "disciplines": [
+      "0301"
+    ],
+    "courses": [
+      "civics_middle"
+    ],
+    "tags": [
+      "道德与法治"
+    ]
+  },
+  {
+    "id": "cmt_culture_cn",
+    "name": "中华文化与民族精神",
+    "nameEn": "Chinese Culture and National Spirit",
+    "disciplines": [
+      "0301"
+    ],
+    "courses": [
+      "civics_middle"
+    ],
+    "tags": [
+      "道德与法治"
+    ]
+  },
+  {
+    "id": "cmt_politics_life",
+    "name": "政治生活与参与",
+    "nameEn": "Political Life and Participation",
+    "disciplines": [
+      "0301"
+    ],
+    "courses": [
+      "civics_middle"
+    ],
+    "tags": [
+      "道德与法治"
+    ]
+  },
+  {
+    "id": "cmt_global",
+    "name": "国际视野与全球治理",
+    "nameEn": "Global Vision and Governance",
+    "disciplines": [
+      "0301"
+    ],
+    "courses": [
+      "civics_middle"
+    ],
+    "tags": [
+      "道德与法治"
+    ]
+  },
+  {
+    "id": "cmt_practice",
+    "name": "道德与法治实践",
+    "nameEn": "Moral and Legal Practice",
+    "disciplines": [
+      "0301"
+    ],
+    "courses": [
+      "civics_middle"
+    ],
+    "tags": [
+      "道德与法治"
+    ]
+  },
+  {
+    "id": "pht_economy",
+    "name": "经济制度与市场",
+    "nameEn": "Economic Systems and Markets",
+    "disciplines": [
+      "0302"
+    ],
+    "courses": [
+      "politics_hs"
+    ],
+    "tags": [
+      "思想政治"
+    ]
+  },
+  {
+    "id": "pht_marxism",
+    "name": "马克思主义的世界观",
+    "nameEn": "The Marxist Worldview",
+    "disciplines": [
+      "0302"
+    ],
+    "courses": [
+      "politics_hs"
+    ],
+    "tags": [
+      "思想政治"
+    ]
+  },
+  {
+    "id": "pht_rights",
+    "name": "公民权利与义务",
+    "nameEn": "Civil Rights and Duties",
+    "disciplines": [
+      "0302"
+    ],
+    "courses": [
+      "politics_hs"
+    ],
+    "tags": [
+      "思想政治"
+    ]
+  },
+  {
+    "id": "pht_law_base",
+    "name": "法治国家与法律体系",
+    "nameEn": "Rule-of-Law State and Legal System",
+    "disciplines": [
+      "0302"
+    ],
+    "courses": [
+      "politics_hs"
+    ],
+    "tags": [
+      "思想政治"
+    ]
+  },
+  {
+    "id": "pht_socialism",
+    "name": "中国特色社会主义",
+    "nameEn": "Socialism with Chinese Characteristics",
+    "disciplines": [
+      "0302"
+    ],
+    "courses": [
+      "politics_hs"
+    ],
+    "tags": [
+      "思想政治"
+    ]
+  },
+  {
+    "id": "pht_politics",
+    "name": "政治制度与民主",
+    "nameEn": "Political Institutions and Democracy",
+    "disciplines": [
+      "0302"
+    ],
+    "courses": [
+      "politics_hs"
+    ],
+    "tags": [
+      "思想政治"
+    ]
+  },
+  {
+    "id": "pht_culture",
+    "name": "文化传承与文化自信",
+    "nameEn": "Cultural Heritage and Confidence",
+    "disciplines": [
+      "0302"
+    ],
+    "courses": [
+      "politics_hs"
+    ],
+    "tags": [
+      "思想政治"
+    ]
+  },
+  {
+    "id": "pht_economics",
+    "name": "市场经济与宏观调控",
+    "nameEn": "Market Economy and Macro-Regulation",
+    "disciplines": [
+      "0302"
+    ],
+    "courses": [
+      "politics_hs"
+    ],
+    "tags": [
+      "思想政治"
+    ]
+  },
+  {
+    "id": "pht_philosophy",
+    "name": "辩证唯物主义与认识论",
+    "nameEn": "Dialectical Materialism and Epistemology",
+    "disciplines": [
+      "0302"
+    ],
+    "courses": [
+      "politics_hs"
+    ],
+    "tags": [
+      "思想政治"
+    ]
+  },
+  {
+    "id": "pht_dialectics",
+    "name": "唯物辩证法与矛盾观",
+    "nameEn": "Materialist Dialectics and Contradiction",
+    "disciplines": [
+      "0302"
+    ],
+    "courses": [
+      "politics_hs"
+    ],
+    "tags": [
+      "思想政治"
+    ]
+  },
+  {
+    "id": "pht_value",
+    "name": "价值判断与价值选择",
+    "nameEn": "Value Judgement and Choice",
+    "disciplines": [
+      "0302"
+    ],
+    "courses": [
+      "politics_hs"
+    ],
+    "tags": [
+      "思想政治"
+    ]
+  },
+  {
+    "id": "pht_global",
+    "name": "国际政治与经济",
+    "nameEn": "International Politics and Economics",
+    "disciplines": [
+      "0302"
+    ],
+    "courses": [
+      "politics_hs"
+    ],
+    "tags": [
+      "思想政治"
+    ]
+  },
+  {
+    "id": "pht_participate",
+    "name": "政治参与与公共事务",
+    "nameEn": "Political Participation and Public Affairs",
+    "disciplines": [
+      "0302"
+    ],
+    "courses": [
+      "politics_hs"
+    ],
+    "tags": [
+      "思想政治"
+    ]
+  },
+  {
+    "id": "hht_overview",
+    "name": "中国古代史的阶段特征",
+    "nameEn": "Periodisation of Ancient Chinese History",
+    "disciplines": [
+      "0601"
+    ],
+    "courses": [
+      "history_hs"
+    ],
+    "tags": [
+      "历史"
+    ]
   }
 ]
