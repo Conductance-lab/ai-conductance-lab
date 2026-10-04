@@ -27819,6 +27819,318 @@
       "to": "his_what",
       "type": "prereq",
       "status": "accepted"
+    },
+    {
+      "from": "ctp_rules",
+      "to": "hmt_time",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ctp_community",
+      "to": "hmt_time",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ctp_community",
+      "to": "gmt_env",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ctp_community",
+      "to": "gmt_population",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "sci_human_body",
+      "to": "pep_movement",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pep_movement",
+      "to": "pep_locomotion",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pep_movement",
+      "to": "pep_balance",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pep_locomotion",
+      "to": "pep_ball_game",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pep_balance",
+      "to": "pep_rhythm",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pep_locomotion",
+      "to": "pep_fitness",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pep_movement",
+      "to": "pep_posture",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pep_nutrition",
+      "to": "pep_growth",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pep_ball_game",
+      "to": "pep_teamwork",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pep_growth",
+      "to": "pep_habit",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pep_safety_self",
+      "to": "pep_habit",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pep_habit",
+      "to": "pem_fitness_train",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pem_fitness_train",
+      "to": "pem_endurance",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pem_fitness_train",
+      "to": "pem_strength",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pem_fitness_train",
+      "to": "pem_flexibility",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pem_fitness_train",
+      "to": "pem_speed_agility",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pem_speed_agility",
+      "to": "pem_track_field",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pem_speed_agility",
+      "to": "pem_ball_tactics",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pem_strength",
+      "to": "pem_gymnastics",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pem_endurance",
+      "to": "pem_swimming",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pem_fitness_train",
+      "to": "pem_warmup",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pem_warmup",
+      "to": "pem_injury_prevent",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pem_adolescent",
+      "to": "pem_lifelong",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pem_ball_tactics",
+      "to": "pem_lifelong",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pem_lifelong",
+      "to": "peh_health_fitness",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "peh_health_fitness",
+      "to": "peh_aerobic_plan",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "peh_health_fitness",
+      "to": "peh_strength_plan",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "peh_health_fitness",
+      "to": "peh_ball_special",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "peh_health_fitness",
+      "to": "peh_athletics_swim",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "peh_athletics_swim",
+      "to": "peh_traditional",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "peh_strength_plan",
+      "to": "peh_dance",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "peh_aerobic_plan",
+      "to": "peh_energy",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "peh_strength_plan",
+      "to": "peh_training_load",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "peh_sport_psych",
+      "to": "peh_sport_culture",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "peh_injury_rehab",
+      "to": "peh_health_manage",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "peh_sport_psych",
+      "to": "peh_health_manage",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pep_locomotion",
+      "to": "pep_swim_safety",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "sci_human_body",
+      "to": "pep_nutrition",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "pep_movement",
+      "to": "pep_safety_self",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "pem_fitness_train",
+      "to": "pem_adolescent",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "peh_health_fitness",
+      "to": "peh_injury_rehab",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "peh_ball_special",
+      "to": "peh_sport_psych",
+      "type": "prereq",
+      "status": "accepted"
     }
   ]
 }

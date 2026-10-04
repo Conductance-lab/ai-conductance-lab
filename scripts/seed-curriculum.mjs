@@ -1337,6 +1337,70 @@ const SEED = [
       ['pht_participate', '政治参与与公共事务', 'Political Participation and Public Affairs', ['pht_politics']],
     ],
   },
+  {
+    // 「体育与健康」是 2022 国家课程方案里唯一还缺的必修课。
+    // 锚点选「人体器官与健康」(小学科学, d1) 而非「生物的基本特征」(d0)：
+    //   体育的第一课不是"生命 vs 非生命"，而是"先认识自己的身体，再学怎么用身体运动"。
+    // 不新开根（与「审美」不同：运动技能虽无知识性前置，但健康知识确实依赖人体/生理）。
+    id: 'pe_primary', name: '小学体育与健康', nameEn: 'Primary School Physical Education and Health',
+    disciplines: ['0402'], prereqCourses: [], stage: 'primary', tag: '体育与健康',
+    nodes: [
+      ['pep_movement', '身体活动与基本动作', 'Body Movement and Fundamental Actions', ['人体器官与健康']],
+      ['pep_locomotion', '走、跑、跳、投', 'Walking, Running, Jumping and Throwing', ['pep_movement']],
+      ['pep_balance', '平衡与滚翻', 'Balance and Rolling', ['pep_movement']],
+      ['pep_ball_game', '球类游戏与手脚协调', 'Ball Games and Hand-Foot Coordination', ['pep_locomotion']],
+      ['pep_rhythm', '韵律活动与音乐律动', 'Rhythmic Activities and Movement to Music', ['pep_balance']],
+      ['pep_swim_safety', '游泳入门与水上安全', 'Introductory Swimming and Water Safety', ['pep_locomotion']],
+      ['pep_fitness', '体能要素与身体素质', 'Fitness Components and Physical Qualities', ['pep_locomotion']],
+      ['pep_posture', '体态与用眼卫生', 'Posture and Eye-Care Hygiene', ['pep_movement']],
+      // 健康常识直接挂「人体器官与健康」—— 营养/发育本就是人体认知的后继，
+      // 不该绕经「体态」那种教学顺序边（“不懂体态也能学营养”）。
+      ['pep_nutrition', '营养与健康饮食', 'Nutrition and Healthy Eating', ['人体器官与健康']],
+      ['pep_safety_self', '运动安全与自我保护', 'Sports Safety and Self-Protection', ['pep_movement']],
+      ['pep_growth', '身体发育与青春期启蒙', 'Physical Development and Early Puberty Education', ['pep_nutrition']],
+      ['pep_teamwork', '团队合作与公平竞赛', 'Teamwork and Fair Play', ['pep_ball_game']],
+      ['pep_habit', '坚持锻炼的习惯与作息', 'Exercise Habits and Daily Routine', ['pep_growth', 'pep_safety_self']],
+    ],
+  },
+  {
+    id: 'pe_middle', name: '初中体育与健康', nameEn: 'Middle School Physical Education and Health',
+    disciplines: ['0402'], prereqCourses: ['pe_primary'], stage: 'middle', tag: '体育与健康',
+    nodes: [
+      ['pem_fitness_train', '体能训练的原理与方法', 'Principles and Methods of Fitness Training', ['坚持锻炼的习惯与作息']],
+      ['pem_endurance', '有氧耐力与心肺功能', 'Aerobic Endurance and Cardiorespiratory Function', ['pem_fitness_train']],
+      ['pem_strength', '力量训练与核心稳定', 'Strength Training and Core Stability', ['pem_fitness_train']],
+      ['pem_flexibility', '柔韧性与关节活动度', 'Flexibility and Joint Range of Motion', ['pem_fitness_train']],
+      ['pem_speed_agility', '速度、灵敏与协调', 'Speed, Agility and Coordination', ['pem_fitness_train']],
+      ['pem_track_field', '田径：跑、跳、投的技术', 'Athletics: Techniques of Running, Jumping and Throwing', ['pem_speed_agility']],
+      ['pem_ball_tactics', '球类运动的战术与配合', 'Tactics and Teamwork in Ball Games', ['pem_speed_agility']],
+      ['pem_gymnastics', '体操与器械练习', 'Gymnastics and Apparatus Work', ['pem_strength']],
+      ['pem_swimming', '游泳与救生技能', 'Swimming and Lifesaving Skills', ['pem_endurance']],
+      ['pem_warmup', '准备活动与整理放松', 'Warm-Up and Cool-Down', ['pem_fitness_train']],
+      ['pem_injury_prevent', '运动损伤的预防与处理', 'Prevention and First Aid of Sports Injuries', ['pem_warmup']],
+      ['pem_adolescent', '青春期健康与心理调适', 'Adolescent Health and Psychological Adjustment', ['pem_fitness_train']],
+      ['pem_lifelong', '终身体育与运动处方', 'Lifelong Sport and Exercise Prescription', ['pem_adolescent', 'pem_ball_tactics']],
+    ],
+  },
+  {
+    id: 'pe_hs', name: '高中体育与健康', nameEn: 'High School Physical Education and Health',
+    disciplines: ['0402'], prereqCourses: ['pe_middle'], stage: 'high_school', tag: '体育与健康',
+    nodes: [
+      ['peh_health_fitness', '健康体能与运动能力评估', 'Assessing Health-Related Fitness and Motor Ability', ['终身体育与运动处方']],
+      ['peh_aerobic_plan', '有氧运动处方的制定', 'Designing an Aerobic Exercise Prescription', ['peh_health_fitness']],
+      ['peh_strength_plan', '力量训练计划的制定', 'Designing a Strength Training Programme', ['peh_health_fitness']],
+      ['peh_ball_special', '球类专项运动技能', 'Sport-Specific Ball Skills', ['peh_health_fitness']],
+      ['peh_athletics_swim', '田径与游泳专项技能', 'Sport-Specific Athletics and Swimming Skills', ['peh_health_fitness']],
+      ['peh_traditional', '武术与传统体育', 'Martial Arts and Traditional Sports', ['peh_athletics_swim']],
+      ['peh_dance', '健美操与体育舞蹈', 'Aerobics and Dance Sport', ['peh_strength_plan']],
+      ['peh_energy', '运动中的能量供应', 'Energy Supply During Exercise', ['peh_aerobic_plan']],
+      ['peh_training_load', '训练负荷与疲劳恢复', 'Training Load and Recovery from Fatigue', ['peh_strength_plan']],
+      // 专项技能与健康科学两条平行线，不要串成一条长链（那是教学顺序，不是先修）
+      ['peh_injury_rehab', '运动损伤的康复与防护', 'Rehabilitation and Protection of Sports Injuries', ['peh_health_fitness']],
+      ['peh_sport_psych', '体育精神与心理调节', 'Sportsmanship and Psychological Regulation', ['peh_ball_special']],
+      ['peh_sport_culture', '体育赛事与体育文化', 'Sports Events and Sports Culture', ['peh_sport_psych']],
+      ['peh_health_manage', '健康管理与生活方式', 'Health Management and Lifestyle', ['peh_injury_rehab', 'peh_sport_psych']],
+    ],
+  },
 ]
 
 // 原地改名（修 B 类「XX学」、C 类超长名、中文名重复）

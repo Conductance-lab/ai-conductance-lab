@@ -175,6 +175,9 @@
     { "id": "geography_hs", "name": "高中地理", "nameEn": "High School Geography", "stage": "high_school", "disciplines": ["0705"], "prereqCourses": ["geography_middle"] },
     { "id": "civics_primary", "name": "小学道德与法治", "nameEn": "Primary School Morality and Rule of Law", "stage": "primary", "disciplines": ["0301"], "prereqCourses": [] },
     { "id": "civics_middle", "name": "初中道德与法治", "nameEn": "Middle School Morality and Rule of Law", "stage": "middle", "disciplines": ["0301"], "prereqCourses": ["civics_primary"] },
-    { "id": "politics_hs", "name": "高中思想政治", "nameEn": "High School Ideology and Politics", "stage": "high_school", "disciplines": ["0302"], "prereqCourses": ["civics_middle"] }
+    { "id": "politics_hs", "name": "高中思想政治", "nameEn": "High School Ideology and Politics", "stage": "high_school", "disciplines": ["0302"], "prereqCourses": ["civics_middle"] },
+    { "id": "pe_primary", "name": "小学体育与健康", "nameEn": "Primary School Physical Education and Health", "stage": "primary", "disciplines": ["0402"], "prereqCourses": [] },
+    { "id": "pe_middle", "name": "初中体育与健康", "nameEn": "Middle School Physical Education and Health", "stage": "middle", "disciplines": ["0402"], "prereqCourses": ["pe_primary"] },
+    { "id": "pe_hs", "name": "高中体育与健康", "nameEn": "High School Physical Education and Health", "stage": "high_school", "disciplines": ["0402"], "prereqCourses": ["pe_middle"] }
   ]
 }

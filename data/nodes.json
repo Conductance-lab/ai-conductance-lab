@@ -37699,8 +37699,8 @@
   },
   {
     "id": "artp_sense",
-    "name": "艺术感受与欣赏",
-    "nameEn": "Artistic Perception and Appreciation",
+    "name": "涂鸦与歌唱",
+    "nameEn": "Scribbling and Singing",
     "disciplines": [
       "1301",
       "1302",
@@ -40847,6 +40847,552 @@
     ],
     "tags": [
       "历史"
+    ]
+  },
+  {
+    "id": "pep_movement",
+    "name": "身体活动与基本动作",
+    "nameEn": "Body Movement and Fundamental Actions",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_primary"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "pep_locomotion",
+    "name": "走、跑、跳、投",
+    "nameEn": "Walking, Running, Jumping and Throwing",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_primary"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "pep_balance",
+    "name": "平衡与滚翻",
+    "nameEn": "Balance and Rolling",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_primary"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "pep_ball_game",
+    "name": "球类游戏与手脚协调",
+    "nameEn": "Ball Games and Hand-Foot Coordination",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_primary"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "pep_rhythm",
+    "name": "韵律活动与音乐律动",
+    "nameEn": "Rhythmic Activities and Movement to Music",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_primary"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "pep_swim_safety",
+    "name": "游泳入门与水上安全",
+    "nameEn": "Introductory Swimming and Water Safety",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_primary"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "pep_fitness",
+    "name": "体能要素与身体素质",
+    "nameEn": "Fitness Components and Physical Qualities",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_primary"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "pep_posture",
+    "name": "体态与用眼卫生",
+    "nameEn": "Posture and Eye-Care Hygiene",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_primary"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "pep_nutrition",
+    "name": "营养与健康饮食",
+    "nameEn": "Nutrition and Healthy Eating",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_primary"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "pep_safety_self",
+    "name": "运动安全与自我保护",
+    "nameEn": "Sports Safety and Self-Protection",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_primary"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "pep_growth",
+    "name": "身体发育与青春期启蒙",
+    "nameEn": "Physical Development and Early Puberty Education",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_primary"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "pep_teamwork",
+    "name": "团队合作与公平竞赛",
+    "nameEn": "Teamwork and Fair Play",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_primary"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "pep_habit",
+    "name": "坚持锻炼的习惯与作息",
+    "nameEn": "Exercise Habits and Daily Routine",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_primary"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "pem_fitness_train",
+    "name": "体能训练的原理与方法",
+    "nameEn": "Principles and Methods of Fitness Training",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_middle"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "pem_endurance",
+    "name": "有氧耐力与心肺功能",
+    "nameEn": "Aerobic Endurance and Cardiorespiratory Function",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_middle"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "pem_strength",
+    "name": "力量训练与核心稳定",
+    "nameEn": "Strength Training and Core Stability",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_middle"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "pem_flexibility",
+    "name": "柔韧性与关节活动度",
+    "nameEn": "Flexibility and Joint Range of Motion",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_middle"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "pem_speed_agility",
+    "name": "速度、灵敏与协调",
+    "nameEn": "Speed, Agility and Coordination",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_middle"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "pem_track_field",
+    "name": "田径：跑、跳、投的技术",
+    "nameEn": "Athletics: Techniques of Running, Jumping and Throwing",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_middle"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "pem_ball_tactics",
+    "name": "球类运动的战术与配合",
+    "nameEn": "Tactics and Teamwork in Ball Games",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_middle"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "pem_gymnastics",
+    "name": "体操与器械练习",
+    "nameEn": "Gymnastics and Apparatus Work",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_middle"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "pem_swimming",
+    "name": "游泳与救生技能",
+    "nameEn": "Swimming and Lifesaving Skills",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_middle"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "pem_warmup",
+    "name": "准备活动与整理放松",
+    "nameEn": "Warm-Up and Cool-Down",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_middle"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "pem_injury_prevent",
+    "name": "运动损伤的预防与处理",
+    "nameEn": "Prevention and First Aid of Sports Injuries",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_middle"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "pem_adolescent",
+    "name": "青春期健康与心理调适",
+    "nameEn": "Adolescent Health and Psychological Adjustment",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_middle"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "pem_lifelong",
+    "name": "终身体育与运动处方",
+    "nameEn": "Lifelong Sport and Exercise Prescription",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_middle"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "peh_health_fitness",
+    "name": "健康体能与运动能力评估",
+    "nameEn": "Assessing Health-Related Fitness and Motor Ability",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_hs"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "peh_aerobic_plan",
+    "name": "有氧运动处方的制定",
+    "nameEn": "Designing an Aerobic Exercise Prescription",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_hs"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "peh_strength_plan",
+    "name": "力量训练计划的制定",
+    "nameEn": "Designing a Strength Training Programme",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_hs"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "peh_ball_special",
+    "name": "球类专项运动技能",
+    "nameEn": "Sport-Specific Ball Skills",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_hs"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "peh_athletics_swim",
+    "name": "田径与游泳专项技能",
+    "nameEn": "Sport-Specific Athletics and Swimming Skills",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_hs"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "peh_traditional",
+    "name": "武术与传统体育",
+    "nameEn": "Martial Arts and Traditional Sports",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_hs"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "peh_dance",
+    "name": "健美操与体育舞蹈",
+    "nameEn": "Aerobics and Dance Sport",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_hs"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "peh_energy",
+    "name": "运动中的能量供应",
+    "nameEn": "Energy Supply During Exercise",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_hs"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "peh_training_load",
+    "name": "训练负荷与疲劳恢复",
+    "nameEn": "Training Load and Recovery from Fatigue",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_hs"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "peh_injury_rehab",
+    "name": "运动损伤的康复与防护",
+    "nameEn": "Rehabilitation and Protection of Sports Injuries",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_hs"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "peh_sport_psych",
+    "name": "体育精神与心理调节",
+    "nameEn": "Sportsmanship and Psychological Regulation",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_hs"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "peh_sport_culture",
+    "name": "体育赛事与体育文化",
+    "nameEn": "Sports Events and Sports Culture",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_hs"
+    ],
+    "tags": [
+      "体育与健康"
+    ]
+  },
+  {
+    "id": "peh_health_manage",
+    "name": "健康管理与生活方式",
+    "nameEn": "Health Management and Lifestyle",
+    "disciplines": [
+      "0402"
+    ],
+    "courses": [
+      "pe_hs"
+    ],
+    "tags": [
+      "体育与健康"
     ]
   }
 ]
