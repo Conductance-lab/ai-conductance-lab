@@ -161,6 +161,13 @@
     { "id": "design_intro", "name": "设计概论", "nameEn": "Introduction to Design", "stage": "undergrad", "disciplines": ["1305"], "prereqCourses": ["art_theory"] },
     { "id": "art_primary", "name": "小学艺术", "nameEn": "Primary School Art", "stage": "primary", "disciplines": ["1301", "1302", "1304"], "prereqCourses": [] },
     { "id": "art_middle", "name": "初中艺术", "nameEn": "Middle School Art", "stage": "middle", "disciplines": ["1301", "1302", "1304"], "prereqCourses": ["art_primary"] },
-    { "id": "art_hs", "name": "高中艺术", "nameEn": "High School Art", "stage": "high_school", "disciplines": ["1301", "1302", "1304"], "prereqCourses": ["art_middle"] }
+    { "id": "art_hs", "name": "高中艺术", "nameEn": "High School Art", "stage": "high_school", "disciplines": ["1301", "1302", "1304"], "prereqCourses": ["art_middle"] },
+    { "id": "info_primary", "name": "小学信息科技", "nameEn": "Primary School Information Technology", "stage": "primary", "disciplines": ["0809"], "prereqCourses": [] },
+    { "id": "info_middle", "name": "初中信息科技", "nameEn": "Middle School Information Technology", "stage": "middle", "disciplines": ["0809"], "prereqCourses": ["info_primary"] },
+    { "id": "info_hs", "name": "高中信息科技", "nameEn": "High School Information Technology", "stage": "high_school", "disciplines": ["0809"], "prereqCourses": ["info_middle"] },
+    { "id": "forestry", "name": "林学", "nameEn": "Forestry", "stage": "undergrad", "disciplines": ["0905"], "prereqCourses": ["agronomy"] },
+    { "id": "animal_science", "name": "动物科学", "nameEn": "Animal Science", "stage": "undergrad", "disciplines": ["0903"], "prereqCourses": ["agronomy"] },
+    { "id": "pharmacy", "name": "药学", "nameEn": "Pharmacy", "stage": "undergrad", "disciplines": ["1007"], "prereqCourses": ["basic_medicine"] },
+    { "id": "statistics", "name": "统计学", "nameEn": "Statistics", "stage": "undergrad", "disciplines": ["0712"], "prereqCourses": ["math_probability"] }
   ]
 }

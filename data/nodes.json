@@ -38289,5 +38289,603 @@
     "tags": [
       "艺术"
     ]
-  }
+  },
+  {
+    "id": "ipt_binary",
+    "name": "二进制与数制",
+    "nameEn": "Binary and Number Systems",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_primary"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "ipt_info",
+    "name": "信息与信息表示",
+    "nameEn": "Information and Its Representation",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_primary"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "ipt_encode",
+    "name": "编码与符号",
+    "nameEn": "Encoding and Symbols",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_primary"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "ipt_data",
+    "name": "数据与图表",
+    "nameEn": "Data and Charts",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_primary"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "ipt_net",
+    "name": "网络与信息传递",
+    "nameEn": "Networks and Information Transfer",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_primary"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "ipt_tools",
+    "name": "数字工具与文件",
+    "nameEn": "Digital Tools and Files",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_primary"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "ipt_safety",
+    "name": "密码与信息安全",
+    "nameEn": "Passwords and Information Security",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_primary"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "ipt_sequence",
+    "name": "顺序与步骤",
+    "nameEn": "Sequence and Steps",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_primary"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "ipt_cond",
+    "name": "条件与判断",
+    "nameEn": "Conditions and Decisions",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_primary"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "ipt_loop",
+    "name": "重复与循环",
+    "nameEn": "Repetition and Loops",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_primary"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "ipt_algo",
+    "name": "算法与流程",
+    "nameEn": "Algorithms and Flowcharts",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_primary"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "ipt_program",
+    "name": "图形化编程",
+    "nameEn": "Visual Programming",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_primary"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "ipt_ethics",
+    "name": "信息社会与网络礼仪",
+    "nameEn": "Information Society and Netiquette",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_primary"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "imt_encoding",
+    "name": "字符编码与压缩",
+    "nameEn": "Character Encoding and Compression",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_middle"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "imt_data",
+    "name": "数据与文件",
+    "nameEn": "Data and Files",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_middle"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "imt_database",
+    "name": "数据管理与查询",
+    "nameEn": "Data Management and Querying",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_middle"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "imt_network",
+    "name": "网络协议与地址",
+    "nameEn": "Network Protocols and Addresses",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_middle"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "imt_security",
+    "name": "信息安全与隐私",
+    "nameEn": "Information Security and Privacy",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_middle"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "imt_algo",
+    "name": "算法与程序设计",
+    "nameEn": "Algorithms and Programming",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_middle"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "imt_control",
+    "name": "分支与循环结构",
+    "nameEn": "Branching and Loop Structures",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_middle"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "imt_variable",
+    "name": "变量与数据类型",
+    "nameEn": "Variables and Data Types",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_middle"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "imt_function",
+    "name": "函数与模块化",
+    "nameEn": "Functions and Modularisation",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_middle"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "imt_debug",
+    "name": "调试与错误排查",
+    "nameEn": "Debugging and Troubleshooting",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_middle"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "imt_simulation",
+    "name": "仿真与建模体验",
+    "nameEn": "Simulation and Modelling Experience",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_middle"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "imt_ai",
+    "name": "智能应用与体验",
+    "nameEn": "Intelligent Applications: A First Look",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_middle"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "imt_ethics",
+    "name": "网络行为与信息伦理",
+    "nameEn": "Online Behaviour and Information Ethics",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_middle"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "iht_struct",
+    "name": "数据结构初步",
+    "nameEn": "Data Structures: An Introduction",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_hs"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "iht_algo_design",
+    "name": "算法设计与复杂度",
+    "nameEn": "Algorithm Design and Complexity",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_hs"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "iht_oop",
+    "name": "面向对象与抽象",
+    "nameEn": "Object Orientation and Abstraction",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_hs"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "iht_system",
+    "name": "操作系统与资源管理",
+    "nameEn": "Operating Systems and Resource Management",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_hs"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "iht_db",
+    "name": "数据库与信息系统",
+    "nameEn": "Databases and Information Systems",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_hs"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "iht_network",
+    "name": "计算机网络的层次",
+    "nameEn": "Layers of Computer Networks",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_hs"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "iht_web",
+    "name": "网页与互联网应用",
+    "nameEn": "Web Pages and Internet Applications",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_hs"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "iht_security",
+    "name": "加密与安全防护",
+    "nameEn": "Encryption and Security Protection",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_hs"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "iht_ai",
+    "name": "人工智能初步",
+    "nameEn": "Foundations of Artificial Intelligence",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_hs"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "iht_analyze",
+    "name": "数据分析与可视化",
+    "nameEn": "Data Analysis and Visualisation",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_hs"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "iht_ethics",
+    "name": "信息伦理与数字公民",
+    "nameEn": "Information Ethics and Digital Citizenship",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_hs"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "iht_society",
+    "name": "信息系统与社会",
+    "nameEn": "Information Systems and Society",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_hs"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  {
+    "id": "iht_project",
+    "name": "信息系统项目实践",
+    "nameEn": "Information System Project Practice",
+    "disciplines": [
+      "0809"
+    ],
+    "courses": [
+      "info_hs"
+    ],
+    "tags": [
+      "信息科技"
+    ]
+  },
+  { "id": "fr_what", "name": "森林资源与林业", "nameEn": "Forest Resources and Forestry", "disciplines": ["0905"], "courses": ["forestry"], "tags": ["林学"] },
+  { "id": "fr_tree", "name": "树木学与树种识别", "nameEn": "Dendrology and Tree Identification", "disciplines": ["0905"], "courses": ["forestry"], "tags": ["林学"] },
+  { "id": "fr_silviculture", "name": "造林与更新", "nameEn": "Afforestation and Regeneration", "disciplines": ["0905"], "courses": ["forestry"], "tags": ["林学"] },
+  { "id": "fr_stand", "name": "林分结构与生长", "nameEn": "Stand Structure and Growth", "disciplines": ["0905"], "courses": ["forestry"], "tags": ["林学"] },
+  { "id": "fr_ecology", "name": "森林生态与生物多样性", "nameEn": "Forest Ecology and Biodiversity", "disciplines": ["0905"], "courses": ["forestry"], "tags": ["林学"] },
+  { "id": "fr_inventory", "name": "森林调查与资源清查", "nameEn": "Forest Inventory and Survey", "disciplines": ["0905"], "courses": ["forestry"], "tags": ["林学"] },
+  { "id": "fr_pest", "name": "森林病虫害防治", "nameEn": "Forest Pest and Disease Control", "disciplines": ["0905"], "courses": ["forestry"], "tags": ["林学"] },
+  { "id": "fr_fire", "name": "林火管理与防火", "nameEn": "Forest Fire Management", "disciplines": ["0905"], "courses": ["forestry"], "tags": ["林学"] },
+  { "id": "fr_soil", "name": "林地土壤与养分", "nameEn": "Forest Soil and Nutrients", "disciplines": ["0905"], "courses": ["forestry"], "tags": ["林学"] },
+  { "id": "fr_timber", "name": "木材与林产品利用", "nameEn": "Timber and Forest Product Utilisation", "disciplines": ["0905"], "courses": ["forestry"], "tags": ["林学"] },
+  { "id": "fr_manage", "name": "森林经营管理与规划", "nameEn": "Forest Management and Planning", "disciplines": ["0905"], "courses": ["forestry"], "tags": ["林学"] },
+  { "id": "fr_service", "name": "森林生态服务与碳汇", "nameEn": "Forest Ecosystem Services and Carbon Sinks", "disciplines": ["0905"], "courses": ["forestry"], "tags": ["林学"] },
+  { "id": "fr_case", "name": "林学案例分析", "nameEn": "Case Analysis in Forestry", "disciplines": ["0905"], "courses": ["forestry"], "tags": ["林学"] },
+  { "id": "an_what", "name": "动物生产与畜牧业", "nameEn": "Animal Production and Livestock Farming", "disciplines": ["0903"], "courses": ["animal_science"], "tags": ["动物生产"] },
+  { "id": "an_breed", "name": "动物遗传育种", "nameEn": "Animal Genetics and Breeding", "disciplines": ["0903"], "courses": ["animal_science"], "tags": ["动物生产"] },
+  { "id": "an_nutrition", "name": "动物营养与饲料", "nameEn": "Animal Nutrition and Feed", "disciplines": ["0903"], "courses": ["animal_science"], "tags": ["动物生产"] },
+  { "id": "an_physiology", "name": "动物生理与泌乳", "nameEn": "Animal Physiology and Lactation", "disciplines": ["0903"], "courses": ["animal_science"], "tags": ["动物生产"] },
+  { "id": "an_feeding", "name": "饲养标准与日粮配合", "nameEn": "Feeding Standards and Ration Formulation", "disciplines": ["0903"], "courses": ["animal_science"], "tags": ["动物生产"] },
+  { "id": "an_reproduction", "name": "动物繁殖与人工授精", "nameEn": "Animal Reproduction and Insemination", "disciplines": ["0903"], "courses": ["animal_science"], "tags": ["动物生产"] },
+  { "id": "an_health", "name": "动物疫病与防疫", "nameEn": "Animal Disease and Epidemic Prevention", "disciplines": ["0903"], "courses": ["animal_science"], "tags": ["动物生产"] },
+  { "id": "an_env", "name": "畜禽环境与福利", "nameEn": "Livestock Environment and Welfare", "disciplines": ["0903"], "courses": ["animal_science"], "tags": ["动物生产"] },
+  { "id": "an_poultry", "name": "家禽生产", "nameEn": "Poultry Production", "disciplines": ["0903"], "courses": ["animal_science"], "tags": ["动物生产"] },
+  { "id": "an_ruminant", "name": "猪牛羊生产", "nameEn": "Pig, Cattle and Sheep Production", "disciplines": ["0903"], "courses": ["animal_science"], "tags": ["动物生产"] },
+  { "id": "an_product", "name": "畜产品加工与质量", "nameEn": "Animal Product Processing and Quality", "disciplines": ["0903"], "courses": ["animal_science"], "tags": ["动物生产"] },
+  { "id": "an_farm", "name": "牧场经营与效益分析", "nameEn": "Farm Management and Profitability", "disciplines": ["0903"], "courses": ["animal_science"], "tags": ["动物生产"] },
+  { "id": "an_case", "name": "动物生产案例分析", "nameEn": "Case Analysis in Animal Production", "disciplines": ["0903"], "courses": ["animal_science"], "tags": ["动物生产"] },
+  { "id": "ph_what", "name": "药物与药学", "nameEn": "Drugs and Pharmacy", "disciplines": ["1007"], "courses": ["pharmacy"], "tags": ["药学"] },
+  { "id": "ph_action", "name": "药物作用与受体", "nameEn": "Drug Action and Receptors", "disciplines": ["1007"], "courses": ["pharmacy"], "tags": ["药学"] },
+  { "id": "ph_pk", "name": "药物代谢动力学", "nameEn": "Pharmacokinetics", "disciplines": ["1007"], "courses": ["pharmacy"], "tags": ["药学"] },
+  { "id": "ph_pd", "name": "药效动力学与剂量", "nameEn": "Pharmacodynamics and Dosage", "disciplines": ["1007"], "courses": ["pharmacy"], "tags": ["药学"] },
+  { "id": "ph_chem", "name": "药物化学与构效关系", "nameEn": "Medicinal Chemistry and Structure-Activity", "disciplines": ["1007"], "courses": ["pharmacy"], "tags": ["药学"] },
+  { "id": "ph_analysis", "name": "药物分析与质量控制", "nameEn": "Drug Analysis and Quality Control", "disciplines": ["1007"], "courses": ["pharmacy"], "tags": ["药学"] },
+  { "id": "ph_form", "name": "药剂学与剂型设计", "nameEn": "Pharmaceutics and Dosage Form Design", "disciplines": ["1007"], "courses": ["pharmacy"], "tags": ["药学"] },
+  { "id": "ph_prep", "name": "制剂工艺与给药系统", "nameEn": "Formulation Technology and Delivery Systems", "disciplines": ["1007"], "courses": ["pharmacy"], "tags": ["药学"] },
+  { "id": "ph_toxic", "name": "毒理学与不良反应", "nameEn": "Toxicology and Adverse Reactions", "disciplines": ["1007"], "courses": ["pharmacy"], "tags": ["药学"] },
+  { "id": "ph_clinical", "name": "临床用药与合理用药", "nameEn": "Clinical and Rational Drug Use", "disciplines": ["1007"], "courses": ["pharmacy"], "tags": ["药学"] },
+  { "id": "ph_antibiotic", "name": "抗菌药物与耐药性", "nameEn": "Antimicrobials and Resistance", "disciplines": ["1007"], "courses": ["pharmacy"], "tags": ["药学"] },
+  { "id": "ph_biotech", "name": "生物技术药物", "nameEn": "Biotechnology-Derived Drugs", "disciplines": ["1007"], "courses": ["pharmacy"], "tags": ["药学"] },
+  { "id": "ph_regulation", "name": "药品法规与药品管理", "nameEn": "Drug Regulation and Administration", "disciplines": ["1007"], "courses": ["pharmacy"], "tags": ["药学"] },
+  { "id": "st_what", "name": "统计与数据", "nameEn": "Statistics and Data", "disciplines": ["0712"], "courses": ["statistics"], "tags": ["统计学"] },
+  { "id": "st_collect", "name": "抽样方法与调查设计", "nameEn": "Sampling Methods and Survey Design", "disciplines": ["0712"], "courses": ["statistics"], "tags": ["统计学"] },
+  { "id": "st_desc", "name": "描述统计与图表", "nameEn": "Descriptive Statistics and Charts", "disciplines": ["0712"], "courses": ["statistics"], "tags": ["统计学"] },
+  { "id": "st_index", "name": "统计指数与综合评价", "nameEn": "Statistical Indices and Composite Evaluation", "disciplines": ["0712"], "courses": ["statistics"], "tags": ["统计学"] },
+  { "id": "st_quality", "name": "统计质量控制", "nameEn": "Statistical Quality Control", "disciplines": ["0712"], "courses": ["statistics"], "tags": ["统计学"] },
+  { "id": "st_timeseries", "name": "时间序列分析", "nameEn": "Time Series Analysis", "disciplines": ["0712"], "courses": ["statistics"], "tags": ["统计学"] },
+  { "id": "st_regression", "name": "回归与相关分析", "nameEn": "Regression and Correlation Analysis", "disciplines": ["0712"], "courses": ["statistics"], "tags": ["统计学"] },
+  { "id": "st_multivariate", "name": "多元统计分析", "nameEn": "Multivariate Statistical Analysis", "disciplines": ["0712"], "courses": ["statistics"], "tags": ["统计学"] },
+  { "id": "st_bayes", "name": "贝叶斯统计方法", "nameEn": "Bayesian Statistical Methods", "disciplines": ["0712"], "courses": ["statistics"], "tags": ["统计学"] },
+  { "id": "st_compute", "name": "统计计算与软件", "nameEn": "Statistical Computing and Software", "disciplines": ["0712"], "courses": ["statistics"], "tags": ["统计学"] },
+  { "id": "st_indicator", "name": "社会经济统计指标", "nameEn": "Socio-Economic Statistical Indicators", "disciplines": ["0712"], "courses": ["statistics"], "tags": ["统计学"] },
+  { "id": "st_decision", "name": "统计决策与风险", "nameEn": "Statistical Decision Making and Risk", "disciplines": ["0712"], "courses": ["statistics"], "tags": ["统计学"] },
+  { "id": "st_application", "name": "统计应用与案例分析", "nameEn": "Statistical Applications and Case Analysis", "disciplines": ["0712"], "courses": ["statistics"], "tags": ["统计学"] }
 ]
