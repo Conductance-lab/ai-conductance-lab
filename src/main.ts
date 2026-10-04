@@ -51,14 +51,7 @@ const app = document.getElementById('app')!
 const view = new View(app, g, pos, DISC_HEX, meta)
 if (baked) console.info('[layout] 使用构建期预计算坐标 public/layout.json')
 
-// ── 图例 ──
-const SAMPLE = '#63b3ed'
-const ROLE_LEGEND: [string, string][] = [
-  ['background:#ffffff', '选中（纯白）'],
-  [`background:${SAMPLE}`, '前置 / 下游 / 同课程（保留本学科色）'],
-  [`background:${SAMPLE};filter:brightness(.3)`, '其余（压暗）'],
-]
-// 图例只列"实际用到的学科"（骨架有 92 个专业类，未收录的不占版面）
+// ── 图例 ──（只列"实际用到的学科"：骨架有 92 个专业类，未收录的不占版面）
 const usedDisc = new Set<number>()
 for (let i = 0; i < g.n; i++) usedDisc.add(NODE_DISC[i])
 const groupBlocks = GROUPS.map(grp => {
@@ -77,9 +70,6 @@ legendBox.innerHTML =
   `<div class="lhead" id="legendToggle">图例<span id="legendArrow">▾</span></div>` +
   `<div class="legendbody">` +
   groupBlocks +
-  `<div class="ltitle">选中后</div>` +
-  ROLE_LEGEND.map(([style, t]) => `<div><span class="dot" style="${style}"></span>${t}</div>`).join('') +
-  `<div class="note">前置 / 下游 / 同课程均保留本学科色，其余点压暗；方向上：冷色端＝前序 → 暖色端＝延伸。点图例可单独看某一类专业（底盘同步亮起涉及的方向）。</div>` +
   `</div></div>`
 const legendEl = document.getElementById('legendBox')!
 document.getElementById('legendToggle')!.addEventListener('click', () => {
