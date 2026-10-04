@@ -9,6 +9,24 @@ const R_BASE = 26 // 基部盘半径：必须够大，否则底部几层会挤�
 const R_STEP = 8 // 每深一层向外扩张 → 形成树冠
 const NODE_AREA = 30 // 每个节点大约需要的盘面积（防挤兜底）
 const U_MIN = 0.05 // 内圈留白，不贴死圆心
+/**
+ * 层内 Y 抖动幅度（单位 = **本地层间距**）。
+ * ⚠ 没有抖动就一定看得见「一层一层」：relax 的 Y 方向力极弱（水平互斥一旦超过
+ *   repelRadius 就不再有 Y 分量），Y 会停在 layerY 附近 ±3 内 → 每层只有 ~7 厚，
+ *   而层间距 5.5~12 → 每层都是一张**带可见空隙的薄板**（实测相邻层之间 28/29 对
+ *   都有正空隙，最大 4.3）。取 ±0.85 倍层间距后，相邻层的 Y 带明显交叠，
+ *   薄板融成连续的一团（深度结构仍然统计上存在，只是不再是一张张板）。
+ */
+const Y_SPREAD = 0.85
+
+/** 确定性哈希（0~1）。布局必须可重现，**不能用 Math.random** */
+function hash01(i: number, salt: number): number {
+  let x = (i + 1) * 2654435761 + salt * 40503
+  x ^= x >>> 15
+  x = Math.imul(x, 2246822519)
+  x ^= x >>> 13
+  return ((x >>> 0) % 100003) / 100003
+}
 
 /** 区域/层信息：底层扇形图、分层投影环都要用它（`pos` 本身算不出来） */
 export interface LayoutMeta {
@@ -25,7 +43,8 @@ export interface LayoutMeta {
   maxDepth: number
 }
 
-export function layout(g: Graph): { pos: Float32Array; meta: LayoutMeta } {
+export function layout(g: Graph, opts: { ySpread?: number } = {}): { pos: Float32Array; meta: LayoutMeta } {
+  const ySpread = opts.ySpread ?? Y_SPREAD
   const n = g.n
   const pos = new Float32Array(n * 3)
 
@@ -112,13 +131,20 @@ export function layout(g: Graph): { pos: Float32Array; meta: LayoutMeta } {
   }
 
   // 区域中心 = 节点位置；r 由 u 决定（所以同一深度上半径各异 → 是"体"不是"面"）
+  // 本地层间距（相邻两层 Y 差的均值）——  Y 抖动按它取比例，薄层小抖、厚层大抖
+  const gapAt = (d: number) => {
+    const lo = Math.max(0, d - 1)
+    const hi = Math.min(maxD, d + 1)
+    return hi > lo ? (layerY[hi] - layerY[lo]) / (hi - lo) : Y_GAP
+  }
   let minY = Infinity
   let maxY = -Infinity
   for (let i = 0; i < n; i++) {
     const d = g.depth[i]
     const th = (t0[i] + t1[i]) / 2
     const r = ((u0[i] + u1[i]) / 2) * radiusAt(d)
-    const y = layerY[d]
+    // 层内 Y 抖动（根除外：七个根必须严格同高）
+    const y = d === 0 ? layerY[d] : layerY[d] + (hash01(i, 11) * 2 - 1) * gapAt(d) * ySpread
     pos[i * 3] = Math.cos(th) * r
     pos[i * 3 + 1] = y
     pos[i * 3 + 2] = Math.sin(th) * r

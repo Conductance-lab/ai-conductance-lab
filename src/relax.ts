@@ -42,6 +42,8 @@ export interface RelaxOptions {
    *   - 约 1.5× 层间距 → 相邻层的 Y 带互相重叠，层状被抹成连续的一团
    * 实测（层间距 5.5~12）：6.5 → 12 时中上段 Y 密度调制 1.09→0.75、空白带 39%→25%，
    * 而且**最近距离反而变好**（4.47→4.92），顺序违反仍为 0。
+   * 取 16 是为了**不压回 layout.ts 给每层加的 Y 抖动**（抖动幅度 = ±0.85×层间距，
+   * 最大层间距 ~12 → 需要 4 之上还有余量）。
    * 配合下面的 tanh 软边界 + 每节点上限不同，不会再堆出一堆完美的平面。
    */
   maxYDev?: number
@@ -85,7 +87,7 @@ export function relax(pos: Float32Array, g: Graph, opts: RelaxOptions = {}): num
     anchorYStrength = 0.006,
     relatedStrength = 0.07,
     minSepY = 4,
-    maxYDev = 12,
+    maxYDev = 16,
     yRepelFactor = 0.6,
     damping = 0.85,
     maxStep = 2.5,
