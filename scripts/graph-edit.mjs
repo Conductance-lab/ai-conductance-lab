@@ -14,24 +14,34 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const apply = process.argv.includes('--apply')
 
 // ── 新增节点 ────────────────────────────────────────────────────────────
-const ADD_NODES = []
+const ADD_NODES = [
+  { id: 'lng_shape_sound', name: '语言文字的形与音', nameEn: 'Form and Sound of Written Language',
+    disciplines: ['0501'], courses: ['chinese_primary'], tags: ['语言'],
+    why: '语言层级的单一根：字形（书写）与字音（认读）是两条正交基本功，合为一个点会违反「单一核心概念」，' +
+         '但不能没有共用的语言根。归 0501（目录里「语言学及应用语言学」在 0501 下），且**只属小学语文**，' +
+         '以免把小学英语算进中国语言文学类（反之亦然 —— 原节点的 disc 写成 [0501,0502] 就造成了这个污染）' },
+]
 
 // ── 改已有节点字段 ──────────────────────────────────────────────────────
 const PATCH_NODES = []
 
 // ── 加边 ────────────────────────────────────────────────────────────────
 const ADD_EDGES = [
-  ['公共政策与政策系统', '政策议程与问题界定', '替代被降级的「政策主体→议程」（议程不依赖主体）'],
-  ['政策议程与问题界定', '政策决策模型', '替代被降级的「方案→决策」（决策模型不依赖具体方案）'],
-  ['政策议程与问题界定', '政策评估与绩效', '替代被降级的「执行→评估」（评估不依赖具体执行过程）'],
-  ['政策方案与规划', '政策调整与终结', '替代被降级的「评估→调整」（调整不依赖评估结论）'],
-  ['人力资源管理的职能', '入职引导与人员配置', '替代被降级的「招聘→入职」（两者是并列的 HR 职能）'],
-  ['人力资源管理的职能', '培训与职业发展', '替代被降级的「入职→培训」'],
-  ['人力资源管理的职能', '绩效考核与评价方法', '替代被降级的「培训→绩效」'],
+  ['语言文字的形与音', '笔画与笔顺', '语言根 → 字形（书写）'],
+  ['语言文字的形与音', '汉语拼音', '语言根 → 汉语的字音'],
+  ['语言文字的形与音', '自然拼读法', '语言根 → 英语的字音'],
 ]
 
-// ── 删边 ────────────────────────────────────────────────────────────────
-const DEL_EDGES = []
+// ── 删边 ────────────────────────────────────────────────────────────
+const DEL_EDGES = [
+  ['字母与读音的对应', '汉语拼音', '中间层「字母与读音的对应」被语言根取代'],
+  ['字母与读音的对应', '自然拼读法', '同上'],
+]
+
+// ── 删节点（连同它的所有边）──────────────────────────────────────
+const DEL_NODES = [
+  ['字母与读音的对应', '命名是「关系式」（A 与 B 的对应）不像知识点，且造成了跨专业类污染；改为语言根下的三个并列分支'],
+]
 
 // ── 降级为 related（不参与高度累加，但仍渲染）────────────────────────
 // 试点：仅针对「流程型」课内边 —— 人的办事流程（先招聘后入职…）与
@@ -51,13 +61,14 @@ const nodeByName = new Map(nd.filter(n => !nd.some(m => m !== n && m.name === n.
 const courseIds = new Set(cr.courses.map(c => c.id))
 const key = e => `${e.from}>${e.to}`
 const edgeKeys = new Set(ed.edges.map(key))
-const resolve = ref => nodeById.get(ref)?.id ?? nodeByName.get(ref)?.id ?? (planned.has(ref) ? ref : undefined)
+const resolve = ref => nodeById.get(ref)?.id ?? nodeByName.get(ref)?.id ?? (planned.has(ref) ? ref : plannedByName.get(ref))
 const nm = id => nodeById.get(id)?.name ?? planned.get(id)?.name ?? id
 
 const errs = []
 // 待新增节点先登记进索引，这样后面加边时可以直接用 id / 中文名引用
 const planned = new Map(ADD_NODES.map(n => [n.id, n]))
-let add = 0, patch = 0, ae = 0, de = 0, dm = 0
+const plannedByName = new Map(ADD_NODES.map(n => [n.name, n.id]))
+let add = 0, patch = 0, ae = 0, de = 0, dm = 0, dn = 0
 
 // 1. 新节点
 for (const n of ADD_NODES) {
@@ -103,9 +114,17 @@ for (const [from, to, why] of DEMOTE_EDGES) {
   dm++
   console.log(`>edge ${nm(a)} → ${nm(b)}   prereq → related\n      ${why}`)
 }
+// 6. 删节点
+for (const [ref, why] of DEL_NODES) {
+  const id = resolve(ref)
+  if (!id) { errs.push(`待删节点不存在：${ref}`); continue }
+  const nEdges = ed.edges.filter(e => e.from === id || e.to === id).length
+  dn++
+  console.log(`-node ${nm(id)} (${id})  连删 ${nEdges} 条边\n      ${why}`)
+}
 
 if (errs.length) { console.error('\n✗ 有错误:\n  ' + errs.join('\n  ')); process.exit(1) }
-if (!apply) { console.log(`\n（dry-run：+${add} 节点 · ~${patch} 字段 · +${ae} 边 · -${de} 边 · ↓${dm} 降级；加 --apply 生效）`); process.exit(0) }
+if (!apply) { console.log(`\n（dry-run：+${add} 节点 · ~${patch} 字段 · +${ae} 边 · -${de} 边 · ↓${dm} 降级 · -${dn} 节点；加 --apply 生效）`); process.exit(0) }
 
 // ── 写入（先备份，再写，再回读）──
 for (const n of ADD_NODES) {
@@ -126,6 +145,13 @@ for (const [from, to] of DEMOTE_EDGES) {
   const a = resolve(from), b = resolve(to)
   const cur = ed.edges.find(e => e.from === a && e.to === b)
   if (cur) cur.type = 'related'
+}
+for (const [ref] of DEL_NODES) {
+  const id = resolve(ref)
+  if (!id) continue
+  ed.edges = ed.edges.filter(e => e.from !== id && e.to !== id)
+  const k = nd.findIndex(n => n.id === id)
+  if (k >= 0) nd.splice(k, 1)
 }
 writeFileSync(join(root, 'data/nodes.json'), JSON.stringify(nd, null, 2) + '\n', 'utf8')
 writeFileSync(join(root, 'data/edges.json'), JSON.stringify(ed, null, 2) + '\n', 'utf8')

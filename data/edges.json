@@ -25800,18 +25800,6 @@
       "status": "accepted"
     },
     {
-      "from": "lng_grapheme_phoneme",
-      "to": "chp_pinyin",
-      "type": "prereq",
-      "status": "accepted"
-    },
-    {
-      "from": "lng_grapheme_phoneme",
-      "to": "enp_phonics",
-      "type": "prereq",
-      "status": "accepted"
-    },
-    {
       "from": "comp_digital_logic",
       "to": "mosfet",
       "type": "prereq",
@@ -26915,6 +26903,24 @@
     {
       "from": "hr_concept",
       "to": "hr_performance",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "lng_shape_sound",
+      "to": "chp_stroke",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "lng_shape_sound",
+      "to": "chp_pinyin",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "lng_shape_sound",
+      "to": "enp_phonics",
       "type": "prereq",
       "status": "accepted"
     }

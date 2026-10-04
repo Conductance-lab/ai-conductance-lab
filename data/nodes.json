@@ -37698,23 +37698,6 @@
     ]
   },
   {
-    "id": "lng_grapheme_phoneme",
-    "name": "字母与读音的对应",
-    "nameEn": "Letter-to-Sound Correspondence",
-    "disciplines": [
-      "0501",
-      "0502"
-    ],
-    "courses": [
-      "chinese_primary",
-      "english_primary"
-    ],
-    "tags": [
-      "拼音",
-      "拼读"
-    ]
-  },
-  {
     "id": "artp_sense",
     "name": "艺术感受与欣赏",
     "nameEn": "Artistic Perception and Appreciation",
@@ -39562,6 +39545,20 @@
     ],
     "tags": [
       "统计学"
+    ]
+  },
+  {
+    "id": "lng_shape_sound",
+    "name": "语言文字的形与音",
+    "nameEn": "Form and Sound of Written Language",
+    "disciplines": [
+      "0501"
+    ],
+    "courses": [
+      "chinese_primary"
+    ],
+    "tags": [
+      "语言"
     ]
   }
 ]
