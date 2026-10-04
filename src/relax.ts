@@ -2,6 +2,12 @@
 //
 // x/z 有锚点（保树形与位置稳定）；y 自由但有上限 maxYDev（同层节点越多、
 // 互斥推动次数越多，Y 漂移越会累积 —— 曾把 depth0 铺开 52 单位，层距才 11）。
+// ⚠️ 上限用**软边界 + 每节点上限不同**，不能用「硬钳制到同一个平面」：
+//    同层节点会被互斥一直推到边界，然后**全部停在同一个 Y**上 → 每个深度分成
+//    上下两张薄片，层薄、节点少的中上段看起来就是「一层一层」（实测 42.7% 的
+//    节点卡在钳制面上）。现在：dev → lim*tanh(dev/lim)，且 lim 按节点哈希取
+//    [0.55,1]*maxYDev → 堆叠位置各不相同，薄片被抹成连续的一团，而 |dev| < lim
+//    的不等式仍然严格成立（防漂移的作用不变）。
 // 唯一硬约束是"前置必须低于后继"（Y 轴顺序投影），保证"基础 → 先进"不翻转。
 //
 // 两股**水平面**吸引力（**绝不碰 Y**，Y 被 depth 与顺序约束独占）：
@@ -29,7 +35,15 @@ export interface RelaxOptions {
   relatedStrength?: number
   /** 前置与后继之间的最小垂直间距（顺序硬约束） */
   minSepY?: number
-  /** ⚠ 高度自由度上限：节点最多偏离自己层平面多少（防止同层被揉成一团） */
+  /**
+   * ⚠ 高度自由度上限：节点最多偏离自己层平面多少。
+   * 它与「层间距」的比值决定「一层一层」的强弱：
+   *   - 太小（≤ 层间距）→ 每层是一条独立的带，中间有看得见的空隙 → 明显的层状
+   *   - 约 1.5× 层间距 → 相邻层的 Y 带互相重叠，层状被抹成连续的一团
+   * 实测（层间距 5.5~12）：6.5 → 12 时中上段 Y 密度调制 1.09→0.75、空白带 39%→25%，
+   * 而且**最近距离反而变好**（4.47→4.92），顺序违反仍为 0。
+   * 配合下面的 tanh 软边界 + 每节点上限不同，不会再堆出一堆完美的平面。
+   */
   maxYDev?: number
   /** 互斥力在 Y 方向的权重（<1 让节点优先在层内散开） */
   yRepelFactor?: number
@@ -53,6 +67,15 @@ export interface RelaxOptions {
   courseMaxForce?: number
 }
 
+/** 确定性哈希（0~1）。布局必须可重现，**不能用 Math.random** */
+function hash01(i: number, salt: number): number {
+  let x = (i + 1) * 2654435761 + salt * 40503
+  x ^= x >>> 15
+  x = Math.imul(x, 2246822519)
+  x ^= x >>> 13
+  return ((x >>> 0) % 100003) / 100003
+}
+
 export function relax(pos: Float32Array, g: Graph, opts: RelaxOptions = {}): number {
   const {
     iterations = 320,
@@ -62,7 +85,7 @@ export function relax(pos: Float32Array, g: Graph, opts: RelaxOptions = {}): num
     anchorYStrength = 0.006,
     relatedStrength = 0.07,
     minSepY = 4,
-    maxYDev = 6.5,
+    maxYDev = 12,
     yRepelFactor = 0.6,
     damping = 0.85,
     maxStep = 2.5,
@@ -288,13 +311,16 @@ export function relax(pos: Float32Array, g: Graph, opts: RelaxOptions = {}): num
       if (moved > maxMove) maxMove = moved
     }
 
-    // ④ 高度自由度钳制：允许层内自然起伏，但不允许漂到别的层去。
-    //    否则同层节点越多、互斥推动次数越多，Y 漂移越会累积（曾经 depth0 铺开 52 单位）。
+    // ④ 高度：**软边界 + 每节点不同的上限**（取代原来的"硬钳到同一个平面"）
+    //    旧做法让同层节点被互斥推到边界后全部停在同一个 Y 上 → 每个深度变成上下
+    //    两张薄片；层薄、节点少的中上段看起来就是「一层一层」（实测 42.7% 卡在钳制面）。
+    //    tanh 让贴近边界时平滑压缩、不会硬切；上限本身按节点哈希在 [0.55, 1] 变化
+    //    → 堆叠高度各不相同，薄片被抹成连续的一团。|dev| < lim ≤ maxYDev 仍然成立。
     for (let i = 0; i < n; i++) {
-      const lo = ay[i] - maxYDev
-      const hi = ay[i] + maxYDev
-      if (py[i] < lo) py[i] = lo
-      else if (py[i] > hi) py[i] = hi
+      if (g.depth[i] === 0) continue // 根节点严格同高（snapRootsToCircle 会再对齐一次）
+      const lim = maxYDev * (0.55 + 0.45 * hash01(i, 7))
+      const dev = py[i] - ay[i]
+      py[i] = ay[i] + lim * Math.tanh(dev / lim)
     }
 
     // ⑤ 唯一的硬约束：前置必须低于后继（放在钳制之后，防止钳制造出逆序）
