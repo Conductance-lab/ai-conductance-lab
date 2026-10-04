@@ -2,10 +2,24 @@
 // 高亮只改颜色缓冲、选中只改两个实例的矩阵 —— 都不重建几何。
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { NODE_DISC, NODES } from './data'
+import { DISCIPLINES, GROUPS, NODE_DISC, NODES } from './data'
 import type { Graph } from './graph'
 import { R_COURSE, R_DOWN, R_NONE, R_RELATED, R_SELF, R_UP } from './graph'
-import type { LayoutMeta } from './layout'
+
+/**
+ * 七个树根的**领域概括**名。
+ * 根节点本身是「第一课」式的具体知识点（认识数 / 点、线、面 / 物质的特征…），
+ * 当叶片方向名太细，所以底盘上改用上一层的领域描述。
+ */
+const ROOT_DOMAIN: Record<string, string> = {
+  p_num_recognition: '数字',
+  p_point_line: '几何',
+  sci_matter: '物质',
+  sci_life: '生命',
+  lng_shape_sound: '语言',
+  ctp_self: '社会',
+  artp_sense: '艺术',
+}
 
 const R_BASE = 1.5
 const R_SELECTED = 3
@@ -52,7 +66,6 @@ export class View {
     g: Graph,
     pos: Float32Array,
     discHex: string[],
-    regions: LayoutMeta | null = null,
   ) {
     this.g = g
     this.pos = pos
@@ -128,7 +141,7 @@ export class View {
       ),
     )
 
-    this.buildDecor(regions, discHex)
+    this.buildDecor(discHex)
     this.frameCamera()
   }
 
@@ -136,7 +149,7 @@ export class View {
   // 装饰层：星空 + 大地 + 七个方向的扇形底盘 + 逐层投影环
   // 全部用 AdditiveBlending + depthWrite:false，所以不会遮挡节点。
   // ══════════════════════════════════════════════════════════════════════
-  private buildDecor(regions: LayoutMeta | null, discHex: string[]) {
+  private buildDecor(discHex: string[]) {
     const g = this.g
     const pos = this.pos
 
@@ -153,41 +166,54 @@ export class View {
     }
     const span = Math.max(1, maxY - minY)
 
-    // ── 星空：球壳上的点云（远处，随相机转但不随平移失真）──
-    const starCount = 2600
-    const starPos = new Float32Array(starCount * 3)
-    const starCol = new Float32Array(starCount * 3)
-    for (let i = 0; i < starCount; i++) {
-      // 均匀球面采样（确定性: 用下标做伪随机，避免每次刷新星空跳动）
-      const a = (i * 2.399963229728653) % (Math.PI * 2) // 黄金角
-      const u = ((i * 0.6180339887498949) % 1) * 2 - 1
-      const s = Math.sqrt(Math.max(0, 1 - u * u))
-      const R = maxR * (7 + ((i * 0.7548776662) % 1) * 5)
-      starPos[i * 3] = Math.cos(a) * s * R
-      starPos[i * 3 + 1] = u * R
-      starPos[i * 3 + 2] = Math.sin(a) * s * R
-      const k = 0.45 + ((i * 0.5698402909) % 1) * 0.55
-      starCol[i * 3] = k
-      starCol[i * 3 + 1] = k * (0.94 + ((i * 0.31) % 1) * 0.06)
-      starCol[i * 3 + 2] = Math.min(1, k * 1.12)
+    // ── 星空：填满整个环境（**球体积**分布，而不是一层壳）──
+    // ⚠️ 旧版 bug：a 与 u 都从 (i/φ) 推出来，两者完全相关，于是 2600 颗星
+    //    全落在**同一条螺旋线**上（看着只有一条带）。两个分量必须用独立随机。
+    const hash = (i: number, salt: number) => {
+      let x = (i + 1) * 2654435761 + salt * 40503
+      x ^= x >>> 15
+      x = Math.imul(x, 2246822519)
+      x ^= x >>> 13
+      return ((x >>> 0) % 100003) / 100003
     }
-    const starGeo = new THREE.BufferGeometry()
-    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3))
-    starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3))
-    this.scene.add(
-      new THREE.Points(
-        starGeo,
+    const buildStars = (count: number, rNear: number, rFar: number, size: number, dim: number) => {
+      const sp = new Float32Array(count * 3)
+      const sc = new Float32Array(count * 3)
+      for (let i = 0; i < count; i++) {
+        // 均匀球面方向（两个独立随机：u 均匀、a 均匀）
+        const u = hash(i, 1) * 2 - 1
+        const a = hash(i, 2) * Math.PI * 2
+        const s = Math.sqrt(Math.max(0, 1 - u * u))
+        // 体积均匀：半径按立方根插值（否则会堆积在外壳上）
+        const t = Math.cbrt(hash(i, 3))
+        const R = maxR * (rNear + (rFar - rNear) * t)
+        sp[i * 3] = Math.cos(a) * s * R
+        sp[i * 3 + 1] = u * R
+        sp[i * 3 + 2] = Math.sin(a) * s * R
+        const k = (0.35 + hash(i, 4) * 0.65) * dim
+        sc[i * 3] = k
+        sc[i * 3 + 1] = k * (0.93 + hash(i, 5) * 0.07)
+        sc[i * 3 + 2] = Math.min(1, k * 1.14)
+      }
+      const geo = new THREE.BufferGeometry()
+      geo.setAttribute('position', new THREE.BufferAttribute(sp, 3))
+      geo.setAttribute('color', new THREE.BufferAttribute(sc, 3))
+      return new THREE.Points(
+        geo,
         new THREE.PointsMaterial({
-          size: maxR * 0.035,
+          size,
           sizeAttenuation: true,
           vertexColors: true,
           transparent: true,
-          opacity: 0.9,
+          opacity: 1,
           depthWrite: false,
           blending: THREE.AdditiveBlending,
         }),
-      ),
-    )
+      )
+    }
+    // 两层：远处密集的微星 + 近处（但仍在树外）较亮较大的星
+    this.scene.add(buildStars(5200, 2.2, 11, maxR * 0.022, 0.85))
+    this.scene.add(buildStars(900, 1.6, 5, maxR * 0.042, 1.0))
 
     // ── 大地：一个大圆盘，径向外淡出（合星级背景）──
     const groundR = maxR * 3.4
@@ -213,8 +239,6 @@ export class View {
     ground.rotation.x = -Math.PI / 2
     ground.position.y = groundY
     this.scene.add(ground)
-
-    if (!regions) return
 
     // ── 七个方向的扇形底盘 + 方向文字 ──
     const roots = g.roots
@@ -263,10 +287,11 @@ export class View {
       pushSector(col, yBase + 0.4, k * slot + slot * 0.06, (k + 1) * slot - slot * 0.06,
         rOut * 0.985, rOut, 0.5)
     }
-    // 方向文字（Sprite，始终面向相机）
+    // 方向文字（Sprite，始终面向相机）—— 用领域概括名，不用根节点自己的名字
     for (let k = 0; k < roots.length; k++) {
       const mid = (k + 0.5) * slot
-      const sp = this.makeLabel(NODES[roots[k]].name, '#' + this.baseColor[roots[k]].getHexString())
+      const label = ROOT_DOMAIN[NODES[roots[k]].id] ?? NODES[roots[k]].name
+      const sp = this.makeLabel(label, '#' + this.baseColor[roots[k]].getHexString())
       // 压在底盘上方一点点（而不是升到第 1 层），避免和该层节点重叠
       sp.position.set(Math.cos(mid) * rOut * 0.92, yBase + span * 0.022, Math.sin(mid) * rOut * 0.92)
       const hgt = maxR * 0.085
@@ -274,46 +299,95 @@ export class View {
       this.scene.add(sp)
     }
 
-    // ── 逐层投影环：每层在每个区块上画一道弧，再往地面投影一份（越高越淡）──
-    let firstDepth = Infinity
-    for (let i = 0; i < g.n; i++) if (g.depth[i] < firstDepth) firstDepth = g.depth[i]
-    // 每层的实际平面高度与半径（relax 之后层会有起伏，用均值）
-    const planeY: number[] = []
-    for (let d = 0; d <= regions.maxDepth; d++) {
-      let sum = 0
-      let cnt = 0
+    // ── 地面分类环：把图例上的类别投影到大地面上 ──
+    // 一道环 = 一个**门类**（图例里的分组），环上按**专业类**的色相画区块，
+    // 每个区块只画在「该类节点实际占据的角度」上；门类名压在环带外侧，
+    // 专业类名压在各自区块上。环的半径顺序按门类在树里的**平均深度**，
+    // 于是地面读起来就是这棵树纵向结构的投影（浅的靠内、深的靠外）。
+    const usedGroup = new Set<string>()
+    for (let i = 0; i < g.n; i++) usedGroup.add(DISCIPLINES[NODE_DISC[i]]?.group ?? '')
+    const groups: string[] = []
+    for (const grp of GROUPS) if (usedGroup.has(grp.code)) groups.push(grp.code)
+    const groupMeanDepth = (code: string) => {
+      let s = 0
+      let c = 0
       for (let i = 0; i < g.n; i++) {
-        if (g.depth[i] !== d) continue
-        sum += pos[i * 3 + 1]
-        cnt++
+        if (DISCIPLINES[NODE_DISC[i]]?.group !== code) continue
+        s += g.depth[i]
+        c++
       }
-      planeY[d] = cnt ? sum / cnt : minY
+      return c ? s / c : 0
     }
-    for (let d = firstDepth + 1; d <= regions.maxDepth; d++) {
-      for (let k = 0; k < roots.length; k++) {
-        let rmax = 0
-        let rmin = Infinity
-        let has = false
-        for (let i = 0; i < g.n; i++) {
-          if (g.depth[i] !== d) continue
-          const t0 = regions.t0[i]
-          if (t0 < k * slot || t0 >= (k + 1) * slot) continue
-          has = true
-          const r = Math.hypot(pos[i * 3], pos[i * 3 + 2])
-          if (r > rmax) rmax = r
-          if (r < rmin) rmin = r
+    groups.sort((a, b) => groupMeanDepth(a) - groupMeanDepth(b) || (a < b ? -1 : 1))
+
+    const BINS = 360
+    const ringR0 = maxR * 0.42
+    const ringR1 = maxR * 3.0
+    const dr = (ringR1 - ringR0) / Math.max(1, groups.length)
+    const bw = dr * 0.66
+    for (let gi = 0; gi < groups.length; gi++) {
+      const code = groups[gi]
+      const r = ringR0 + (gi + 0.5) * dr
+      const inGroup: number[] = []
+      for (let i = 0; i < g.n; i++) {
+        if (DISCIPLINES[NODE_DISC[i]]?.group === code && !inGroup.includes(NODE_DISC[i])) {
+          inGroup.push(NODE_DISC[i])
         }
-        if (!has || rmax <= 0) continue
-        col.copy(this.baseColor[roots[k]])
-        const a0 = k * slot + slot * 0.04
-        const a1 = (k + 1) * slot - slot * 0.04
-        const w = Math.max(1.2, rmax * 0.012)
-        // 该层实际占位的弧（两道：内/外）
-        pushSector(col, planeY[d], a0, a1, rmax - w, rmax + w, 0.34)
-        if (rmin < rmax * 0.8) pushSector(col, planeY[d], a0, a1, rmin - w, rmin + w, 0.16)
-        // 地面投影：越高越淡
-        const fade = 0.30 / (1 + (d - firstDepth) * 0.42)
-        pushSector(col, yBase + 0.15, a0, a1, rmax - w, rmax + w, fade)
+      }
+      let gMin = Number.POSITIVE_INFINITY
+      let gMax = Number.NEGATIVE_INFINITY
+      for (const d of inGroup) {
+        const bins = new Uint8Array(BINS)
+        for (let i = 0; i < g.n; i++) {
+          if (NODE_DISC[i] !== d) continue
+          const a = Math.atan2(pos[i * 3 + 2], pos[i * 3])
+          let b = Math.floor(((a + Math.PI) / (Math.PI * 2)) * BINS)
+          if (b < 0) b += BINS
+          if (b >= BINS) b -= BINS
+          bins[b] = 1
+        }
+        col.set(discHex[d] ?? '#8fa6c4')
+        let start = -1
+        let bestS = -1
+        let bestL = 0
+        for (let b = 0; b <= BINS; b++) {
+          const on = b < BINS && bins[b] === 1
+          if (on && start < 0) start = b
+          if (!on && start >= 0) {
+            const len = b - start
+            if (len > bestL) {
+              bestL = len
+              bestS = start
+            }
+            const a0 = (start / BINS) * Math.PI * 2 - Math.PI
+            const a1 = (b / BINS) * Math.PI * 2 - Math.PI
+            pushSector(col, yBase + 0.3, a0, a1, r - bw / 2, r + bw / 2, 0.62)
+            gMin = Math.min(gMin, a0)
+            gMax = Math.max(gMax, a1)
+            start = -1
+          }
+        }
+        // 专业类名压在它自己最宽的那段弧中间
+        if (bestS >= 0) {
+          const mid = ((bestS + bestL / 2) / BINS) * Math.PI * 2 - Math.PI
+          const sp = this.makeLabel(DISCIPLINES[d]?.name ?? String(d), '#' + col.getHexString())
+          sp.position.set(Math.cos(mid) * r, yBase + span * 0.008, Math.sin(mid) * r)
+          const hgt = Math.max(maxR * 0.019, bw * 0.62)
+          sp.scale.set(hgt * (sp.userData.aspect as number), hgt, 1)
+          this.scene.add(sp)
+        }
+      }
+      // 门类名：压在环带外侧、该门类占据角度的中间
+      if (Number.isFinite(gMin)) {
+        const mid = (gMin + gMax) / 2
+        const code2 = DISCIPLINES.findIndex(x => x.group === code)
+        const label = GROUPS.find(x => x.code === code)?.name ?? code
+        const cc = new THREE.Color(discHex[code2] ?? '#8fa6c4')
+        const sp = this.makeLabel(label, '#' + cc.getHexString())
+        sp.position.set(Math.cos(mid) * (r + bw * 0.95), yBase + span * 0.014, Math.sin(mid) * (r + bw * 0.95))
+        const hgt = Math.max(maxR * 0.032, bw * 0.85)
+        sp.scale.set(hgt * (sp.userData.aspect as number), hgt, 1)
+        this.scene.add(sp)
       }
     }
 

@@ -21,13 +21,16 @@ import { View } from './scene'
 // 坐标优先取自构建期烘好的 public/layout.json（`npm run precompute`）：
 // relax 是唯一随规模线性增长的瓶颈，烘过之后首屏只做一次 fetch + Float32Array 还原。
 // 指纹对不上（数据改过、没重跑预计算）或文件不存在时，自动退回现场计算。
-async function obtainLayout(g: Graph): Promise<{ pos: Float32Array; meta: LayoutMeta | null; baked: boolean }> {
+async function obtainLayout(g: Graph): Promise<{ pos: Float32Array; meta: LayoutMeta; baked: boolean }> {
   try {
     const res = await fetch('layout.json', { cache: 'no-cache' })
     if (res.ok) {
       const baked = (await res.json()) as { signature: number; n: number; pos: number[] }
       if (baked.signature === DATA_SIGNATURE && baked.n === g.n && baked.pos?.length === g.n * 3) {
-        return { pos: Float32Array.from(baked.pos), meta: null, baked: true }
+        // layout.json 只烘了坐标。七个根要落回同一圆周，而圆半径/扇区中线在
+        // 布局元数据里，不在烘好的文件里 —— 重跑一次 layout 拿元数据。
+        // layout 很便宜（实测 ~9ms），贵的是 relax（已烘）。
+        return { pos: Float32Array.from(baked.pos), meta: layout(g).meta, baked: true }
       }
       console.warn('[layout] public/layout.json 已过期（数据指纹不符），退回现场计算。请跑 `npm run precompute`。')
     }
@@ -41,16 +44,11 @@ async function obtainLayout(g: Graph): Promise<{ pos: Float32Array; meta: Layout
 
 const g = buildGraph()
 const { pos, meta, baked } = await obtainLayout(g)
-
-// 底盘扇形图 / 分层投影环需要「每个节点的角向区间」，而这些是布局的中间量、
-// 不在 layout.json 里（只烘了坐标）。所以走烘焙路径时必须就地重算一次布局元数据。
-// layout() 本身很便宜（实测 ~8ms），贵的是 relax。
-const regions: LayoutMeta | null = meta ?? layout(g).meta
 // 七个根强行摆回同一个圆（relax 的互斥会把它们推歪）
-if (regions) snapRootsToCircle(pos, g, regions)
+snapRootsToCircle(pos, g, meta)
 
 const app = document.getElementById('app')!
-const view = new View(app, g, pos, DISC_HEX, regions)
+const view = new View(app, g, pos, DISC_HEX)
 if (baked) console.info('[layout] 使用构建期预计算坐标 public/layout.json')
 
 // ── 图例 ──
