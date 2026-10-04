@@ -59,7 +59,9 @@ const A_NODE_LIT = 0.98 // 前置 / 下游 / 同课程 / 同类
 const A_NODE_RELATED = 0.8
 const A_NODE_DIM = 0.08 // 无关：几乎透明
 const A_EDGE_LIT = 1
-const A_EDGE_DIM = 0.06
+// 无关的线：**不能压得太狠**（0.06 实测几乎看不见，用户反馈"太过分"）。
+// 默认状态是 0.24，压到 0.16 既看得出"退到后面"，又不会断成一片黑。
+const A_EDGE_DIM = 0.16
 
 export class View {
   readonly renderer: THREE.WebGLRenderer
@@ -499,7 +501,12 @@ export class View {
     ca.needsUpdate = true
     for (let k = 0; k < this.rootLabels.length; k++) {
       const on = !flags || flags[k]
-      this.rootLabels[k].material.color.setScalar(on ? 1 : 0.28)
+      const sp = this.rootLabels[k]
+      const m = sp.material as THREE.SpriteMaterial
+      // 未点亮 → 换成**中性灰**贴图（文字不能只变暗，否则仍是“暗颜色”）
+      const want = on ? sp.userData.texOn : sp.userData.texOff
+      if (m.map !== want) m.map = want
+      m.color.setScalar(on ? 1 : 0.9)
     }
   }
 
@@ -529,32 +536,44 @@ export class View {
    *   同色相的文字贴上去亮度差不多 → 看着「糊」在一起（用户反馈）。
    *   所以文字用「本色→白」的亮色（白 72%），发光仍用纯本色以保留方向色辨识度，
    *   再叠一层深色描边保证任何背景（亮节点/星星）上都可读。
+   * ★ 同时生成一张**中性灰**版本：该方向未点亮时（圆盘已转灰）文字也必须同灰，
+   *   否则会剩下一块“暗掉的颜色”和灰色圆盘不搭。两张贴图切换，不用重编译着色器。
    */
   private makeLabel(text: string, color: string): THREE.Sprite {
     const pad = 12
-    const c = document.createElement('canvas')
-    const ctx = c.getContext('2d')!
     const font = '700 44px "Microsoft YaHei", sans-serif'
-    ctx.font = font
-    const w = Math.ceil(ctx.measureText(text).width) + pad * 2
-    c.width = w
-    c.height = 72
-    const ctx2 = c.getContext('2d')!
-    ctx2.font = font
+    const w0 = (() => {
+      const c = document.createElement('canvas').getContext('2d')!
+      c.font = font
+      return Math.ceil(c.measureText(text).width) + pad * 2
+    })()
+    const draw = (fill: string, glow: string) => {
+      const c = document.createElement('canvas')
+      c.width = w0
+      c.height = 72
+      const x = c.getContext('2d')!
+      x.font = font
+      x.textBaseline = 'middle'
+      x.lineJoin = 'round'
+      x.lineWidth = 4
+      x.strokeStyle = 'rgba(0,0,0,0.55)'
+      x.strokeText(text, pad, 38)
+      x.shadowColor = glow
+      x.shadowBlur = 18
+      x.fillStyle = fill
+      x.fillText(text, pad, 38)
+      const t = new THREE.CanvasTexture(c)
+      t.colorSpace = THREE.SRGBColorSpace
+      return t
+    }
     const bright = new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.72)
-    ctx2.textBaseline = 'middle'
-    ctx2.lineJoin = 'round'
-    ctx2.lineWidth = 4
-    ctx2.strokeStyle = 'rgba(0,0,0,0.55)'
-    ctx2.strokeText(text, pad, 38)
-    ctx2.shadowColor = color
-    ctx2.shadowBlur = 18
-    ctx2.fillStyle = '#' + bright.getHexString()
-    ctx2.fillText(text, pad, 38)
-    const t = new THREE.CanvasTexture(c)
-    t.colorSpace = THREE.SRGBColorSpace
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }))
-    sp.userData.aspect = w / 72
+    const texOn = draw('#' + bright.getHexString(), color)
+    // 灰版：填充与发光都是中性灰（跟底盘 DECK_OFF 同一色系）
+    const texOff = draw('#9aa3b2', '#7d8698')
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texOn, transparent: true, depthWrite: false }))
+    sp.userData.aspect = w0 / 72
+    sp.userData.texOn = texOn
+    sp.userData.texOff = texOff
     return sp
   }
 
