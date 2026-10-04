@@ -249,6 +249,15 @@ legendEl.addEventListener('click', e => {
 const canvas = view.renderer.domElement
 
 canvas.addEventListener('pointermove', e => {
+  // ★ 触摸屏/笔没有真正的悬停：不弹 tooltip（否则 tap 时会先闪一下），
+  //   也不改光标；点击依旧走下面的 click 逻辑弹卡片。
+  if (e.pointerType !== 'mouse') {
+    if (hovered !== -1) {
+      hovered = -1
+      tooltip.classList.add('hidden')
+    }
+    return
+  }
   // ★ 穿透灰色节点：灰色是**失效状态**，不当遮挡物 —— 被灰点挡住的亮点照样能悬浮到
   const i = view.pick(e.clientX, e.clientY, true)
   canvas.style.cursor = i >= 0 ? 'pointer' : 'default'

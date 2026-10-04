@@ -78,6 +78,17 @@ const A_NODE_RELATED = 0.8
 // 定格在 0.2 —— 明显退到后面，但依旧看得见个体。
 const A_NODE_DIM = 0.2
 const A_EDGE_LIT = 1
+// ── 缩放/平移灵敏度（每屏幕像素的百分比，线性）────────────────────────────
+// 鼠标滚轮一格 ≈ 100px（Windows 普遍 100/120）；触控板每一步只有 1~10px。
+// 所以用 "单次像素量 ≥50" 分档：鼠标档 / 触控板档；Ctrl+滚轮 单独再细一档。
+//   |px| ≥ 50 且无 ctrl  → 0.0005/px  → 一格 5%（鼠标滚轮，保持原有手感）
+//   |px| ≥ 50 且带 ctrl  → 0.0002/px  → 一格 2%（Ctrl+滚轮）
+//   |px| <  50          → 0.004 /px  → 5px ≈ 2%（触控板双指滑 / 捏合）
+const ZOOM_PER_PX_MOUSE = 0.0005
+const ZOOM_PER_PX_CTRL = 0.0002
+const ZOOM_PER_PX_PAD = 0.004
+// 平移阻尼：与 OrbitControls 的 dampingFactor 共用同一个值
+const PAN_DAMP = 0.08
 // 无关的线：同为默认线的约 60%，看得出"退到后面"，又不会断成一片黑
 const A_EDGE_DIM = 0.24
 
@@ -93,6 +104,14 @@ export class View {
   /** 滚轮缩放的**目标距离**（>0 表示还有待收敛的缩放）；见 applyDampedZoom */
   private zoomTarget = 0
   private readonly tmpDir = new THREE.Vector3()
+  private readonly tmpUp = new THREE.Vector3()
+  /** 待平移量（世界单位）：触控板横滑/竖滑与 Shift+拖 都累加到它，每帧阻尼消耗 */
+  private readonly panPending = new THREE.Vector3()
+  /** 触摸屏双指：pointerId → 当前位置；两指间距用来算捏合缩放 */
+  private readonly touches = new Map<number, { x: number; y: number }>()
+  private pinchPrev = 0
+  /** 中键拖动缩放的上一帧 y（<0 = 未在拖动） */
+  private dollyDragY = -1
   /** 节点材质：需要在默认态临时打开 depthWrite（见 setView 里的说明） */
   private nodeMat!: THREE.MeshLambertMaterial
   /** 边材质：同上 */
@@ -185,7 +204,22 @@ export class View {
     //   （触控板双指/捏合在 Chrome 里也是走 wheel 事件，照样有缓动；
     //     只有**触摸屏**双指捏合会失去缩放，桌面 POC 可接受）
     this.controls.enableZoom = false
-    this.renderer.domElement.addEventListener('wheel', e => this.onWheel(e), { passive: false })
+    const el = this.renderer.domElement
+    el.addEventListener('wheel', e => this.onWheel(e), { passive: false })
+    // 触摸屏双指捏合缩放 / 中键拖动缩放（OrbitControls 这两条都被 enableZoom=false 挡掉了）
+    el.addEventListener('pointerdown', e => this.onGestureDown(e))
+    el.addEventListener('pointermove', e => this.onGestureMove(e))
+    for (const t of ['pointerup', 'pointercancel', 'pointerleave'] as const) {
+      el.addEventListener(t, e => this.onGestureUp(e))
+    }
+    // Shift + 左键 = 平移（macOS 单键鼠标/无右键的场景）。
+    // ⚠ OrbitControls 没导出 MOUSE 枚举，这里用它的原始值：0=ROTATE、1=DOLLY、2=PAN
+    const setShiftPan = (on: boolean) => {
+      ;(this.controls.mouseButtons as unknown as { LEFT: number }).LEFT = on ? 2 : 0
+    }
+    window.addEventListener('keydown', e => setShiftPan(e.shiftKey))
+    window.addEventListener('keyup', e => setShiftPan(e.shiftKey))
+    window.addEventListener('blur', () => setShiftPan(false))
 
     this.scene.add(new THREE.AmbientLight(0xffffff, 1.1))
     const key = new THREE.DirectionalLight(0xffffff, 1.4)
@@ -954,6 +988,7 @@ export class View {
   render() {
     this.controls.update()
     this.applyDampedZoom()
+    this.applyDampedPan()
     this.renderer.render(this.scene, this.camera)
   }
 
@@ -977,15 +1012,125 @@ export class View {
     if (near) this.zoomTarget = 0
   }
 
-  /** 滚轮 → 目标距离（灵敏度与 OrbitControls 原来的滚轮一致：`0.95^min(10,|deltaY*0.01|)`） */
+  /** 把一次缩放意图乘进目标距离（含 min/maxDistance 夹取） */
+  private zoomBy(f: number) {
+    const c = this.controls
+    if (!c.enabled || !Number.isFinite(f) || f <= 0) return
+    const cur = this.zoomTarget > 0 ? this.zoomTarget : this.camera.position.distanceTo(c.target)
+    const want = cur * f
+    this.zoomTarget = Math.min(c.maxDistance, Math.max(c.minDistance, want))
+  }
+
+  /**
+   * 触控板横滑/竖滑、Shift+拖 的平移：累加到 panPending，由 applyDampedPan 每帧阻尼消耗
+   * （与 OrbitControls 给旋转/平移的 dampingFactor 同一套手感）。
+   */
+  private panByPixels(dx: number, dy: number) {
+    const c = this.controls
+    if (!c.enabled || !c.enablePan) return
+    const el = this.renderer.domElement
+    const dist = this.camera.position.distanceTo(c.target)
+    // 屏幕像素 → 世界单位：视口高度对应的世界高度 = 2·dist·tan(fov/2)
+    const k = (2 * dist * Math.tan(((this.camera.fov / 2) * Math.PI) / 180)) / (el.clientHeight || 1)
+    // 相机右/上向量（屏幕空间平移，与 OrbitControls 的 screenSpacePanning 一致）
+    const right = this.tmpDir.setFromMatrixColumn(this.camera.matrix, 0)
+    const up = this.tmpUp.setFromMatrixColumn(this.camera.matrix, 1)
+    this.panPending.addScaledVector(right, dx * k).addScaledVector(up, dy * k)
+  }
+
+  /** 每帧把待平移量消耗掉一部分（相机与 target 同步位移，所以旋转中心不变） */
+  private applyDampedPan() {
+    if (this.panPending.lengthSq() < 1e-8) {
+      this.panPending.set(0, 0, 0)
+      return
+    }
+    const c = this.controls
+    const f = c.enableDamping ? PAN_DAMP : 1
+    this.camera.position.addScaledVector(this.panPending, f)
+    c.target.addScaledVector(this.panPending, f)
+    this.panPending.multiplyScalar(1 - f)
+  }
+
+  /**
+   * 滚轮 / 触控板 / 捏合 都走这一个口子：
+   * - 触控板双指横滑（|deltaX| 明显大于 |deltaY|）→ 平移
+   * - 否则缩放：鼠标滚轮一格(≈100px) 5%；Ctrl+滚轮一格 2%；触控板捏合/小步长每 5px ≈ 2%
+   * - `deltaMode` 归一化：Firefox 可能给「行」(1) 或「页」(2) 单位
+   */
   private onWheel(e: WheelEvent) {
     const c = this.controls
     if (!c.enabled) return
-    e.preventDefault()
-    const cur = this.zoomTarget > 0 ? this.zoomTarget : this.camera.position.distanceTo(c.target)
-    const k = Math.min(10, Math.abs(e.deltaY * 0.01))
-    const f = Math.pow(0.95, k)
-    const want = e.deltaY > 0 ? cur / f : cur * f
-    this.zoomTarget = Math.min(c.maxDistance, Math.max(c.minDistance, want))
+    e.preventDefault() // 同时拦住浏览器的 Ctrl+滚轮 页面缩放与两指返回手势
+    const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1)
+    const pxX = e.deltaX * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1)
+    if (!e.ctrlKey && Math.abs(pxX) > Math.abs(px) * 1.5 && Math.abs(pxX) > 0.5) {
+      this.panByPixels(-pxX, -px) // 手指往右滑 → 世界跟着往右
+      return
+    }
+    if (!px) return
+    // 「鼠标滚轮」的判据：行/页模式（deltaMode≠0）**只会来自鼠标**；像素模式下再按量级分档
+    // （鼠标一格 ≈100px；触控板每步只有 1~10px）。⚠ 不能只看 px：Firefox 滚轮一行"3行=48px"
+    // 会落到触控板档里（实测把 5% 变成了 19%）。
+    const mouseLike = e.deltaMode !== 0 || Math.abs(px) >= 50
+    const per = mouseLike ? (e.ctrlKey ? ZOOM_PER_PX_CTRL : ZOOM_PER_PX_MOUSE) : ZOOM_PER_PX_PAD
+    this.zoomBy(1 + px * per) // 上滚（px<0）→ f<1 → 距离变小 = 放大
+  }
+
+  /** 触摸屏双指捏合 + 中键拖动缩放（OrbitControls 的这两条都被 enableZoom=false 挡掉了） */
+  private onGestureDown(e: PointerEvent) {
+    const c = this.controls
+    if (!c.enabled) return
+    if (e.pointerType === 'touch') {
+      this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (this.touches.size === 2) {
+        this.pinchPrev = this.pinchDistance()
+        // 合成事件（测试）没有真实 pointer，setPointerCapture 会抛；真实触摸不会
+        try {
+          this.renderer.domElement.setPointerCapture(e.pointerId)
+        } catch {
+          /* ignore */
+        }
+      }
+      return
+    }
+    if (e.button === 1) {
+      e.preventDefault() // 拦掉 Windows 中键自动滚动
+      this.dollyDragY = e.clientY
+    }
+  }
+
+  private onGestureMove(e: PointerEvent) {
+    const c = this.controls
+    if (!c.enabled) return
+    if (e.pointerType === 'touch') {
+      if (!this.touches.has(e.pointerId)) return
+      this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (this.touches.size >= 2 && this.pinchPrev > 0) {
+        const d = this.pinchDistance()
+        if (d > 0) {
+          this.zoomBy(this.pinchPrev / d) // 撑开 → 距离变小 = 放大
+          this.pinchPrev = d
+        }
+      }
+      return
+    }
+    if (this.dollyDragY >= 0) {
+      const dy = e.clientY - this.dollyDragY
+      this.dollyDragY = e.clientY
+      this.zoomBy(1 + dy * 0.005) // 中键往下拖 = 拉远
+    }
+  }
+
+  private onGestureUp(e: PointerEvent) {
+    this.touches.delete(e.pointerId)
+    if (this.touches.size < 2) this.pinchPrev = 0
+    if (e.pointerType !== 'touch' && (e.buttons & 4) === 0) this.dollyDragY = -1
+    if (e.type === 'pointercancel' || e.type === 'pointerleave') this.dollyDragY = -1
+  }
+
+  private pinchDistance(): number {
+    const it = [...this.touches.values()]
+    if (it.length < 2) return 0
+    return Math.hypot(it[0].x - it[1].x, it[0].y - it[1].y)
   }
 }
