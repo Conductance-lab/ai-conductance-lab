@@ -90,6 +90,9 @@ export class View {
   readonly camera: THREE.PerspectiveCamera
   readonly controls: OrbitControls
 
+  /** 滚轮缩放的**目标距离**（>0 表示还有待收敛的缩放）；见 applyDampedZoom */
+  private zoomTarget = 0
+  private readonly tmpDir = new THREE.Vector3()
   /** 节点材质：需要在默认态临时打开 depthWrite（见 setView 里的说明） */
   private nodeMat!: THREE.MeshLambertMaterial
   /** 边材质：同上 */
@@ -176,6 +179,13 @@ export class View {
     this.controls = new OrbitControls(this.camera, this.renderer.domElement)
     this.controls.enableDamping = true
     this.controls.dampingFactor = 0.08
+    // ★ OrbitControls 只给**旋转/平移**做了阻尼（`_spherical.theta += delta * dampingFactor`
+    //   / `target.addScaledVector(panOffset, dampingFactor)`），滚轮缩放是
+    //   `radius *= scale` **立即生效**的。所以关掉它自带的缩放，自己接滚轮做同系数阻尼。
+    //   （触控板双指/捏合在 Chrome 里也是走 wheel 事件，照样有缓动；
+    //     只有**触摸屏**双指捏合会失去缩放，桌面 POC 可接受）
+    this.controls.enableZoom = false
+    this.renderer.domElement.addEventListener('wheel', e => this.onWheel(e), { passive: false })
 
     this.scene.add(new THREE.AmbientLight(0xffffff, 1.1))
     const key = new THREE.DirectionalLight(0xffffff, 1.4)
@@ -943,6 +953,39 @@ export class View {
 
   render() {
     this.controls.update()
+    this.applyDampedZoom()
     this.renderer.render(this.scene, this.camera)
+  }
+
+  /**
+   * 滚轮缩放：只把「目标距离」记下来，每帧向它逼近 dampingFactor 的比例
+   * （与旋转/平移同一个系数，所以手感一致）。
+   * 必须在 `controls.update()` **之后**改 camera.position ——
+   * OrbitControls 每次 update 会先从当前相机位置反推球坐标，所以改动会被它接住。
+   */
+  private applyDampedZoom() {
+    if (this.zoomTarget <= 0) return
+    const c = this.controls
+    const dir = this.tmpDir.copy(this.camera.position).sub(c.target)
+    const cur = dir.length()
+    if (cur < 1e-6) return
+    const f = c.enableDamping ? c.dampingFactor : 1
+    const next = cur + (this.zoomTarget - cur) * f
+    // 足够接近就吸附到目标并结束，避免无限逼近
+    const near = Math.abs(this.zoomTarget - cur) <= Math.max(cur * 1e-3, 0.01)
+    this.camera.position.copy(c.target).addScaledVector(dir.divideScalar(cur), near ? this.zoomTarget : next)
+    if (near) this.zoomTarget = 0
+  }
+
+  /** 滚轮 → 目标距离（灵敏度与 OrbitControls 原来的滚轮一致：`0.95^min(10,|deltaY*0.01|)`） */
+  private onWheel(e: WheelEvent) {
+    const c = this.controls
+    if (!c.enabled) return
+    e.preventDefault()
+    const cur = this.zoomTarget > 0 ? this.zoomTarget : this.camera.position.distanceTo(c.target)
+    const k = Math.min(10, Math.abs(e.deltaY * 0.01))
+    const f = Math.pow(0.95, k)
+    const want = e.deltaY > 0 ? cur / f : cur * f
+    this.zoomTarget = Math.min(c.maxDistance, Math.max(c.minDistance, want))
   }
 }
