@@ -317,7 +317,10 @@ export class View {
       if (r > rFirst) rFirst = r
     }
     const rIn = maxR * 0.08
-    const rOut = Math.max(rFirst * 1.35, maxR * 0.42)
+    // 底盘外径：既要罩住第一层节点（rFirst=43.3），又不能太远。
+    // 实测原来的 maxR*0.42 = 74.1 是"绑定项"，盘子摊得太大（用户反馈"太大"）
+    // → 两项同时收紧，约 -26%：rFirst*1.25 = 54.1 / maxR*0.31 = 54.7
+    const rOut = Math.max(rFirst * 1.25, maxR * 0.31)
     for (let k = 0; k < roots.length; k++) {
       const root = roots[k]
       const dom = ROOT_DOMAIN[NODES[root].id]
