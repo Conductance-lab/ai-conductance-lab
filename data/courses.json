@@ -153,6 +153,11 @@
     { "id": "logistics", "name": "物流与供应链管理", "nameEn": "Logistics and Supply Chain Management", "stage": "undergrad", "disciplines": ["1206"], "prereqCourses": ["operations_research", "management_principles"] },
     { "id": "industrial_engineering", "name": "工业工程基础", "nameEn": "Fundamentals of Industrial Engineering", "stage": "undergrad", "disciplines": ["1207"], "prereqCourses": ["operations_research", "management_principles"] },
     { "id": "ecommerce", "name": "电子商务概论", "nameEn": "Introduction to E-Commerce", "stage": "undergrad", "disciplines": ["1208"], "prereqCourses": ["management_information_systems", "marketing"] },
-    { "id": "tourism_management", "name": "旅游管理概论", "nameEn": "Introduction to Tourism Management", "stage": "undergrad", "disciplines": ["1209"], "prereqCourses": ["management_principles", "marketing"] }
+    { "id": "tourism_management", "name": "旅游管理概论", "nameEn": "Introduction to Tourism Management", "stage": "undergrad", "disciplines": ["1209"], "prereqCourses": ["management_principles", "marketing"] },
+    { "id": "art_theory", "name": "艺术概论", "nameEn": "Introduction to Art Theory", "stage": "undergrad", "disciplines": ["1301"], "prereqCourses": ["chinese_history"] },
+    { "id": "music_theory", "name": "基本乐理", "nameEn": "Fundamentals of Music Theory", "stage": "undergrad", "disciplines": ["1302"], "prereqCourses": ["science_primary"] },
+    { "id": "film_theory", "name": "影视艺术概论", "nameEn": "Introduction to Film and Television Art", "stage": "undergrad", "disciplines": ["1303"], "prereqCourses": ["art_theory"] },
+    { "id": "fine_arts", "name": "美术史", "nameEn": "History of Fine Arts", "stage": "undergrad", "disciplines": ["1304"], "prereqCourses": ["art_theory"] },
+    { "id": "design_intro", "name": "设计概论", "nameEn": "Introduction to Design", "stage": "undergrad", "disciplines": ["1305"], "prereqCourses": ["art_theory"] }
   ]
 }
