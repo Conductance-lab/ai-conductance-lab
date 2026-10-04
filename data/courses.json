@@ -147,6 +147,12 @@
     { "id": "human_resources", "name": "人力资源管理", "nameEn": "Human Resource Management", "stage": "undergrad", "disciplines": ["1202"], "prereqCourses": ["management_principles"] },
     { "id": "strategic_management", "name": "战略管理", "nameEn": "Strategic Management", "stage": "undergrad", "disciplines": ["1202"], "prereqCourses": ["management_principles", "accounting"] },
     { "id": "agricultural_economics", "name": "农业经济学", "nameEn": "Agricultural Economics", "stage": "undergrad", "disciplines": ["1203"], "prereqCourses": ["microeconomics"] },
-    { "id": "public_administration", "name": "行政管理学", "nameEn": "Public Administration", "stage": "undergrad", "disciplines": ["1204"], "prereqCourses": ["management_principles", "political_science"] }
+    { "id": "public_administration", "name": "行政管理学", "nameEn": "Public Administration", "stage": "undergrad", "disciplines": ["1204"], "prereqCourses": ["management_principles", "political_science"] },
+    { "id": "public_policy", "name": "公共政策分析", "nameEn": "Public Policy Analysis", "stage": "undergrad", "disciplines": ["1204"], "prereqCourses": ["public_administration"] },
+    { "id": "information_organization", "name": "信息组织与检索", "nameEn": "Information Organisation and Retrieval", "stage": "undergrad", "disciplines": ["1205"], "prereqCourses": ["management_information_systems"] },
+    { "id": "logistics", "name": "物流与供应链管理", "nameEn": "Logistics and Supply Chain Management", "stage": "undergrad", "disciplines": ["1206"], "prereqCourses": ["operations_research", "management_principles"] },
+    { "id": "industrial_engineering", "name": "工业工程基础", "nameEn": "Fundamentals of Industrial Engineering", "stage": "undergrad", "disciplines": ["1207"], "prereqCourses": ["operations_research", "management_principles"] },
+    { "id": "ecommerce", "name": "电子商务概论", "nameEn": "Introduction to E-Commerce", "stage": "undergrad", "disciplines": ["1208"], "prereqCourses": ["management_information_systems", "marketing"] },
+    { "id": "tourism_management", "name": "旅游管理概论", "nameEn": "Introduction to Tourism Management", "stage": "undergrad", "disciplines": ["1209"], "prereqCourses": ["management_principles", "marketing"] }
   ]
 }
