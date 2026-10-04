@@ -14751,7 +14751,7 @@
     {
       "from": "h_logic",
       "to": "rw_argument",
-      "type": "prereq",
+      "type": "related",
       "status": "accepted",
       "source": "curriculum"
     },
@@ -20421,7 +20421,7 @@
     {
       "from": "h_logic",
       "to": "log_proposition",
-      "type": "prereq",
+      "type": "related",
       "status": "accepted",
       "source": "curriculum"
     },
@@ -20687,7 +20687,7 @@
     {
       "from": "h_function",
       "to": "mic_demand_supply",
-      "type": "prereq",
+      "type": "related",
       "status": "accepted",
       "source": "curriculum"
     },
@@ -20876,7 +20876,7 @@
     {
       "from": "prob_regression",
       "to": "eco_ols",
-      "type": "prereq",
+      "type": "related",
       "status": "accepted",
       "source": "curriculum"
     },
@@ -21149,7 +21149,7 @@
     {
       "from": "prob_expectation",
       "to": "inv_portfolio",
-      "type": "prereq",
+      "type": "related",
       "status": "accepted",
       "source": "curriculum"
     },
@@ -21849,7 +21849,7 @@
     {
       "from": "chh_essay_news",
       "to": "pol_politics",
-      "type": "prereq",
+      "type": "related",
       "status": "accepted",
       "source": "curriculum"
     },
@@ -21940,7 +21940,7 @@
     {
       "from": "chh_modern_prose",
       "to": "soc_society",
-      "type": "prereq",
+      "type": "related",
       "status": "accepted",
       "source": "curriculum"
     },
@@ -22325,7 +22325,7 @@
     {
       "from": "chh_language_application",
       "to": "edu_what",
-      "type": "prereq",
+      "type": "related",
       "status": "accepted",
       "source": "curriculum"
     },
@@ -23382,7 +23382,7 @@
     {
       "from": "la_matrix",
       "to": "or_modeling",
-      "type": "prereq",
+      "type": "related",
       "status": "accepted",
       "source": "curriculum"
     },
@@ -23725,7 +23725,7 @@
     {
       "from": "prob_expectation",
       "to": "cf_risk_return",
-      "type": "prereq",
+      "type": "related",
       "status": "accepted",
       "source": "curriculum"
     },
@@ -28182,7 +28182,7 @@
     {
       "from": "m_equation_model",
       "to": "or_modeling",
-      "type": "prereq",
+      "type": "related",
       "status": "accepted"
     },
     {
@@ -29178,6 +29178,30 @@
     {
       "from": "di_environment",
       "to": "arch_interior",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "phi_what",
+      "to": "log_proposition",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "mgmt_what",
+      "to": "or_modeling",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "pht_marxism",
+      "to": "soc_society",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "pht_marxism",
+      "to": "edu_what",
       "type": "prereq",
       "status": "accepted"
     }

@@ -95,8 +95,8 @@ let roles: Uint8Array | null = null
 
 const ROLE_LABEL: Record<number, string> = {
   [R_SELF]: '选中',
-  [R_UP]: '前置（需先学）',
-  [R_DOWN]: '延伸（它解锁）',
+  [R_UP]: '前置',
+  [R_DOWN]: '下游',
   [R_COURSE]: '同课程',
   [R_RELATED]: '关联',
 }
@@ -121,8 +121,8 @@ function showCard(i: number) {
     <div class="row">课程：${courses.join(' · ')}</div>
     <div class="counts">
       同课程知识点：<b>${members.size}</b> 个<br/>
-      前置（需先学）：<b>${up}</b> 个<br/>
-      下游（依赖它）：<b>${g.closure[i]}</b> 个
+      前置：<b>${up}</b> 个<br/>
+      下游：<b>${g.closure[i]}</b> 个
     </div>
   `
   document.getElementById('cardClose')!.onclick = clearSelection

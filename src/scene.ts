@@ -308,8 +308,11 @@ export class View {
     }
 
     // ── 大地：一个大圆盘，径向外淡出（合星级背景）──
+    // ⚠️ 高度**必须跟着底盘走**：原来写的是 minY - span*0.06，比底盘（minY - span*0.012）
+    //    低 span*0.048（≈14 单位），镜头一低就看到「大地面」与「根那一圈」中间空出一条缝。
+    //    现在只比底盘高一线（minY - span*0.008）。两边都是加法混合、不写深度，不会 z-fighting。
     const groundR = maxR * 3.4
-    const groundY = minY - span * 0.06
+    const groundY = minY - span * 0.008
     const tex = (() => {
       const c = document.createElement('canvas')
       c.width = c.height = 256
@@ -538,6 +541,13 @@ export class View {
     for (let j = 0; j < 6; j++) a[o + j] = EDGE_GREY
   }
 
+  /** 纯白的边：前端链（选中 → 一路往上）专用 */
+  private writeEdgeWhite(i: number) {
+    const a = this.lineColor.array as Float32Array
+    const o = i * 6
+    for (let j = 0; j < 6; j++) a[o + j] = 1
+  }
+
   private frameCamera() {
     const box = new THREE.Box3()
     const p = new THREE.Vector3()
@@ -601,23 +611,32 @@ export class View {
 
   /**
    * 重写全部边的颜色。优先级：选中者的 roles > 图例分类高亮 > 底色。
-   * 图例分类高亮时，**只有两端都属于该类的边**保留方向渐变，其余一律中性灰
-   *（用户要求："线条没有正确变为灰色（应只标注相关的线条）"）。
+   * 选中时：
+   *   - **前置链**（两端都是 选中/前置）→ **纯白**（用户要求：“将前置这个链路上的线条变成白色”）
+   *   - 下游 / 同课程子图内部（两端都被点亮）→ 保留方向渐变高亮（“下游的显示基本都正确”）
+   *   - 其余（只要有一端没点亮，含「前置节点指向其他分支」）→ 中性灰
+   * 图例分类高亮时：**两端都属于该类**的边保留渐变，其余中性灰。
    */
   private applyEdges() {
     const g = this.g
+    const R = this.curRoles
     for (let i = 0; i < this.edgeBase.length; i++) {
       let k = this.edgeBase[i]
-      let grey = false
-      if (this.curRoles) {
-        const ra = this.curRoles[g.preFrom[i]]
-        const rb = this.curRoles[g.preTo[i]]
-        k *= ra === R_NONE && rb === R_NONE ? 0.12 : 1.4
+      let mode = 0 // 0 = 渐变高亮 · 1 = 中性灰 · 2 = 纯白
+      if (R) {
+        const ra = R[g.preFrom[i]]
+        const rb = R[g.preTo[i]]
+        const aOn = ra === R_SELF || ra === R_UP
+        const bOn = rb === R_SELF || rb === R_UP
+        if (ra === R_NONE || rb === R_NONE) mode = 1
+        else if (aOn && bOn) mode = 2
+        else k *= 1.4
       } else if (this.discHL >= 0) {
         if (NODE_DISC[g.preFrom[i]] === this.discHL && NODE_DISC[g.preTo[i]] === this.discHL) k *= 1.6
-        else grey = true
+        else mode = 1
       }
-      if (grey) this.writeEdgeGrey(i)
+      if (mode === 1) this.writeEdgeGrey(i)
+      else if (mode === 2) this.writeEdgeWhite(i)
       else this.writeEdge(i, k)
     }
     this.lineColor.needsUpdate = true
