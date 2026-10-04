@@ -44,10 +44,17 @@ const RELATED_BRIGHT = 0.85
 const EDGE_GREY = 0.22
 // 底盘未点亮的扇形 → 中性灰（"否则保持灰色"）
 const DECK_OFF = new THREE.Color(0.42, 0.46, 0.54)
-const DECK_ON_GAIN = 1.45 // 点亮时在基础增益上再提亮
-// 参与度 ≥ 12% 就已是纯本色；亮度按参与度在 60%~100% 之间渐变
-const DECK_HUE_AT = 0.12
-const DECK_MIN_GAIN = 0.6
+// 参与度渐变：w=0 → 灰且很暗（DECK_GREY_GAIN）；w=1 → 本色满亮（DECK_ON_GAIN）。
+// ★★ 为什么灰要用 0.06 这么小：扇区是**线性**色值经 sRGB 传递函数输出到屏幕的，
+//   暗部被大幅抬高、亮部被压缩 → 线性差 4 倍在屏幕上只剩 ~1.5 倍。
+//   实测（只画底盘、黑底、9×9 均值，显示亮度 0~255）：
+//     G=0.18 → 灰 35 / w0.1 42 / w0.9 65 / w1 68  ← 灰与"弱参与"几乎一样亮，看不出占比
+//     G=0.35 → 灰 47 / w0.1 55 / w0.9 76 / w1 79  ← 更看不出（用户反馈的就是这个）
+//     G=0.06 → 灰 17 / w0.1 32 / w0.3 38 / w0.5 48 / w0.9 65 / w1 68  ← 三档分明
+const DECK_GREY_GAIN = 0.06
+const DECK_ON_GAIN = 1.45
+// 参与度 ≥ 25% 才完全是纯本色；更低则从灰向本色插值（饱和度也是可读的比例通道）
+const DECK_HUE_AT = 0.25
 
 // ── 透明度模型 ──────────────────────────────────────────────────────────
 // 目标：默认状态整体半透明（避免视觉过于繁茂）；高亮时相关部分不透明、无关部分更透明。
@@ -499,10 +506,11 @@ export class View {
 
   /**
    * 底盘反应：`weights[k]` = 第 k 个根方向的**参与度** 0~1。
-   *   w = 0  → 中性灰（完全没参与）
-   *   w > 0  → 本色，亮度随参与度递增（0.6~1.0 倍满亮）
+   *   w = 0  → 中性灰且压暗（完全没参与）
+   *   w > 0  → 本色，**亮度与饱和度都按参与度递增**：
+   *            增益 DECK_GREY_GAIN(0.06) → DECK_ON_GAIN(1.45)，色相在 w≥DECK_HUE_AT 时满饱和
    *   `null` = 全亮。
-   * ★ 参与度而不是布尔：一个方向只被"顺带带亮"（比如 3/31）时自然很暗，
+   * ★ 参与度而不是布尔：一个方向只被"顺带带亮"（比如 3/31）时就很淡，
    *   不会和真正的主力方向一样显眼。
    */
   applyDeck(weights: number[] | null) {
@@ -514,12 +522,8 @@ export class View {
       const k = this.secOf[v]
       const w = weights ? weights[k] : 1
       const c = this.tmpC2.copy(DECK_OFF)
-      let gain = this.secGain[v]
-      if (w > 0) {
-        // 参与度 ≥ 12% 就已经是纯本色（识别色相），亮度再按参与度线性补足
-        c.lerp(this.deckColor[k], Math.min(1, w / DECK_HUE_AT))
-        gain *= DECK_ON_GAIN * (DECK_MIN_GAIN + (1 - DECK_MIN_GAIN) * w)
-      }
+      const gain = this.secGain[v] * (DECK_GREY_GAIN + (DECK_ON_GAIN - DECK_GREY_GAIN) * w)
+      if (w > 0) c.lerp(this.deckColor[k], Math.min(1, w / DECK_HUE_AT))
       arr[v * 3] = Math.min(1, c.r * gain)
       arr[v * 3 + 1] = Math.min(1, c.g * gain)
       arr[v * 3 + 2] = Math.min(1, c.b * gain)
@@ -530,12 +534,12 @@ export class View {
       const on = w > 0
       const sp = this.rootLabels[k]
       const m = sp.material as THREE.SpriteMaterial
-      // 未点亮 → 换成**中性灰**贴图（文字不能只变暗，否则仍是“暗颜色”）
+      // 未点亮 → 换成**中性灰**贴图（文字不能只变暗，否则仍是"暗颜色"）
       const want = on ? sp.userData.texOn : sp.userData.texOff
       if (m.map !== want) m.map = want
-      m.color.setScalar(on ? 1 : 0.9)
+      m.color.setScalar(1)
       // 参与度低的标签淡一点（文字没法真的做连续色，用不透明度代替）
-      m.opacity = on ? 0.7 + 0.3 * Math.min(1, w / 0.5) : 1
+      m.opacity = on ? 0.45 + 0.55 * Math.min(1, w / 0.6) : 0.85
     }
   }
 
@@ -550,9 +554,9 @@ export class View {
 
   /**
    * 一组节点涉及各根方向的**强度**（= 该根子树内的节点数 / 总数）。
-   * ★ node 模式传的是「选中 + 前置 + 下游」（依赖链），**不含同课程/关联**：
-   *   底盘表达的是「这个知识点在依赖上牵动哪些方向」，课程归属与它无关
-   *   （一门课横跨多个认知维度是常态，比如高中数学横跨「数量」与「空间」）。
+   * ★ node 模式传的是「选中 + 前置」：底盘回答的是「**这个知识点是从哪些方向走过来的**」。
+   *   **不看下游**（一个靠前的节点下游会铺满全树 → 7 个盘全亮，等于没信息），
+   *   也不看同课程/关联（一门课横跨多个认知维度是常态：高中数学 31 个成员里 3 个是几何）。
    */
   private weightsForNodes(nodes: number[]): number[] {
     const c = new Array<number>(this.deckRoots.length).fill(0)
@@ -720,10 +724,11 @@ export class View {
     this.nodeAlpha.needsUpdate = true
     if (this.nodeMesh.instanceColor) this.nodeMesh.instanceColor.needsUpdate = true
     // ── 底盘 ──
-    // ★ node 模式**只按依赖链**（选中 + 前置 + 下游）算参与度，同课程/关联不参与：
-    //   底盘回答的是「这个知识点在依赖上牵动哪些方向」，与它属于哪门课无关
-    //   （一门课横跨多个认知维度是常态：高中数学 31 个成员里 3 个是几何）。
-    // ★ 参与度是连续量，不是开关 → 只被"顺带"牵动的方向自然很暗。
+    // ★ 三个模式各自用"对应的比例"：
+    //   node   → 「选中 + 前置」占各根的比例（**只看上游**，下游会铺满全树）
+    //   course → 该课程成员占各根的比例
+    //   disc   → 该专业类节点占各根的比例
+    // ★ 参与度是连续量，不是开关 → 只被"顺带"牵动的方向自然很淡。
     let deck: number[] | null = null
     if (mode === 'disc') deck = this.weightsForDisc(id)
     else if (mode === 'course') deck = this.weightsForNodes(hit)
@@ -732,7 +737,7 @@ export class View {
       const dep: number[] = []
       for (const i of hit) {
         const r = R[i]
-        if (r === R_SELF || r === R_UP || r === R_DOWN) dep.push(i)
+        if (r === R_SELF || r === R_UP) dep.push(i)
       }
       deck = this.weightsForNodes(dep)
     }
