@@ -10,7 +10,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { SUBJECT_NAME, NAME_MAX_CN, cnLen, THIN_COURSE, TIER_GOAL, tierOf as tierOfByClosure, isCourseLike, tierOfCourse, K12_CORE } from './granularity-rules.mjs'
+import { SUBJECT_NAME, NAME_MAX_CN, cnLen, THIN_COURSE, TIER_GOAL, K12_GOAL, tierOf, goalOf, isCourseLike } from './granularity-rules.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const read = p => JSON.parse(readFileSync(join(root, p), 'utf8'))
@@ -74,9 +74,13 @@ const rows = courses.map(c => {
     closure: stat(clo, Math.max),
   }
 })
-// 分层：按课程内节点的最大下游闭包判定；K12 语文/数学/英语有「至少 T2」的保底
-const tierOf = r => tierOfCourse(r.closure, r.stage, r.name)
-const isFloored = r => tierOf(r) !== tierOfByClosure(r.closure)
+// 分层：按课程内节点的最大下游闭包判定（仅表示**结构重要性**）。
+// 目标区间另算：本科 = TIER_GOAL[tier]，K12 = K12_GOAL（见 granularity-rules.mjs）
+for (const r of rows) {
+  r.tier = tierOf(r.closure)
+  r.goal = goalOf(r.stage, r.tier)
+}
+const isK12 = r => r.stage !== 'undergrad'
 
 // ── 颗粒度信号 ──
 const courseNameById = new Map(courses.map(c => [c.id, c.name]))
@@ -134,27 +138,28 @@ for (const [key, title, list] of [
   for (const x of u) out += `${x.name}\t(${x.id})\t${x.detail}\n`
 }
 
-out += `\n## 密度分层（按课程内节点的最大下游闭包）\n`
-out += `层  目标           课程数  点数中位  点数范围\n`
+out += `\n## 密度分层（层 = 结构重要性，按课程内节点的最大下游闭包）\n`
+out += `层  结构目标(仅本科)   课程数  其中K12  点数中位  点数范围\n`
 for (const t of ['T1', 'T2', 'T3', 'T4']) {
-  const g = rows.filter(r => tierOf(r) === t)
+  const g = rows.filter(r => r.tier === t)
   const ns = g.map(r => r.n).sort((a, b) => a - b)
-  out += `${t}  ${TIER_GOAL[t].desc.padEnd(22)} ${String(g.length).padStart(4)}  ${String(ns[Math.floor(ns.length / 2)] ?? 0).padStart(6)}  ${ns[0] ?? 0}~${ns[ns.length - 1] ?? 0}\n`
+  out += `${t}  ${TIER_GOAL[t].desc.padEnd(18)} ${String(g.length).padStart(4)}  ${String(g.filter(isK12).length).padStart(6)}  ${String(ns[Math.floor(ns.length / 2)] ?? 0).padStart(6)}  ${ns[0] ?? 0}~${ns[ns.length - 1] ?? 0}\n`
 }
+out += `\nK12 学段课（primary/middle/high_school）一律用目标 ${K12_GOAL.desc}，共 ${rows.filter(isK12).length} 门；\n`
+out += `其「层」只表示结构地位（语文=文科主干、数学=理工主干），不代表该课该拆成多少点。\n`
 out += `\n### 各层明细（点数升序）\n`
 out += `层\t点数\t深度\t下游\t学段\t课程\n`
 for (const r of [...rows].sort((a, b) => a.n - b.n)) {
-  const mark = isFloored(r) ? '\t← K12 主科保底' : ''
-  out += `${tierOf(r)}\t${r.n}\t${r.lo}~${r.hi}\t${r.closure}\t${r.stage}\t${r.name}${mark}\n`
+  out += `${r.tier}\t${r.n}\t${r.lo}~${r.hi}\t${r.closure}\t${r.stage}\t${r.name}${isK12(r) ? '\t← K12 目标' : ''}\n`
 }
 
 out += `\n## 优先拆分队列（未达目标下限的课程，按下游闭包降序）\n`
 const queue = rows
-  .filter(r => r.n < TIER_GOAL[tierOf(r)].min)
+  .filter(r => r.n < r.goal.min)
   .sort((a, b) => b.closure - a.closure)
 for (const r of queue) {
-  const need = TIER_GOAL[tierOf(r)].min - r.n
-  out += `${r.name}\t${r.n} 点（缺 ${need}）/ 下游 ${r.closure}\t目标 ${TIER_GOAL[tierOf(r)].desc}\n`
+  const need = r.goal.min - r.n
+  out += `${r.name}\t${r.n} 点（缺 ${need}）/ 下游 ${r.closure}\t目标 ${r.goal.desc}\n`
 }
 
 mkdirSync(join(root, 'node_modules/.cache'), { recursive: true })
@@ -163,22 +168,16 @@ writeFileSync(join(root, 'node_modules/.cache/granularity.txt'), out, 'utf8')
 // ── 终端摘要 ──
 console.log(`颗粒度：A ${uniqById(signals.A).length} · B ${uniqById(signals.B).length} · C ${uniqById(signals.C).length} · D ${uniqById(signals.D).length} · E ${uniqById(signals.E).length} → 合并 ${suspects.length} 个（${pct(suspects.length, N)}）`)
 console.log(`密度：` + ['T1', 'T2', 'T3', 'T4'].map(t => {
-  const g = rows.filter(r => tierOf(r) === t)
+  const g = rows.filter(r => r.tier === t)
   return `${t} ${g.length} 门（中位 ${(g.map(r => r.n).sort((a, b) => a - b)[Math.floor(g.length / 2)] ?? 0)} 点）`
-}).join(' · '))
+}).join(' · ') + ` · K12 ${rows.filter(isK12).length} 门用 ${K12_GOAL.desc}`)
 if (queue.length) {
   console.log(`\n优先拆分队列（${queue.length} 门）:`)
   for (const r of queue.slice(0, process.argv.includes('--full') ? queue.length : 12)) {
-    console.log(`  ${tierOf(r)}  ${r.name}  ${r.n} 点 / 下游 ${r.closure}  → ${TIER_GOAL[tierOf(r)].desc}`)
+    console.log(`  ${r.tier}  ${r.name}  ${r.n} 点 / 下游 ${r.closure}  → ${r.goal.desc}`)
   }
 }
 const showAll = process.argv.includes('--full')
-const floored = rows.filter(isFloored)
-if (floored.length) {
-  console.log(`\nK12 主科保底（${K12_CORE.source}，非本科 → 至少 T2）命中 ${floored.length} 门:`)
-  for (const r of floored.sort((a, b) => b.closure - a.closure))
-    console.log(`  ${r.stage.padEnd(11)} ${r.name}  ${r.n} 点 / 下游 ${r.closure}（闭包判定为 ${tierOfByClosure(r.closure)}）`)
-}
 const head = uniqById(signals.B).sort(byName)
 if (head.length) {
   console.log(`\n待改名的「学科名」节点 ${head.length} 个:`)
