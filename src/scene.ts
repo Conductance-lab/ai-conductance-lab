@@ -79,9 +79,13 @@ const A_NODE_RELATED = 0.8
 const A_NODE_DIM = 0.2
 const A_EDGE_LIT = 1
 // ── 缩放/平移灵敏度（每屏幕像素的百分比，线性）────────────────────────────
-// 鼠标滚轮一格 ≈ 100px（Windows 普遍 100/120）；触控板每一步只有 1~10px。
-// → 用「deltaMode===0 且 |px| < 50」判定为**触控板**，它两个方向都做平移（自然滚动）。
-//   剩下进缩放的只有三种：鼠标滚轮 / Ctrl+滚轮（一格 100px）/ 双指捏合（几 px）。
+// ── 滚轮 / 触控板 ──
+// 鼠标滚轮一格 ≈ 100px（Windows 普遍 100/120）且**只有竖直分量**；
+// 触控板每一步只有 1~10px（快速甩动时单次也能到 60~100px，但通常带横向分量）。
+// ★ 关键：**一次连续手势只判定一次**（间隔超过 WHEEL_IDLE 才算新手势）。
+//   若按单次 delta 逐事件分流，「横滑起手 → 中途转斜滑」会在平移/缩放之间跳变。
+const WHEEL_IDLE = 200 // ms：两次滚轮之间超过它 = 新手势，重新判定设备
+const MOUSE_NOTCH_PX = 80 // 像素模式下 |ΔY| ≥ 它、且无横向分量 → 鼠标滚轮一格
 const ZOOM_PER_PX_MOUSE = 0.0005 // 鼠标滚轮：100px → 5%
 const ZOOM_PER_PX_CTRL = 0.0002 // Ctrl+滚轮（真滚轮一格）：100px → 2%
 const ZOOM_PER_PX_PAD = 0.004 // 触控板捏合（小步长）：5px → 2%
@@ -89,6 +93,9 @@ const ZOOM_PER_PX_PAD = 0.004 // 触控板捏合（小步长）：5px → 2%
 const PAN_DAMP = 0.08
 // 无关的线：同为默认线的约 60%，看得出"退到后面"，又不会断成一片黑
 const A_EDGE_DIM = 0.24
+
+/** 一次滚轮手势判定出的设备类型（none = 尚未判定） */
+type WheelKind = 'none' | 'pad' | 'mouse'
 
 /** 三种高亮互斥：none = 全局默认；disc / course / node 各自按 id 高亮 */
 export type ViewMode = 'none' | 'disc' | 'course' | 'node'
@@ -105,15 +112,16 @@ export class View {
   private readonly tmpUp = new THREE.Vector3()
   /** 待平移量（世界单位）：触控板横滑/竖滑与 Shift+拖 都累加到它，每帧阻尼消耗 */
   private readonly panPending = new THREE.Vector3()
-  /** 触摸屏双指：pointerId → 当前位置；两指间距用来算捏合缩放 */
-  private readonly touches = new Map<number, { x: number; y: number }>()
+  /** 当前滚轮手势的判定结果；一次连续手势内不变（见 onWheel） */
+  private wheelKind: WheelKind = 'none'
+  /** 上一次 wheel 事件的时刻（ms） */
+  private wheelAt = 0
+  /** 触摸屏触点：pointerId → 最新位置（两指捏合缩放用；双指平移交给 OrbitControls） */
+  private readonly touchPts = new Map<number, { x: number; y: number }>()
+  /** 上一次测到的两指间距（0 = 不足两指） */
   private pinchPrev = 0
   /** 中键拖动缩放的上一帧 y（<0 = 未在拖动） */
   private dollyDragY = -1
-  /** 触控板「黏性」：连续手势期间即使单次 delta 超过阈值也不当成鼠标滚轮
-   *  （快速双指滑动单次可达 60~100px，否则会在手势中途突然变成缩放） */
-  private padUntil = 0
-  private lastWheelAt = 0
   /** 节点材质：需要在默认态临时打开 depthWrite（见 setView 里的说明） */
   private nodeMat!: THREE.MeshLambertMaterial
   /** 边材质：同上 */
@@ -203,8 +211,8 @@ export class View {
     // ★ OrbitControls 只给**旋转/平移**做了阻尼（`_spherical.theta += delta * dampingFactor`
     //   / `target.addScaledVector(panOffset, dampingFactor)`），滚轮缩放是
     //   `radius *= scale` **立即生效**的。所以关掉它自带的缩放，自己接滚轮做同系数阻尼。
-    //   （触控板双指/捏合在 Chrome 里也是走 wheel 事件，照样有缓动；
-    //     只有**触摸屏**双指捏合会失去缩放，桌面 POC 可接受）
+    //   （触控板双指/捏合在 Chrome 里也走 wheel 事件，照样有缓动；
+    //     触摸屏两指捏合失去了缩放 → 由 pointer 手势自己补，见 onGestureDown）
     this.controls.enableZoom = false
     const el = this.renderer.domElement
     el.addEventListener('wheel', e => this.onWheel(e), { passive: false })
@@ -1054,53 +1062,63 @@ export class View {
   }
 
   /**
-   * 滚轮 / 触控板 / 捏合 都走这一个口子：
-   * - **触控板**（deltaMode=0 且单次步长 < 50px、无 ctrl）→ 两个方向都**平移**
-   *   （自然滚动：内容跟着手指走）。不能按 |deltaX|>|deltaY| 分流——斜滑会在平移/缩放间跳变。
-   * - **缩放**只留给：鼠标滚轮（一格≈100px = 5%）、Ctrl+滚轮（一格 = 2%）、
-   *   触控板/屏幕双指捏合（小步长 = 2%/5px）。
-   * - `deltaMode` 归一化：Firefox 可能给「行」(1) 或「页」(2)。
+   * 滚轮 / 触控板 / 捏合 的唯一入口。
+   *
+   * ★ 设计原则：**一次连续手势只判定一次设备类型**（间隔 > WHEEL_IDLE 算新手势），
+   *   之后整段手势沿用同一结论。绝不能逐事件按单次 delta 分流：
+   *   横滑起手、中途转斜滑时两个轴此消彼长，会在「平移 / 缩放」之间反复跳变。
+   *
+   * 判定规则（只看手势的首个事件）：
+   *   - `deltaMode ≠ 0`（Firefox 行/页模式，只可能来自真滚轮）→ 鼠标
+   *   - `|Δx| ≥ MOUSE_NOTCH_PX` 且纯竖直 → 鼠标（一整格那种大跳）
+   *   - 其余 → 触控板
+   *
+   * 判定后的行为：
+   *   - 触控板且无 Ctrl → 两轴**一起平移**（自然滚动：内容跟着手指走，斜滑天然支持）
+   *   - 其余（鼠标滚轮 / Ctrl+滚轮 / 触控板/屏幕两指捏合）→ **缩放**
    */
   private onWheel(e: WheelEvent) {
     const c = this.controls
     if (!c.enabled) return
     e.preventDefault() // 同时拦住浏览器的 Ctrl+滚轮 页面缩放与两指返回手势
+    // deltaMode 归一化成像素：行(1)×16、页(2)×100
     const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1
     const px = e.deltaY * k
     const pxX = e.deltaX * k
     const now = performance.now()
-    // 判定触控板：像素模式 + 无 ctrl + 单次步长小；且给一段「黏性」窗口，
-    // 让同一串连续手势（可能夹着几个大步长）不被误判成鼠标滚轮。
-    const smallStep = e.deltaMode === 0 && Math.abs(px) < 50 && Math.abs(pxX) < 50
-    if (smallStep) this.padUntil = now + 600
-    const padGesture = e.deltaMode === 0 && !e.ctrlKey && (smallStep || (now < this.padUntil && now - this.lastWheelAt < 150))
-    this.lastWheelAt = now
-    // 触控板：**两个方向都平移**（自然滚动：内容跟着手指走）
-    // ⚠ 屏幕 y 轴向下、相机 up 向上，所以 y 要翻一次符号
-    if (padGesture) {
+    if (now - this.wheelAt > WHEEL_IDLE) this.wheelKind = 'none'
+    this.wheelAt = now
+    if (this.wheelKind === 'none') {
+      const isMouse = e.deltaMode !== 0 || (pxX === 0 && Math.abs(px) >= MOUSE_NOTCH_PX)
+      this.wheelKind = isMouse ? 'mouse' : 'pad'
+    }
+    // 触控板两指滑动 = 平移。⚠ 屏幕 y 轴向下、相机 up 向上，所以 y 翻一次符号
+    if (this.wheelKind === 'pad' && !e.ctrlKey) {
       this.panByPixels(-pxX, px)
       return
     }
     if (!px) return
-    // 剩下都是缩放：Ctrl+小步长 = 捏合档；Ctrl+一格 = Ctrl 滚轮档；无 Ctrl 的一格 = 鼠标滚轮档
-    const per = e.ctrlKey ? (Math.abs(px) >= 50 ? ZOOM_PER_PX_CTRL : ZOOM_PER_PX_PAD) : ZOOM_PER_PX_MOUSE
+    // 缩放：触控板/捏合步长小 → 细档；鼠标一格 → 粗档；Ctrl+一格 → 中档
+    const per = this.wheelKind === 'pad' ? ZOOM_PER_PX_PAD : e.ctrlKey ? ZOOM_PER_PX_CTRL : ZOOM_PER_PX_MOUSE
     this.zoomBy(1 + px * per) // 上滚（px<0）→ f<1 → 距离变小 = 放大
   }
 
-  /** 触摸屏双指捏合 + 中键拖动缩放（OrbitControls 的这两条都被 enableZoom=false 挡掉了） */
+  /**
+   * 触摸屏 / 中键。触摸屏上 OrbitControls 已负责**单指旋转**与**双指拖动平移**
+   *（它内部 `TOUCH.TWO = DOLLY_PAN`，`enableZoom=false` 只挡掉了它的 3D 缩放，平移仍在），
+   * 这里只补它被挡掉的两条：**两指捏合缩放**（指针事件自带两指坐标）与**中键拖动缩放**。
+   */
   private onGestureDown(e: PointerEvent) {
-    const c = this.controls
-    if (!c.enabled) return
+    if (!this.controls.enabled) return
     if (e.pointerType === 'touch') {
-      this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
-      if (this.touches.size === 2) {
-        this.pinchPrev = this.pinchDistance()
-        // 合成事件（测试）没有真实 pointer，setPointerCapture 会抛；真实触摸不会
-        try {
-          this.renderer.domElement.setPointerCapture(e.pointerId)
-        } catch {
-          /* ignore */
-        }
+      this.touchPts.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      // 触点数变了 → 只重算基准间距，**不施加缩放**，否则换指/加减指瞬间会跳一下
+      this.pinchPrev = this.pinchDistance()
+      // 合成事件（测试）没有真实 pointer，setPointerCapture 会抛；真实触摸不会
+      try {
+        this.renderer.domElement.setPointerCapture(e.pointerId)
+      } catch {
+        /* ignore */
       }
       return
     }
@@ -1111,17 +1129,17 @@ export class View {
   }
 
   private onGestureMove(e: PointerEvent) {
-    const c = this.controls
-    if (!c.enabled) return
+    if (!this.controls.enabled) return
     if (e.pointerType === 'touch') {
-      if (!this.touches.has(e.pointerId)) return
-      this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
-      if (this.touches.size >= 2 && this.pinchPrev > 0) {
-        const d = this.pinchDistance()
-        if (d > 0) {
-          this.zoomBy(this.pinchPrev / d) // 撑开 → 距离变小 = 放大
-          this.pinchPrev = d
-        }
+      const p = this.touchPts.get(e.pointerId)
+      if (!p) return
+      p.x = e.clientX
+      p.y = e.clientY
+      const d = this.pinchDistance()
+      if (d > 0) {
+        // 撑开 → 比例 <1 → 距离变小 = 放大；首次（基准为 0）只记基准不缩放
+        if (this.pinchPrev > 0) this.zoomBy(this.pinchPrev / d)
+        this.pinchPrev = d
       }
       return
     }
@@ -1133,15 +1151,18 @@ export class View {
   }
 
   private onGestureUp(e: PointerEvent) {
-    this.touches.delete(e.pointerId)
-    if (this.touches.size < 2) this.pinchPrev = 0
+    if (this.touchPts.delete(e.pointerId)) this.pinchPrev = this.pinchDistance()
     if (e.pointerType !== 'touch' && (e.buttons & 4) === 0) this.dollyDragY = -1
     if (e.type === 'pointercancel' || e.type === 'pointerleave') this.dollyDragY = -1
   }
 
+  /** 最早两个触点的间距（不足两指 = 0）；Map 保持插入顺序，所以换指也稳定 */
   private pinchDistance(): number {
-    const it = [...this.touches.values()]
-    if (it.length < 2) return 0
-    return Math.hypot(it[0].x - it[1].x, it[0].y - it[1].y)
+    const it = this.touchPts.values()
+    const a = it.next()
+    if (a.done) return 0
+    const b = it.next()
+    if (b.done) return 0
+    return Math.hypot(a.value.x - b.value.x, a.value.y - b.value.y)
   }
 }
