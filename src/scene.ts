@@ -5,6 +5,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { NODE_DISC, NODES } from './data'
 import type { Graph } from './graph'
 import { R_COURSE, R_DOWN, R_NONE, R_RELATED, R_SELF, R_UP } from './graph'
+import type { LayoutMeta } from './layout'
 
 /**
  * 七个树根的**领域概括名 + 专属颜色**。
@@ -32,18 +33,18 @@ const R_SELECTED = 3
 const DIR_PARENT = [0.34, 0.56, 0.98]
 const DIR_CHILD = [0.98, 0.72, 0.32]
 
-// 选中着色：**色相永远是学科色**，只改「白度（与选中点的距离）+ 亮度（方向）」——
-// 因此前序 / 延伸不会再和学科的黄、橙、青色撞色。
+// 选中着色：**色相永远是学科色**。
+// 按用户要求：前置 / 下游 / 同课程 **一律保留本学科本色**（不再"越白越亮"），
+// 区分方向靠边的冷→暖渐变与 tooltip 徽标；只有"关联"类边还留一点白以资辨识。
 const WHITE = new THREE.Color('#ffffff')
 const NONE_DIM = 0.09 // 未点亮：同一色相压暗
-const NEAR_WHITE = 0.85 // 紧邻选中点：几乎白
-const FAR_WHITE = 0.15 // 最远：几乎纯学科色
-const COURSE_WHITE = 0 // 同课程：纯学科色
 const RELATED_WHITE = 0.5
-const UP_BRIGHT = 0.72 // 前序：偏暗（要打的地基）
-const COURSE_BRIGHT = 1 // 同课程：本色
-const DOWN_BRIGHT = 1.45 // 延伸：偏亮（它打开的方向）
 const RELATED_BRIGHT = 0.85
+// 图例分类高亮时：不属于该类的边 → 中性灰（"应只标注相关的线条"）
+const EDGE_GREY = 0.22
+// 底盘未点亮的扇形 → 中性灰（"否则保持灰色"）
+const DECK_OFF = new THREE.Color(0.42, 0.46, 0.54)
+const DECK_ON_GAIN = 1.45 // 点亮时在基础增益上再提亮
 
 export class View {
   readonly renderer: THREE.WebGLRenderer
@@ -55,6 +56,7 @@ export class View {
   private lineColor: THREE.BufferAttribute
   private readonly g: Graph
   private readonly pos: Float32Array
+  private readonly meta: LayoutMeta
   private readonly baseColor: THREE.Color[]
   private readonly edgeBase: Float32Array // 每条边的基础亮度（树边 1 / 非树 0.5）
   private readonly raycaster = new THREE.Raycaster()
@@ -64,18 +66,42 @@ export class View {
   private selected = -1
   /** 图例分类高亮：-1 = 无。与 roles 互斥，roles 优先 */
   private discHL = -1
+  /** 当前 roles（用于重写边色时判断），null = 无选中 */
+  private curRoles: Uint8Array | null = null
+
+  // ── 底盘（七个根方向）──
+  /** 扇形顺序 = 角向顺序；deckRoots[k] 对应第 k 个扇区 */
+  private deckRoots: number[] = []
+  /** 节点 → 属于哪个根（deckRoots 的下标）；-1 = 未归属 */
+  private rootOf!: Int32Array
+  /** 节点 → 若本身是根，则是它的扇区下标；否则 -1 */
+  private rootSlotOf!: Int32Array
+  /** rootHasDisc[k][di] = 第 k 个根的子树里是否含专业类 di */
+  private rootHasDisc: Uint8Array[] = []
+  private sectorMesh: THREE.Mesh | null = null
+  private readonly rootLabels: THREE.Sprite[] = []
+  /** 每个顶点所属的扇区下标 / 该顶点的基础增益 */
+  private readonly secOf: number[] = []
+  private readonly secGain: number[] = []
+  /** 每个扇区的本色 */
+  private readonly deckColor: THREE.Color[] = []
+  /** 专业类总数（rootHasDisc 的列数） */
+  private discCount = 0
 
   constructor(
     container: HTMLElement,
     g: Graph,
     pos: Float32Array,
     discHex: string[],
+    meta: LayoutMeta,
   ) {
     this.g = g
     this.pos = pos
+    this.meta = meta
     const n = g.n
     const w = container.clientWidth || window.innerWidth
     const h = container.clientHeight || window.innerHeight
+    this.discCount = discHex.length
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true })
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
@@ -145,8 +171,43 @@ export class View {
       ),
     )
 
+    this.buildRootIndex()
     this.buildDecor(discHex)
     this.frameCamera()
+  }
+
+  /**
+   * 根归属推导（O(n)）：
+   * `deckRoots` 按 **角向顺序**（meta.t0）排 —— 于是「扇区下标 k」↔「deckRoots[k]」↔「该根所在的角向槽」
+   * 三者天然一致。`rootHasDisc[k][di]` 给出「第 k 个根的子树里是否含专业类 di」，
+   * 它是"点击图例 → 底盘哪些方向该亮"的探针。
+   */
+  private buildRootIndex() {
+    const g = this.g
+    this.deckRoots = g.roots.slice().sort((a, b) => this.meta.t0[a] - this.meta.t0[b])
+    this.rootOf = new Int32Array(g.n).fill(-1)
+    this.rootSlotOf = new Int32Array(g.n).fill(-1)
+    const stack: number[] = []
+    for (let k = 0; k < this.deckRoots.length; k++) {
+      const v = this.deckRoots[k]
+      this.rootOf[v] = k
+      this.rootSlotOf[v] = k
+      stack.push(v)
+    }
+    while (stack.length) {
+      const v = stack.pop()!
+      for (const c of g.treeChildren[v]) {
+        if (this.rootOf[c] < 0) {
+          this.rootOf[c] = this.rootOf[v]
+          stack.push(c)
+        }
+      }
+    }
+    this.rootHasDisc = this.deckRoots.map(() => new Uint8Array(this.discCount))
+    for (let i = 0; i < g.n; i++) {
+      const k = this.rootOf[i]
+      if (k >= 0) this.rootHasDisc[k][NODE_DISC[i]] = 1
+    }
   }
 
   // ══════════════════════════════════════════════════════════════════════
@@ -279,12 +340,16 @@ export class View {
     this.scene.add(ground)
 
     // ── 七个方向的扇形底盘 + 方向文字 ──
-    const roots = g.roots
-    const slot = (Math.PI * 2) / roots.length
+    // ⚠ 扇区的角向区间**必须取自 `meta.t0/t1`**，不能用 k*slot 自己算：
+    //   layout 里根是按 `NODE_DISC` 排序后依次分槽的，而 `g.roots` 是按节点下标升序
+    //   （两者顺序不同）→ 自己算的 k*slot 会把颜色/名字配到**错误的根**上（用户报的"根与模块不对应"）。
+    //   用 meta 既修正对应关系，又让扇形与 `snapRootsToCircle` 摆的根节点严格同心同角。
+    const roots = this.deckRoots
     const yBase = minY - span * 0.012
     const verts: number[] = []
     const cols: number[] = []
     const col = new THREE.Color()
+    let secIdx = -1 // 当前正在 push 的扇区下标（供 applyDeck 逐顶点改色）
     const pushSector = (
       c: THREE.Color,
       y: number,
@@ -306,7 +371,11 @@ export class View {
           c0 * r0, y, s0 * r0, c1 * r0, y, s1 * r0, c1 * r1, y, s1 * r1,
           c0 * r0, y, s0 * r0, c1 * r1, y, s1 * r1, c0 * r1, y, s0 * r1,
         )
-        for (let k = 0; k < 6; k++) cols.push(c.r * gain, c.g * gain, c.b * gain)
+        for (let k = 0; k < 6; k++) {
+          cols.push(c.r * gain, c.g * gain, c.b * gain)
+          this.secOf.push(secIdx)
+          this.secGain.push(gain)
+        }
       }
     }
     // 底盘外半径：取第 1 层节点的最大半径，保证扇形铺到第一圈之外
@@ -323,16 +392,20 @@ export class View {
     const rOut = Math.max(rFirst * 1.25, maxR * 0.31)
     for (let k = 0; k < roots.length; k++) {
       const root = roots[k]
+      const a0 = this.meta.t0[root]
+      const a1 = this.meta.t1[root]
       const dom = ROOT_DOMAIN[NODES[root].id]
       col.set(dom?.color ?? '#' + this.baseColor[root].getHexString())
-      pushSector(col, yBase, k * slot, (k + 1) * slot, rIn, rOut, 0.2)
+      this.deckColor.push(col.clone())
+      secIdx = k
+      pushSector(col, yBase, a0, a1, rIn, rOut, 0.2)
       // 外沿亮边
-      pushSector(col, yBase + 0.4, k * slot + slot * 0.06, (k + 1) * slot - slot * 0.06,
+      pushSector(col, yBase + 0.4, a0 + (a1 - a0) * 0.06, a1 - (a1 - a0) * 0.06,
         rOut * 0.985, rOut, 0.7)
     }
     // 方向文字（Sprite，始终面向相机）—— 用领域概括名 + 该领域的专属色
     for (let k = 0; k < roots.length; k++) {
-      const mid = (k + 0.5) * slot
+      const mid = (this.meta.t0[roots[k]] + this.meta.t1[roots[k]]) / 2
       const dom = ROOT_DOMAIN[NODES[roots[k]].id]
       const label = dom?.name ?? NODES[roots[k]].name
       const sp = this.makeLabel(label, dom?.color ?? '#' + this.baseColor[roots[k]].getHexString())
@@ -341,6 +414,7 @@ export class View {
       const hgt = maxR * 0.085
       sp.scale.set(hgt * (sp.userData.aspect as number), hgt, 1)
       sp.renderOrder = 1 // 标签永远画在最上层
+      this.rootLabels.push(sp)
       this.scene.add(sp)
     }
 
@@ -360,7 +434,32 @@ export class View {
     )
     // 固定顺序：地面(-3) → 底盘扇区(-2) → 星空(-1) → 节点/边(0)
     sectorMesh.renderOrder = -2
+    this.sectorMesh = sectorMesh
     this.scene.add(sectorMesh)
+  }
+
+  /**
+   * 底盘反应：`di < 0` = 全部点亮；否则「子树里含有该专业类」的扇形 + 对应文字点亮，
+   * 其余转成中性灰（用户要求：有选中或涉及的部分高亮，否则保持灰色）。
+   */
+  applyDeck(di: number) {
+    if (!this.sectorMesh) return
+    const ca = this.sectorMesh.geometry.getAttribute('color') as THREE.BufferAttribute
+    const arr = ca.array as Float32Array
+    for (let v = 0; v < this.secOf.length; v++) {
+      const k = this.secOf[v]
+      const on = di < 0 || this.rootHasDisc[k][di] === 1
+      const c = on ? this.deckColor[k] : DECK_OFF
+      const gain = this.secGain[v] * (on ? DECK_ON_GAIN : 1)
+      arr[v * 3] = Math.min(1, c.r * gain)
+      arr[v * 3 + 1] = Math.min(1, c.g * gain)
+      arr[v * 3 + 2] = Math.min(1, c.b * gain)
+    }
+    ca.needsUpdate = true
+    for (let k = 0; k < this.rootLabels.length; k++) {
+      const on = di < 0 || this.rootHasDisc[k][di] === 1
+      this.rootLabels[k].material.color.setScalar(on ? 1 : 0.28)
+    }
   }
 
   /**
@@ -409,6 +508,13 @@ export class View {
     a[o + 5] = Math.min(1, DIR_CHILD[2] * k)
   }
 
+  /** 中性灰的边（两端口色相同 → 看起来就是一条灰线） */
+  private writeEdgeGrey(i: number) {
+    const a = this.lineColor.array as Float32Array
+    const o = i * 6
+    for (let j = 0; j < 6; j++) a[o + j] = EDGE_GREY
+  }
+
   private frameCamera() {
     const box = new THREE.Box3()
     const p = new THREE.Vector3()
@@ -432,45 +538,27 @@ export class View {
   /** roles = null 表示无选中；sel = 选中节点下标 */
   setRoles(roles: Uint8Array | null, sel = -1) {
     const g = this.g
-    if (!roles || sel < 0) {
+    this.curRoles = roles && sel >= 0 ? roles : null
+    if (!this.curRoles) {
       // 取消选中时保留图例分类高亮
       if (this.discHL >= 0) this.setDiscHighlight(this.discHL)
       else this.applyBase()
     } else {
-      const depth = g.depth
-      const selDepth = depth[sel]
-      // 白度渐变的归一化尺度（只统计被点亮的点）
-      let maxD = 1
       for (let i = 0; i < g.n; i++) {
-        const r = roles[i]
-        if (r === R_NONE) continue
-        const dd = Math.abs(depth[i] - selDepth)
-        if (dd > maxD) maxD = dd
-      }
-      for (let i = 0; i < g.n; i++) {
-        const r = roles[i]
+        const r = roles![i]
         const c = this.tmpColor.copy(this.baseColor[i])
         if (r === R_NONE) {
+          // 未点亮：同色相压暗
           c.multiplyScalar(NONE_DIM)
         } else if (r === R_SELF) {
           c.setRGB(1, 1, 1)
-        } else {
-          const t = Math.min(1, Math.abs(depth[i] - selDepth) / maxD)
-          let white = NEAR_WHITE - (NEAR_WHITE - FAR_WHITE) * t
-          let bright: number
-          if (r === R_UP) {
-            bright = UP_BRIGHT
-          } else if (r === R_DOWN) {
-            bright = DOWN_BRIGHT
-          } else if (r === R_COURSE) {
-            bright = COURSE_BRIGHT
-            white = COURSE_WHITE
-          } else {
-            bright = RELATED_BRIGHT
-            white = RELATED_WHITE
-          }
-          c.lerp(WHITE, white).multiplyScalar(bright)
+        } else if (r === R_RELATED) {
+          // 关联（related 边）：略微向白提一点，区别于先修链
+          c.lerp(WHITE, RELATED_WHITE).multiplyScalar(RELATED_BRIGHT)
         }
+        // 其余（前置 R_UP / 下游 R_DOWN / 同课程 R_COURSE）：**保留本学科本色**
+        // —— 按用户要求去掉了原来的「越白越亮」逻辑；方向靠边的冷→暖渐变与
+        //    tooltip 徽标区分，不再靠白度/亮度，避免和学科色相互干扰。
         if (c.r > 1) c.r = 1
         if (c.g > 1) c.g = 1
         if (c.b > 1) c.b = 1
@@ -478,16 +566,29 @@ export class View {
       }
     }
     if (this.nodeMesh.instanceColor) this.nodeMesh.instanceColor.needsUpdate = true
+    this.applyEdges()
+  }
 
-    // 边：方向渐变（父端冷 → 子端暖），被点亮的子图提亮
+  /**
+   * 重写全部边的颜色。优先级：选中者的 roles > 图例分类高亮 > 底色。
+   * 图例分类高亮时，**只有两端都属于该类的边**保留方向渐变，其余一律中性灰
+   *（用户要求："线条没有正确变为灰色（应只标注相关的线条）"）。
+   */
+  private applyEdges() {
+    const g = this.g
     for (let i = 0; i < this.edgeBase.length; i++) {
       let k = this.edgeBase[i]
-      if (roles) {
-        const ra = roles[g.preFrom[i]]
-        const rb = roles[g.preTo[i]]
+      let grey = false
+      if (this.curRoles) {
+        const ra = this.curRoles[g.preFrom[i]]
+        const rb = this.curRoles[g.preTo[i]]
         k *= ra === R_NONE && rb === R_NONE ? 0.12 : 1.4
+      } else if (this.discHL >= 0) {
+        if (NODE_DISC[g.preFrom[i]] === this.discHL && NODE_DISC[g.preTo[i]] === this.discHL) k *= 1.6
+        else grey = true
       }
-      this.writeEdge(i, k)
+      if (grey) this.writeEdgeGrey(i)
+      else this.writeEdge(i, k)
     }
     this.lineColor.needsUpdate = true
   }
@@ -500,17 +601,22 @@ export class View {
 
   /**
    * 图例分类高亮：按「专业类」点亮——属于该类的节点保持本色并提亮，其余压暗。
-   * 底盘扇形同步只留该类所在的那个方向，让「点击图例 → 看它落在哪个区块」一目了然。
+   * 底盘七个方向同步：**子树里含有该类的方向**点亮（含根节点本身），其余转灰。
    */
   setDiscHighlight(disc: number) {
     this.discHL = disc
+    this.applyDeck(disc)
+    this.applyEdges()
     if (disc < 0) {
       this.applyBase()
       return
     }
     for (let i = 0; i < this.g.n; i++) {
       const c = this.tmpColor.copy(this.baseColor[i])
-      c.multiplyScalar(NODE_DISC[i] === disc ? 1.7 : 0.07)
+      // 根节点的"本学科"意义特殊：它代表一个方向，只要它的**子树**涉及该类就该亮
+      const slot = this.rootSlotOf[i]
+      const on = NODE_DISC[i] === disc || (slot >= 0 && this.rootHasDisc[slot][disc] === 1)
+      c.multiplyScalar(on ? 1.7 : 0.07)
       if (c.r > 1) c.r = 1
       if (c.g > 1) c.g = 1
       if (c.b > 1) c.b = 1
@@ -525,6 +631,8 @@ export class View {
     if (prev >= 0) this.applyScale(prev, R_BASE)
     if (i >= 0) this.applyScale(i, R_SELECTED)
     this.nodeMesh.instanceMatrix.needsUpdate = true
+    // 底盘同步：选中某个点时亮起它所在的那个根方向（取消选中则回到分类高亮 / 全亮）
+    this.applyDeck(i >= 0 ? NODE_DISC[i] : this.discHL)
   }
 
   private applyScale(k: number, r: number) {

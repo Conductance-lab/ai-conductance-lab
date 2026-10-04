@@ -48,17 +48,15 @@ const { pos, meta, baked } = await obtainLayout(g)
 snapRootsToCircle(pos, g, meta)
 
 const app = document.getElementById('app')!
-const view = new View(app, g, pos, DISC_HEX)
+const view = new View(app, g, pos, DISC_HEX, meta)
 if (baked) console.info('[layout] 使用构建期预计算坐标 public/layout.json')
 
 // ── 图例 ──
 const SAMPLE = '#63b3ed'
-const WHITE_RAMP = `linear-gradient(120deg,#ffffff 0%,#ffffff 18%,${SAMPLE} 100%)`
 const ROLE_LEGEND: [string, string][] = [
   ['background:#ffffff', '选中（纯白）'],
-  [`background:${WHITE_RAMP};filter:brightness(.72)`, '前序（需先学）· 偏暗'],
-  [`background:${WHITE_RAMP};filter:brightness(1.45)`, '延伸（它解锁）· 偏亮'],
-  [`background:${SAMPLE}`, '同课程（纯学科色）'],
+  [`background:${SAMPLE}`, '前置 / 下游 / 同课程（保留本学科色）'],
+  [`background:${SAMPLE};filter:brightness(.3)`, '其余（压暗）'],
 ]
 // 图例只列"实际用到的学科"（骨架有 92 个专业类，未收录的不占版面）
 const usedDisc = new Set<number>()
@@ -79,9 +77,9 @@ legendBox.innerHTML =
   `<div class="lhead" id="legendToggle">图例<span id="legendArrow">▾</span></div>` +
   `<div class="legendbody">` +
   groupBlocks +
-  `<div class="ltitle">选中后（色相不变，只变白度 / 亮度）</div>` +
+  `<div class="ltitle">选中后</div>` +
   ROLE_LEGEND.map(([style, t]) => `<div><span class="dot" style="${style}"></span>${t}</div>`).join('') +
-  `<div class="note">越白＝离选中点越近；越远越显本学科色。边：冷色端＝前序 → 暖色端＝延伸</div>` +
+  `<div class="note">前置 / 下游 / 同课程均保留本学科色，其余点压暗；方向上：冷色端＝前序 → 暖色端＝延伸。点图例可单独看某一类专业（底盘同步亮起涉及的方向）。</div>` +
   `</div></div>`
 const legendEl = document.getElementById('legendBox')!
 document.getElementById('legendToggle')!.addEventListener('click', () => {
@@ -222,7 +220,20 @@ canvas.addEventListener('pointermove', e => {
   }
 })
 
+// ⚠ 拖动旋转后松左键，浏览器仍会补发一次 `click` → 会"顺手"选中一个点。
+// 用按下/抬起的位移阈值区分「点击」与「拖动」：位移超过 5px 就当成拖动，不选中。
+let downX = 0
+let downY = 0
+let downBtn = -1
+canvas.addEventListener('pointerdown', e => {
+  downX = e.clientX
+  downY = e.clientY
+  downBtn = e.button
+})
+
 canvas.addEventListener('click', e => {
+  if (downBtn !== 0) return
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 5) return
   const i = view.pick(e.clientX, e.clientY)
   if (i >= 0) select(i)
   else clearSelection()
