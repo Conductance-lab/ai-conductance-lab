@@ -45,6 +45,9 @@ const EDGE_GREY = 0.22
 // 底盘未点亮的扇形 → 中性灰（"否则保持灰色"）
 const DECK_OFF = new THREE.Color(0.42, 0.46, 0.54)
 const DECK_ON_GAIN = 1.45 // 点亮时在基础增益上再提亮
+// 参与度 ≥ 12% 就已是纯本色；亮度按参与度在 60%~100% 之间渐变
+const DECK_HUE_AT = 0.12
+const DECK_MIN_GAIN = 0.6
 
 // ── 透明度模型 ──────────────────────────────────────────────────────────
 // 目标：默认状态整体半透明（避免视觉过于繁茂）；高亮时相关部分不透明、无关部分更透明。
@@ -106,6 +109,8 @@ export class View {
   private rootSlotOf!: Int32Array
   /** rootHasDisc[k][di] = 第 k 个根的子树里是否含专业类 di */
   private rootHasDisc: Uint8Array[] = []
+  /** rootDiscCount[k][di] = 第 k 个根的子树里专业类 di 的节点**个数**（算参与度用） */
+  private rootDiscCount: Uint16Array[] = []
   private sectorMesh: THREE.Mesh | null = null
   private readonly rootLabels: THREE.Sprite[] = []
   /** 每个顶点所属的扇区下标 / 该顶点的基础增益 */
@@ -113,10 +118,12 @@ export class View {
   private readonly secGain: number[] = []
   /** 每个扇区的本色 */
   private readonly deckColor: THREE.Color[] = []
-  /** 当前点亮的扇区（长度 = 根数）；null = 全亮 */
-  private deckFlags: boolean[] | null = null
-  /** 专业类总数（rootHasDisc 的列数） */
+  /** 各根方向的**参与度** 0~1（长度 = 根数）；null = 全亮 */
+  private deckWeights: number[] | null = null
+  /** 专业类总数（rootHasDisc / rootDiscCount 的列数） */
   private discCount = 0
+  /** 算扇区颜色用的临时色（不要和 tmpColor 混用） */
+  private readonly tmpC2 = new THREE.Color()
 
   constructor(
     container: HTMLElement,
@@ -249,9 +256,13 @@ export class View {
       }
     }
     this.rootHasDisc = this.deckRoots.map(() => new Uint8Array(this.discCount))
+    this.rootDiscCount = this.deckRoots.map(() => new Uint16Array(this.discCount))
     for (let i = 0; i < g.n; i++) {
       const k = this.rootOf[i]
-      if (k >= 0) this.rootHasDisc[k][NODE_DISC[i]] = 1
+      if (k >= 0) {
+        this.rootHasDisc[k][NODE_DISC[i]] = 1
+        this.rootDiscCount[k][NODE_DISC[i]]++
+      }
     }
   }
 
@@ -487,53 +498,70 @@ export class View {
   }
 
   /**
-   * 底盘反应：`flags[k] === true` 的扇区 + 方向文字 + 根节点点亮，其余转中性灰。
-   * `null` = 全部点亮。
+   * 底盘反应：`weights[k]` = 第 k 个根方向的**参与度** 0~1。
+   *   w = 0  → 中性灰（完全没参与）
+   *   w > 0  → 本色，亮度随参与度递增（0.6~1.0 倍满亮）
+   *   `null` = 全亮。
+   * ★ 参与度而不是布尔：一个方向只被"顺带带亮"（比如 3/31）时自然很暗，
+   *   不会和真正的主力方向一样显眼。
    */
-  applyDeck(flags: boolean[] | null) {
-    this.deckFlags = flags
+  applyDeck(weights: number[] | null) {
+    this.deckWeights = weights
     if (!this.sectorMesh) return
     const ca = this.sectorMesh.geometry.getAttribute('color') as THREE.BufferAttribute
     const arr = ca.array as Float32Array
     for (let v = 0; v < this.secOf.length; v++) {
       const k = this.secOf[v]
-      const on = !flags || flags[k]
-      const c = on ? this.deckColor[k] : DECK_OFF
-      const gain = this.secGain[v] * (on ? DECK_ON_GAIN : 1)
+      const w = weights ? weights[k] : 1
+      const c = this.tmpC2.copy(DECK_OFF)
+      let gain = this.secGain[v]
+      if (w > 0) {
+        // 参与度 ≥ 12% 就已经是纯本色（识别色相），亮度再按参与度线性补足
+        c.lerp(this.deckColor[k], Math.min(1, w / DECK_HUE_AT))
+        gain *= DECK_ON_GAIN * (DECK_MIN_GAIN + (1 - DECK_MIN_GAIN) * w)
+      }
       arr[v * 3] = Math.min(1, c.r * gain)
       arr[v * 3 + 1] = Math.min(1, c.g * gain)
       arr[v * 3 + 2] = Math.min(1, c.b * gain)
     }
     ca.needsUpdate = true
     for (let k = 0; k < this.rootLabels.length; k++) {
-      const on = !flags || flags[k]
+      const w = weights ? weights[k] : 1
+      const on = w > 0
       const sp = this.rootLabels[k]
       const m = sp.material as THREE.SpriteMaterial
       // 未点亮 → 换成**中性灰**贴图（文字不能只变暗，否则仍是“暗颜色”）
       const want = on ? sp.userData.texOn : sp.userData.texOff
       if (m.map !== want) m.map = want
       m.color.setScalar(on ? 1 : 0.9)
+      // 参与度低的标签淡一点（文字没法真的做连续色，用不透明度代替）
+      m.opacity = on ? 0.7 + 0.3 * Math.min(1, w / 0.5) : 1
     }
   }
 
-  /** 图例分类：点亮「子树里含有该专业类」的根方向 */
-  private flagsForDisc(di: number): boolean[] | null {
+  /** 图例分类：各根子树里该专业类的**节点数与占比** */
+  private weightsForDisc(di: number): number[] | null {
     if (di < 0) return null
-    return this.rootHasDisc.map(m => m[di] === 1)
+    let total = 0
+    for (const row of this.rootDiscCount) total += row[di]
+    if (total <= 0) return this.rootDiscCount.map(() => 0)
+    return this.rootDiscCount.map(row => row[di] / total)
   }
 
   /**
-   * 一组节点涉及哪些根。
-   * ★ 选中知识点时用它而不是用「该点的专业类」：一个点的前置/下游/同课程
-   *   往往**横跨多个根**，底盘应该反映这个跨根事实，而不是只亮它自己的学科所在的根。
+   * 一组节点涉及各根方向的**强度**（= 该根子树内的节点数 / 总数）。
+   * ★ node 模式传的是「选中 + 前置 + 下游」（依赖链），**不含同课程/关联**：
+   *   底盘表达的是「这个知识点在依赖上牵动哪些方向」，课程归属与它无关
+   *   （一门课横跨多个认知维度是常态，比如高中数学横跨「数量」与「空间」）。
    */
-  private flagsForNodes(nodes: number[]): boolean[] {
-    const f = new Array(this.deckRoots.length).fill(false) as boolean[]
+  private weightsForNodes(nodes: number[]): number[] {
+    const c = new Array<number>(this.deckRoots.length).fill(0)
     for (const i of nodes) {
       const k = this.rootOf[i]
-      if (k >= 0) f[k] = true
+      if (k >= 0) c[k]++
     }
-    return f
+    const total = nodes.length || 1
+    return c.map(x => x / total)
   }
 
   /**
@@ -691,8 +719,24 @@ export class View {
     }
     this.nodeAlpha.needsUpdate = true
     if (this.nodeMesh.instanceColor) this.nodeMesh.instanceColor.needsUpdate = true
-    // 底盘：点亮「涉及的那些根」（分类按专业类算，课程/节点按高亮集合算）
-    this.applyDeck(mode === 'none' ? null : mode === 'disc' ? this.flagsForDisc(id) : this.flagsForNodes(hit))
+    // ── 底盘 ──
+    // ★ node 模式**只按依赖链**（选中 + 前置 + 下游）算参与度，同课程/关联不参与：
+    //   底盘回答的是「这个知识点在依赖上牵动哪些方向」，与它属于哪门课无关
+    //   （一门课横跨多个认知维度是常态：高中数学 31 个成员里 3 个是几何）。
+    // ★ 参与度是连续量，不是开关 → 只被"顺带"牵动的方向自然很暗。
+    let deck: number[] | null = null
+    if (mode === 'disc') deck = this.weightsForDisc(id)
+    else if (mode === 'course') deck = this.weightsForNodes(hit)
+    else if (mode === 'node') {
+      const R = this.curRoles!
+      const dep: number[] = []
+      for (const i of hit) {
+        const r = R[i]
+        if (r === R_SELF || r === R_UP || r === R_DOWN) dep.push(i)
+      }
+      deck = this.weightsForNodes(dep)
+    }
+    this.applyDeck(deck)
     this.applyEdges()
   }
 
