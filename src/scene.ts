@@ -86,6 +86,10 @@ export class View {
   readonly camera: THREE.PerspectiveCamera
   readonly controls: OrbitControls
 
+  /** 节点材质：需要在默认态临时打开 depthWrite（见 setView 里的说明） */
+  private nodeMat!: THREE.MeshLambertMaterial
+  /** 边材质：同上 */
+  private lineMat!: THREE.LineBasicMaterial
   private nodeMesh: THREE.InstancedMesh
   /** 逐实例透明度（InstancedMesh 的 instanceColor 只有 RGB，透明度得另加属性） */
   private nodeAlpha!: THREE.InstancedBufferAttribute
@@ -184,6 +188,9 @@ export class View {
       this.baseColor[i] = new THREE.Color(discHex[NODE_DISC[i]] ?? '#8fa6c4')
     }
     const nodeMat = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false })
+    this.nodeMat = nodeMat
+    // 初始 = 全局默认态（全亮）→ 与 setView('none') 保持一致；之后由 setView 接管
+    nodeMat.depthWrite = true
     // 逐实例 alpha：MeshLambertMaterial 不认实例 alpha，补一处着色器注入
     nodeMat.onBeforeCompile = shader => {
       shader.vertexShader =
@@ -233,10 +240,9 @@ export class View {
     const lineGeo = new THREE.BufferGeometry()
     lineGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
     lineGeo.setAttribute('color', this.lineColor)
-    const lines = new THREE.LineSegments(
-      lineGeo,
-      new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }),
-    )
+    const lineMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false })
+    this.lineMat = lineMat
+    const lines = new THREE.LineSegments(lineGeo, lineMat)
     lines.renderOrder = 0
     this.scene.add(lines)
 
@@ -539,7 +545,10 @@ export class View {
       sp.position.set(Math.cos(mid) * rOut * 0.92, yBase + span * 0.022, Math.sin(mid) * rOut * 0.92)
       const hgt = maxR * 0.085
       sp.scale.set(hgt * (sp.userData.aspect as number), hgt, 1)
-      sp.renderOrder = 1 // 标签永远画在最上层
+      sp.renderOrder = 2 // 方向文字永远画在最上层
+      // depthTest:false —— 上面的节点在默认态会写深度，若文字仍参与深度测试，
+      // 位于节点后面的文字会被挡掉，而这块文字本来就是“永远最上层”的设计
+      ;(sp.material as THREE.SpriteMaterial).depthTest = false
       this.rootLabels.push(sp)
       this.scene.add(sp)
     }
@@ -808,6 +817,20 @@ export class View {
     else if (mode === 'node') deck = this.weightsForNodes([id])
     this.applyDeck(deck)
     this.applyEdges()
+
+    // ★ 默认态把**深度写入打开**，让 z-buffer 决定前后关系。
+    //   原因：InstancedMesh 只能整批绘制一次，实例的绘制顺序 = 实例下标顺序
+    //   ×（也就是 nodes.json 的录入顺序，与深度无关）→ 归一化混合下
+    //   “远的点混在近的点上面” = 前后关系看着是错的。
+    //   为什么只在默认态开：半透明片元写深度会把后面“挖空”（后面的片元深度测试直接失败），
+    //   所以 alpha 越低代价越大 —— 默认态节点 alpha 0.9，挖空只有 10%（实测几乎看不出）；
+    //   高亮态压暗节点 alpha 0.2，挖空达 80%，会把后面的亮点直接挡没，所以不开。
+    //   边不写深度：边 alpha 仅 0.4，靠多层叠加做“薄雾”，挖空代价太大。
+    this.nodeMat.depthWrite = mode === 'none'
+    // 边不写深度：实测「边也写深度」会让树心区 3.5% 的像素改变——
+    //   0.4 alpha 的边靠多层叠加做薄雾，一旦写深度，后面的边段被直接丢掉（挖空 60%）。
+    //   侧效果：近处的边不再被远处的点盖住（点与点的顺序已经正确了，交叉处肉眼几乎看不出）
+    this.lineMat.depthWrite = false
   }
 
   /** 只有当前被点亮的节点可交互；全局默认状态（mode='none'）下全部可交互 */

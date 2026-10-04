@@ -297,6 +297,10 @@ window.addEventListener('keydown', e => {
 
 window.addEventListener('resize', () => view.resize(app.clientWidth, app.clientHeight))
 
+// 启动即进入「全局默认状态」——顺便把 View 的初始状态走一遍统一入口
+// （否则 View 构造时只设了颜色/alpha，默认态该开的 depthWrite 等不会生效）
+setMode('none', -1)
+
 function tick() {
   view.render()
   requestAnimationFrame(tick)
