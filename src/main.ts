@@ -247,10 +247,8 @@ legendEl.addEventListener('click', e => {
 const canvas = view.renderer.domElement
 
 canvas.addEventListener('pointermove', e => {
-  let i = view.pick(e.clientX, e.clientY)
-  // ★ 高亮状态下未被点亮的节点「禁用交互」：不悬浮、不弹 tooltip、光标也是普通箭头，
-  // 视觉上它们和空白区域一样。
-  if (i >= 0 && !view.isInteractable(i)) i = -1
+  // ★ 穿透灰色节点：灰色是**失效状态**，不当遮挡物 —— 被灰点挡住的亮点照样能悬浮到
+  const i = view.pick(e.clientX, e.clientY, true)
   canvas.style.cursor = i >= 0 ? 'pointer' : 'default'
   if (i !== hovered) {
     hovered = i
@@ -285,9 +283,9 @@ canvas.addEventListener('pointerdown', e => {
 canvas.addEventListener('click', e => {
   if (downBtn !== 0) return
   if (Math.hypot(e.clientX - downX, e.clientY - downY) > 5) return
-  const i = view.pick(e.clientX, e.clientY)
-  // ★ 点未点亮的节点 = 点空白 = 退回全局默认状态
-  if (i >= 0 && view.isInteractable(i)) setMode('node', i)
+  // ★ 穿透灰色节点：点到灰点等于点到空白，直接退回全局默认状态
+  const i = view.pick(e.clientX, e.clientY, true)
+  if (i >= 0) setMode('node', i)
   else clearAll()
 })
 

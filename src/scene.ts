@@ -770,8 +770,13 @@ export class View {
     this.nodeMesh.setMatrixAt(k, this.m4)
   }
 
-  /** 返回节点下标；-1 = 未命中 */
-  pick(clientX: number, clientY: number): number {
+  /**
+   * 返回节点下标；-1 = 未命中。
+   * onlyInteractive=true 时**穿过**未点亮的（灰色）节点 —— 灰色是失效层，不是遮挡物：
+   * 射线遇到灰点不返回，继续往后找第一个真正点亮的节点，
+   * 所以被灰点挡住的亮点依然选得到（intersectObject 已按距离升序）。
+   */
+  pick(clientX: number, clientY: number, onlyInteractive = false): number {
     const rect = this.renderer.domElement.getBoundingClientRect()
     this.pointer.set(
       ((clientX - rect.left) / rect.width) * 2 - 1,
@@ -779,7 +784,12 @@ export class View {
     )
     this.raycaster.setFromCamera(this.pointer, this.camera)
     const hits = this.raycaster.intersectObject(this.nodeMesh)
-    return hits.length && hits[0].instanceId !== undefined ? hits[0].instanceId : -1
+    for (const h of hits) {
+      const id = h.instanceId
+      if (id === undefined) continue
+      if (!onlyInteractive || this.lit[id] === 1) return id
+    }
+    return -1
   }
 
   resize(w: number, h: number) {
