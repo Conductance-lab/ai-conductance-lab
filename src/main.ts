@@ -13,7 +13,7 @@ import {
   disciplineNameOf,
 } from './data'
 import { buildGraph, rolesOf, R_COURSE, R_DOWN, R_RELATED, R_SELF, R_UP, type Graph } from './graph'
-import { layout } from './layout'
+import { layout, snapRootsToCircle, type LayoutMeta } from './layout'
 import { relax } from './relax'
 import { View } from './scene'
 
@@ -21,29 +21,36 @@ import { View } from './scene'
 // 坐标优先取自构建期烘好的 public/layout.json（`npm run precompute`）：
 // relax 是唯一随规模线性增长的瓶颈，烘过之后首屏只做一次 fetch + Float32Array 还原。
 // 指纹对不上（数据改过、没重跑预计算）或文件不存在时，自动退回现场计算。
-async function obtainLayout(g: Graph): Promise<{ pos: Float32Array; baked: boolean }> {
+async function obtainLayout(g: Graph): Promise<{ pos: Float32Array; meta: LayoutMeta | null; baked: boolean }> {
   try {
     const res = await fetch('layout.json', { cache: 'no-cache' })
     if (res.ok) {
       const baked = (await res.json()) as { signature: number; n: number; pos: number[] }
       if (baked.signature === DATA_SIGNATURE && baked.n === g.n && baked.pos?.length === g.n * 3) {
-        return { pos: Float32Array.from(baked.pos), baked: true }
+        return { pos: Float32Array.from(baked.pos), meta: null, baked: true }
       }
       console.warn('[layout] public/layout.json 已过期（数据指纹不符），退回现场计算。请跑 `npm run precompute`。')
     }
   } catch {
     /* 没有烘好的布局 —— 正常回退 */
   }
-  const pos = layout(g)
+  const { pos, meta } = layout(g)
   relax(pos, g)
-  return { pos, baked: false }
+  return { pos, meta, baked: false }
 }
 
 const g = buildGraph()
-const { pos, baked } = await obtainLayout(g)
+const { pos, meta, baked } = await obtainLayout(g)
+
+// 底盘扇形图 / 分层投影环需要「每个节点的角向区间」，而这些是布局的中间量、
+// 不在 layout.json 里（只烘了坐标）。所以走烘焙路径时必须就地重算一次布局元数据。
+// layout() 本身很便宜（实测 ~8ms），贵的是 relax。
+const regions: LayoutMeta | null = meta ?? layout(g).meta
+// 七个根强行摆回同一个圆（relax 的互斥会把它们推歪）
+if (regions) snapRootsToCircle(pos, g, regions)
 
 const app = document.getElementById('app')!
-const view = new View(app, g, pos, DISC_HEX)
+const view = new View(app, g, pos, DISC_HEX, regions)
 if (baked) console.info('[layout] 使用构建期预计算坐标 public/layout.json')
 
 // ── 图例 ──
@@ -61,7 +68,10 @@ for (let i = 0; i < g.n; i++) usedDisc.add(NODE_DISC[i])
 const groupBlocks = GROUPS.map(grp => {
   const chips = DISCIPLINES.map((d, i) => ({ d, i }))
     .filter(({ d, i }) => d.group === grp.code && usedDisc.has(i))
-    .map(({ d, i }) => `<span class="chip"><i style="background:${DISC_HEX[i]}"></i>${d.name}</span>`)
+    .map(
+      ({ d, i }) =>
+        `<span class="chip clickable" data-disc="${i}"><i style="background:${DISC_HEX[i]}"></i>${d.name}</span>`,
+    )
     .join('')
   return chips ? `<div class="g"><span class="gname">${grp.name}</span><span class="chips">${chips}</span></div>` : ''
 }).join('')
@@ -118,9 +128,36 @@ function showCard(i: number) {
       前置（需先学）：<b>${up}</b> 个<br/>
       下游（依赖它）：<b>${g.closure[i]}</b> 个
     </div>
-    <div class="empty-card">空白卡片<br/>（后续接入 AI 讲解）</div>
   `
   document.getElementById('cardClose')!.onclick = clearSelection
+}
+
+/** 图例分类卡片：点某个专业类时弹出 */
+function showDiscCard(di: number) {
+  const d = DISCIPLINES[di]
+  const grp = GROUPS.find(x => x.code === d.group)
+  const members: number[] = []
+  for (let i = 0; i < g.n; i++) if (NODE_DISC[i] === di) members.push(i)
+  // 该类落在哪些课程里，按点数降序
+  const byCourse = new Map<number, number>()
+  for (const i of members) for (const c of NODE_COURSES[i]) byCourse.set(c, (byCourse.get(c) ?? 0) + 1)
+  const top = [...byCourse.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)
+  card.classList.remove('hidden')
+  card.innerHTML = `
+    <span class="close" id="cardClose">✕</span>
+    <h2><span class="swatch" style="background:${DISC_HEX[di]}"></span>${d.name}</h2>
+    <div class="en">${grp ? grp.name : ''}</div>
+    <div class="counts">
+      知识点：<b>${members.length}</b> 个<br/>
+      分布在 <b>${byCourse.size}</b> 门课程里
+    </div>
+    <div class="ltitle">主要课程</div>
+    <div class="tags">${top
+      .map(([c, n]) => `<span class="tag">${COURSES[c].name} · ${n}</span>`)
+      .join('')}</div>
+    <div class="note">再点一次图例可取消高亮</div>
+  `
+  document.getElementById('cardClose')!.onclick = clearDisc
 }
 
 function select(i: number) {
@@ -134,8 +171,34 @@ function clearSelection() {
   roles = null
   view.setRoles(null, -1)
   view.setSelected(-1)
-  card.classList.add('hidden')
+  // 如果当前有图例分类高亮，把分类卡片也恢复回来（高亮本来就没被取消）
+  if (activeDisc >= 0) showDiscCard(activeDisc)
+  else card.classList.add('hidden')
 }
+
+// ── 图例分类高亮 ──
+let activeDisc = -1
+function setDisc(di: number) {
+  activeDisc = di
+  for (const el of legendEl.querySelectorAll('.chip')) {
+    el.classList.toggle('active', Number((el as HTMLElement).dataset.disc) === di)
+  }
+  roles = null
+  view.setSelected(-1)
+  view.setDiscHighlight(di)
+  if (di < 0) card.classList.add('hidden')
+  else showDiscCard(di)
+}
+function clearDisc() {
+  setDisc(-1)
+}
+
+legendEl.addEventListener('click', e => {
+  const el = (e.target as HTMLElement).closest('.chip') as HTMLElement | null
+  if (!el || el.dataset.disc === undefined) return
+  const di = Number(el.dataset.disc)
+  setDisc(di === activeDisc ? -1 : di)
+})
 
 // ── 交互 ──
 const canvas = view.renderer.domElement
@@ -168,7 +231,10 @@ canvas.addEventListener('click', e => {
 })
 
 window.addEventListener('keydown', e => {
-  if (e.key === 'Escape') clearSelection()
+  if (e.key === 'Escape') {
+    clearSelection()
+    setDisc(-1)
+  }
 })
 
 window.addEventListener('resize', () => view.resize(app.clientWidth, app.clientHeight))

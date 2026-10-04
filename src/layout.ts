@@ -10,7 +10,22 @@ const R_STEP = 8 // 每深一层向外扩张 → 形成树冠
 const NODE_AREA = 30 // 每个节点大约需要的盘面积（防挤兜底）
 const U_MIN = 0.05 // 内圈留白，不贴死圆心
 
-export function layout(g: Graph): Float32Array {
+/** 区域/层信息：底层扇形图、分层投影环都要用它（`pos` 本身算不出来） */
+export interface LayoutMeta {
+  /** 每个节点的角向区间 */
+  t0: Float32Array
+  t1: Float32Array
+  /** 每个节点的归一化径向区间（半径 = u × radius[depth]） */
+  u0: Float32Array
+  u1: Float32Array
+  /** 每层的 y（已居中） */
+  layerY: Float32Array
+  /** 每层的盘半径 */
+  radius: Float32Array
+  maxDepth: number
+}
+
+export function layout(g: Graph): { pos: Float32Array; meta: LayoutMeta } {
   const n = g.n
   const pos = new Float32Array(n * 3)
 
@@ -86,9 +101,15 @@ export function layout(g: Graph): Float32Array {
     }
   }
 
-  // 树根按主学科、再按下标排序
+  // ── 树根：**等角分布** ──
+  // 以前用 assign(roots, …) 按子树大小瓜分 360°，结果 `认识数` 独占 62%
+  // （1828/2949），其余 6 个根挤在剩下的 38% 里 —— 做不出「七个方向」的底盘。
+  // 改成每个根固定分得 360°/7，子树在其内部再按大小细分。
   const roots = g.roots.slice().sort((a, b) => NODE_DISC[a] - NODE_DISC[b] || a - b)
-  if (roots.length) assign(roots, 0, Math.PI * 2, U_MIN, 1, 0)
+  if (roots.length) {
+    const step = (Math.PI * 2) / roots.length
+    for (let k = 0; k < roots.length; k++) place(roots[k], k * step, (k + 1) * step, U_MIN, 1, 0)
+  }
 
   // 区域中心 = 节点位置；r 由 u 决定（所以同一深度上半径各异 → 是"体"不是"面"）
   let minY = Infinity
@@ -109,5 +130,34 @@ export function layout(g: Graph): Float32Array {
   const mid = (minY + maxY) / 2
   for (let i = 0; i < n; i++) pos[i * 3 + 1] -= mid
 
-  return pos
+  const radius = new Float32Array(maxD + 1)
+  for (let d = 0; d <= maxD; d++) radius[d] = radiusAt(d)
+  for (let d = 0; d <= maxD; d++) layerY[d] -= mid
+
+  return { pos, meta: { t0, t1, u0, u1, layerY, radius, maxDepth: maxD } }
+}
+
+/**
+ * 把树根**强行摆回同一个圆上**：半径统一、落在自己扇区的中线。
+ * 为什么需要：relax 的互斥会把根推离各自的区域中心，于是「七个方向」的底盘就不圆了。
+ * y 用第 0 层节点的实际均值平面（relax 会再次垂直居中，`meta.layerY` 不再是同一个坐标系）。
+ * 必须在 relax 之后调用；调用后 pos 被改写，边的顶点由 pos 重建，所以渲染层会自动跟上。
+ */
+export function snapRootsToCircle(pos: Float32Array, g: Graph, meta: LayoutMeta): void {
+  let sum = 0
+  let cnt = 0
+  for (let i = 0; i < g.n; i++) {
+    if (g.depth[i] === 0) {
+      sum += pos[i * 3 + 1]
+      cnt++
+    }
+  }
+  const y0 = cnt ? sum / cnt : 0
+  const r = (meta.radius[0] * (U_MIN + 1)) / 2
+  for (const v of g.roots) {
+    const mid = (meta.t0[v] + meta.t1[v]) / 2
+    pos[v * 3] = Math.cos(mid) * r
+    pos[v * 3 + 1] = y0
+    pos[v * 3 + 2] = Math.sin(mid) * r
+  }
 }
