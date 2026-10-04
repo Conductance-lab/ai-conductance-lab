@@ -64,6 +64,9 @@ const A_EDGE_LIT = 1
 // 无关的线：同为默认线的约 60%，看得出"退到后面"，又不会断成一片黑
 const A_EDGE_DIM = 0.24
 
+/** 三种高亮互斥：none = 全局默认；disc / course / node 各自按 id 高亮 */
+export type ViewMode = 'none' | 'disc' | 'course' | 'node'
+
 export class View {
   readonly renderer: THREE.WebGLRenderer
   readonly scene: THREE.Scene
@@ -84,14 +87,15 @@ export class View {
   private readonly m4 = new THREE.Matrix4()
   private readonly tmpColor = new THREE.Color()
   private selected = -1
-  /** 图例分类高亮：-1 = 无。与 roles 互斥，roles 优先 */
-  private discHL = -1
-  /** 课程高亮：课程 id；-1 = 无。与 discHL 互斥，roles 优先 */
-  private courseHL = -1
-  /** 当前高亮课程的成员集合（null = 无课程高亮）；applyEdges 用它判边 */
-  private courseSet: Set<number> | null = null
-  /** 当前 roles（用于重写边色时判断），null = 无选中 */
+  /** ★ 唯一的视图状态：三种高亮互斥，同时只有一个生效 */
+  private mode: ViewMode = 'none'
+  private modeId = -1
+  /** 当前 roles（仅 mode='node' 有值）；applyEdges 与卡片计数都用它 */
   private curRoles: Uint8Array | null = null
+  /** 当前课程的成员集合（仅 mode='course'）；applyEdges 判边用 */
+  private courseSet: Set<number> | null = null
+  /** 每个节点当前是否「被点亮」——同时也正是**可交互集合** */
+  private lit: Uint8Array = new Uint8Array(0)
 
   // ── 底盘（七个根方向）──
   /** 扇形顺序 = 角向顺序；deckRoots[k] 对应第 k 个扇区 */
@@ -151,6 +155,7 @@ export class View {
 
     // ── 节点 ──
     this.baseColor = new Array(n)
+    this.lit = new Uint8Array(n).fill(1) // 默认全部可交互
     for (let i = 0; i < n; i++) {
       this.baseColor[i] = new THREE.Color(discHex[NODE_DISC[i]] ?? '#8fa6c4')
     }
@@ -627,60 +632,81 @@ export class View {
     this.controls.update()
   }
 
-  /** roles = null 表示无选中；sel = 选中节点下标 */
-  setRoles(roles: Uint8Array | null, sel = -1) {
+  /**
+   * ★ 三种高亮（专业类 / 课程 / 节点）**互斥**，统一从这里切换，同一时间只有一种生效。
+   * 这样就不存在"某个模式忘了清另一个模式"的 bug 面。
+   *   mode='none'   → 全局默认（半透明、全部可交互）
+   *   mode='disc'   → id = 专业类下标
+   *   mode='course' → id = 课程下标
+   *   mode='node'   → id = 节点下标，roles 由调用方传入（图例计数也要用）
+   * 同时维护 `lit`：当前被点亮的节点 = 可交互集合（isInteractable）。
+   */
+  setView(mode: ViewMode, id: number, roles: Uint8Array | null = null) {
+    this.mode = mode
+    this.modeId = mode === 'none' ? -1 : id
+    this.curRoles = mode === 'node' ? roles : null
+    this.courseSet = mode === 'course' ? new Set<number>(COURSE_MEMBERS[id] ?? []) : null
     const g = this.g
-    this.curRoles = roles && sel >= 0 ? roles : null
+    const n = g.n
     const na = this.nodeAlpha.array as Float32Array
-    if (!this.curRoles) {
-      // 取消选中时保留课程 / 图例分类高亮
-      if (this.courseHL >= 0) this.setCourseHighlight(this.courseHL)
-      else if (this.discHL >= 0) this.setDiscHighlight(this.discHL)
-      else {
-        this.applyBase()
-        this.applyDeck(null)
-        this.applyEdges()
-      }
-    } else {
-      const hit: number[] = []
-      for (let i = 0; i < g.n; i++) {
-        const r = roles![i]
-        const c = this.tmpColor.copy(this.baseColor[i])
-        if (r !== R_NONE) hit.push(i)
-        // ① 颜色：无关的压暗（同色相），其余保留本色
-        if (r === R_NONE) {
-          c.multiplyScalar(NONE_DIM)
-        } else if (r === R_SELF) {
+    const hit: number[] = []
+
+    for (let i = 0; i < n; i++) {
+      const c = this.tmpColor.copy(this.baseColor[i])
+      let on = false
+      let a = A_NODE_LIT
+      if (mode === 'none') {
+        on = true
+        a = A_NODE_BASE
+      } else if (mode === 'disc') {
+        // 根节点的"本学科"意义特殊：它代表一个方向，只要它的**子树**涉及该类就该亮
+        const slot = this.rootSlotOf[i]
+        on = NODE_DISC[i] === id || (slot >= 0 && this.rootHasDisc[slot][id] === 1)
+        if (on) c.multiplyScalar(1.7)
+      } else if (mode === 'course') {
+        on = this.courseSet!.has(i)
+      } else {
+        const r = this.curRoles![i]
+        on = r !== R_NONE
+        if (r === R_NONE) a = A_NODE_DIM
+        else if (r === R_SELF) {
           c.setRGB(1, 1, 1)
+          a = A_NODE_SELF
         } else if (r === R_RELATED) {
           c.lerp(WHITE, RELATED_WHITE).multiplyScalar(RELATED_BRIGHT)
+          a = A_NODE_RELATED
         }
-        if (c.r > 1) c.r = 1
-        if (c.g > 1) c.g = 1
-        if (c.b > 1) c.b = 1
-        this.nodeMesh.setColorAt(i, c)
-        // ② 透明度：选中的完全不透明、相关的高不透明、无关的几乎透明
-        na[i] =
-          r === R_NONE ? A_NODE_DIM
-          : r === R_SELF ? A_NODE_SELF
-          : r === R_RELATED ? A_NODE_RELATED
-          : A_NODE_LIT
       }
-      this.nodeAlpha.needsUpdate = true
-      // 底盘：点亮「被高亮的子图」涉及的**全部**根（经常跨多个根）
-      this.applyDeck(this.flagsForNodes(hit))
+      if (mode !== 'none' && !on) {
+        c.multiplyScalar(NONE_DIM)
+        a = A_NODE_DIM
+      }
+      if (on) hit.push(i)
+      this.lit[i] = on ? 1 : 0
+      if (c.r > 1) c.r = 1
+      if (c.g > 1) c.g = 1
+      if (c.b > 1) c.b = 1
+      this.nodeMesh.setColorAt(i, c)
+      na[i] = a
     }
+    this.nodeAlpha.needsUpdate = true
     if (this.nodeMesh.instanceColor) this.nodeMesh.instanceColor.needsUpdate = true
+    // 底盘：点亮「涉及的那些根」（分类按专业类算，课程/节点按高亮集合算）
+    this.applyDeck(mode === 'none' ? null : mode === 'disc' ? this.flagsForDisc(id) : this.flagsForNodes(hit))
     this.applyEdges()
   }
 
+  /** 只有当前被点亮的节点可交互；全局默认状态（mode='none'）下全部可交互 */
+  isInteractable(i: number): boolean {
+    return i >= 0 && i < this.g.n && this.lit[i] === 1
+  }
+
   /**
-   * 重写全部边的颜色与透明度。优先级：选中者的 roles > 课程高亮 > 图例分类高亮 > 底色。
-   * 选中时：
-   *   - **前置链**（两端都是 选中/前置）→ **纯白 · 不透明**
-   *   - 下游 / 同课程子图内部（两端都被点亮）→ 方向渐变 · 接近不透明
-   *   - 其余（任一端未点亮）→ 中性灰 · 几乎透明
-   * 课程 / 图例分类高亮时：**两端都属于该集合**的边高亮，其余几乎透明。
+   * 重写全部边的颜色与透明度。分支与 setView 的 mode 一一对应：
+   *   node   → 前置链纯白不透明；下游 / 同课程子图内部渐变；其余中性灰且很透
+   *   course → 两端都在课程内的边高亮；否则中性灰且很透
+   *   disc   → 两端都属于该专业类的边高亮；否则中性灰且很透
+   *   none   → 全部默认半透明
    */
   private applyEdges() {
     const g = this.g
@@ -688,7 +714,7 @@ export class View {
     const C = this.courseSet
     for (let i = 0; i < this.edgeBase.length; i++) {
       let k = this.edgeBase[i]
-      let mode = 0 // 0 = 渐变高亮 · 1 = 中性灰 · 2 = 纯白
+      let style = 0 // 0 = 渐变高亮 · 1 = 中性灰 · 2 = 纯白
       let alpha = A_EDGE_BASE
       if (R) {
         const ra = R[g.preFrom[i]]
@@ -696,99 +722,37 @@ export class View {
         const aOn = ra === R_SELF || ra === R_UP
         const bOn = rb === R_SELF || rb === R_UP
         if (ra === R_NONE || rb === R_NONE) {
-          mode = 1
+          style = 1
           alpha = A_EDGE_DIM
         } else {
           alpha = A_EDGE_LIT
-          if (aOn && bOn) mode = 2
+          if (aOn && bOn) style = 2
           else k *= 1.4
         }
       } else if (C) {
-        if (C.has(g.preFrom[i]) && C.has(g.preTo[i])) { k *= 1.6; alpha = A_EDGE_LIT }
-        else { mode = 1; alpha = A_EDGE_DIM }
-      } else if (this.discHL >= 0) {
-        if (NODE_DISC[g.preFrom[i]] === this.discHL && NODE_DISC[g.preTo[i]] === this.discHL) {
+        if (C.has(g.preFrom[i]) && C.has(g.preTo[i])) {
           k *= 1.6
           alpha = A_EDGE_LIT
-        } else { mode = 1; alpha = A_EDGE_DIM }
+        } else {
+          style = 1
+          alpha = A_EDGE_DIM
+        }
+      } else if (this.mode === 'disc') {
+        if (NODE_DISC[g.preFrom[i]] === this.modeId && NODE_DISC[g.preTo[i]] === this.modeId) {
+          k *= 1.6
+          alpha = A_EDGE_LIT
+        } else {
+          style = 1
+          alpha = A_EDGE_DIM
+        }
       }
-      if (mode === 1) this.writeEdgeGrey(i, alpha)
-      else if (mode === 2) this.writeEdgeWhite(i, alpha)
+      if (style === 1) this.writeEdgeGrey(i, alpha)
+      else if (style === 2) this.writeEdgeWhite(i, alpha)
       else this.writeEdge(i, k, alpha)
     }
     this.lineColor.needsUpdate = true
   }
 
-  /** 底色（无选中、无分类/课程高亮）—— 默认状态：整体半透明 */
-  private applyBase() {
-    for (let i = 0; i < this.g.n; i++) this.nodeMesh.setColorAt(i, this.baseColor[i])
-    if (this.nodeMesh.instanceColor) this.nodeMesh.instanceColor.needsUpdate = true
-    this.nodeAlpha.array.fill(A_NODE_BASE)
-    this.nodeAlpha.needsUpdate = true
-  }
-
-  /**
-   * 图例分类高亮：按「专业类」点亮——属于该类的节点保持本色并不透明，其余几乎透明。
-   * 底盘七个方向同步：**子树里含有该类的方向**点亮（含根节点本身），其余转灰。
-   */
-  setDiscHighlight(disc: number) {
-    this.discHL = disc
-    this.courseHL = -1 // 与课程高亮互斥
-    this.courseSet = null
-    this.applyDeck(this.flagsForDisc(disc))
-    this.applyEdges()
-    if (disc < 0) {
-      this.applyBase()
-      return
-    }
-    const na = this.nodeAlpha.array as Float32Array
-    for (let i = 0; i < this.g.n; i++) {
-      const c = this.tmpColor.copy(this.baseColor[i])
-      // 根节点的"本学科"意义特殊：它代表一个方向，只要它的**子树**涉及该类就该亮
-      const slot = this.rootSlotOf[i]
-      const on = NODE_DISC[i] === disc || (slot >= 0 && this.rootHasDisc[slot][disc] === 1)
-      c.multiplyScalar(on ? 1.7 : 0.07)
-      if (c.r > 1) c.r = 1
-      if (c.g > 1) c.g = 1
-      if (c.b > 1) c.b = 1
-      this.nodeMesh.setColorAt(i, c)
-      na[i] = on ? A_NODE_LIT : A_NODE_DIM
-    }
-    this.nodeAlpha.needsUpdate = true
-    if (this.nodeMesh.instanceColor) this.nodeMesh.instanceColor.needsUpdate = true
-  }
-
-  /**
-   * 课程高亮：**显示逻辑与图例分类视图一致** —— 课程内的节点/连线高亮，其余更透明。
-   * 底盘同步点亮「该课程的节点涉及的那些根」。
-   */
-  setCourseHighlight(course: number) {
-    this.courseHL = course
-    this.discHL = -1 // 与图例分类互斥
-    this.curRoles = null
-    if (course < 0) {
-      this.courseSet = null
-      this.applyBase()
-      this.applyDeck(null)
-      this.applyEdges()
-      return
-    }
-    const members = COURSE_MEMBERS[course] ?? []
-    const set = new Set<number>(members)
-    this.courseSet = set
-    const na = this.nodeAlpha.array as Float32Array
-    for (let i = 0; i < this.g.n; i++) {
-      const on = set.has(i)
-      const c = this.tmpColor.copy(this.baseColor[i])
-      if (!on) c.multiplyScalar(NONE_DIM)
-      this.nodeMesh.setColorAt(i, c)
-      na[i] = on ? A_NODE_LIT : A_NODE_DIM
-    }
-    this.nodeAlpha.needsUpdate = true
-    if (this.nodeMesh.instanceColor) this.nodeMesh.instanceColor.needsUpdate = true
-    this.applyDeck(this.flagsForNodes(members))
-    this.applyEdges()
-  }
   setSelected(i: number) {
     if (i === this.selected) return
     const prev = this.selected
@@ -796,7 +760,7 @@ export class View {
     if (prev >= 0) this.applyScale(prev, R_BASE)
     if (i >= 0) this.applyScale(i, R_SELECTED)
     this.nodeMesh.instanceMatrix.needsUpdate = true
-    // 底盘不在这里动 —— 它由 setRoles（按高亮子图涉及的根）/ setDiscHighlight 决定
+    // 底盘不在这里动 —— 它由 setView（按高亮集合涉及的根）决定
   }
 
   private applyScale(k: number, r: number) {

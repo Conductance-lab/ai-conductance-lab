@@ -15,7 +15,7 @@ import {
 import { buildGraph, rolesOf, R_COURSE, R_DOWN, R_RELATED, R_SELF, R_UP, type Graph } from './graph'
 import { layout, snapRootsToCircle, type LayoutMeta } from './layout'
 import { relax } from './relax'
-import { View } from './scene'
+import { View, type ViewMode } from './scene'
 
 // ── 构图 → 取坐标 ──
 // 坐标优先取自构建期烘好的 public/layout.json（`npm run precompute`）：
@@ -81,6 +81,9 @@ document.getElementById('legendToggle')!.addEventListener('click', () => {
 const tooltip = document.getElementById('tooltip')!
 const card = document.getElementById('card')!
 let hovered = -1
+/** ★ 唯一的交互状态：三种高亮互斥（与 View.mode 同步），同一时间只有一种生效 */
+let mode: ViewMode = 'none'
+let modeId = -1
 let roles: Uint8Array | null = null
 
 const ROLE_LABEL: Record<number, string> = {
@@ -118,7 +121,7 @@ function showCard(i: number) {
     </div>
     <div class="note">点课程名可看该课程内部</div>
   `
-  document.getElementById('cardClose')!.onclick = clearSelection
+  document.getElementById('cardClose')!.onclick = clearAll
 }
 
 const STAGE_CN: Record<string, string> = {
@@ -153,7 +156,7 @@ function showDiscCard(di: number) {
       .join('')}</div>
     <div class="note">再点一次图例可取消高亮</div>
   `
-  document.getElementById('cardClose')!.onclick = clearDisc
+  document.getElementById('cardClose')!.onclick = clearAll
 }
 
 /** 课程卡片：展示课程内部情况（知识点清单可点击跳转） */
@@ -189,83 +192,66 @@ function showCourseCard(ci: number) {
       .join('')}</div>
     <div class="note">已高亮本课程的节点与连线（显示逻辑同图例分类）</div>
   `
-  document.getElementById('cardClose')!.onclick = clearCourse
+  document.getElementById('cardClose')!.onclick = clearAll
 }
 
-function select(i: number) {
-  // 三个视图（节点 / 图例分类 / 课程）**互斥**
-  if (activeDisc >= 0) setDisc(-1)
-  if (activeCourse >= 0) { activeCourse = -1; view.setCourseHighlight(-1) }
-  roles = rolesOf(g, i, NODE_COURSES, COURSE_MEMBERS)
-  view.setRoles(roles, i)
-  view.setSelected(i)
-  showCard(i)
-}
-
-function clearSelection() {
-  roles = null
-  view.setRoles(null, -1)
-  view.setSelected(-1)
-  // 恢复之前处于活动状态的那个视图的卡片
-  if (activeCourse >= 0) showCourseCard(activeCourse)
-  else if (activeDisc >= 0) showDiscCard(activeDisc)
-  else card.classList.add('hidden')
-}
-
-// ── 课程高亮（显示逻辑与图例分类视图一致）──
-let activeCourse = -1
-function setCourse(ci: number) {
-  activeCourse = ci
-  activeDisc = -1
-  for (const el of legendEl.querySelectorAll('.chip')) el.classList.remove('active')
-  roles = null
-  view.setSelected(-1)
-  view.setCourseHighlight(ci)
-  if (ci < 0) card.classList.add('hidden')
-  else showCourseCard(ci)
-}
-function clearCourse() {
-  setCourse(-1)
-}
-
-// ── 图例分类高亮 ──
-let activeDisc = -1
-function setDisc(di: number) {
-  activeDisc = di
-  activeCourse = -1 // 与课程视图互斥
+/**
+ * ★ 唯一的状态切换入口。三种高亮（节点 / 图例分类 / 课程）**互斥**：
+ * 高亮怎么画交给 View.setView（它一个函数就把节点色/透明、底盘、连线全定了），
+ * 这里只负责「当前是谁在激活 + 显示哪张卡片 + 图例 chip 亮不亮」。
+ * 卡片链接、canvas 点击、图例点击、Esc 全部从这一个口子进出，
+ * 所以不会再出现"切到另一种模式时漏清上一种模式"的状态。
+ */
+function setMode(next: ViewMode, id: number) {
+  mode = next
+  modeId = next === 'none' ? -1 : id
+  roles = next === 'node' ? rolesOf(g, id, NODE_COURSES, COURSE_MEMBERS) : null
+  view.setSelected(next === 'node' ? id : -1)
+  view.setView(next, modeId, roles)
+  const inDisc = next === 'disc'
   for (const el of legendEl.querySelectorAll('.chip')) {
-    el.classList.toggle('active', Number((el as HTMLElement).dataset.disc) === di)
+    el.classList.toggle('active', inDisc && Number((el as HTMLElement).dataset.disc) === id)
   }
-  roles = null
-  view.setSelected(-1)
-  view.setDiscHighlight(di)
-  if (di < 0) card.classList.add('hidden')
-  else showDiscCard(di)
+  if (next === 'node') showCard(id)
+  else if (next === 'disc') showDiscCard(id)
+  else if (next === 'course') showCourseCard(id)
+  else card.classList.add('hidden')
+  // 状态一变，指针下那个节点可能刚变成「不可交互」→ 先收掉 tooltip，等下一次 pointermove 再决定
+  hovered = -1
+  tooltip.classList.add('hidden')
 }
-function clearDisc() {
-  setDisc(-1)
+
+/** 退回全局默认状态（所有节点恢复半透明、全部可交互） */
+function clearAll() {
+  setMode('none', -1)
 }
 
 // 卡片里的「课程名 / 知识点」链接：事件委托
 card.addEventListener('click', e => {
   const el = (e.target as HTMLElement).closest('.link') as HTMLElement | null
   if (!el) return
-  if (el.dataset.course !== undefined) setCourse(Number(el.dataset.course))
-  else if (el.dataset.node !== undefined) select(Number(el.dataset.node))
+  if (el.dataset.course !== undefined) setMode('course', Number(el.dataset.course))
+  else if (el.dataset.node !== undefined) setMode('node', Number(el.dataset.node))
 })
 
 legendEl.addEventListener('click', e => {
   const el = (e.target as HTMLElement).closest('.chip') as HTMLElement | null
   if (!el || el.dataset.disc === undefined) return
   const di = Number(el.dataset.disc)
-  setDisc(di === activeDisc ? -1 : di)
+  // 再点同一个 chip = 取消高亮；点别的 chip 直接从任何模式切过来（互斥）
+  if (mode === 'disc' && modeId === di) clearAll()
+  else setMode('disc', di)
 })
 
 // ── 交互 ──
 const canvas = view.renderer.domElement
 
 canvas.addEventListener('pointermove', e => {
-  const i = view.pick(e.clientX, e.clientY)
+  let i = view.pick(e.clientX, e.clientY)
+  // ★ 高亮状态下未被点亮的节点「禁用交互」：不悬浮、不弹 tooltip、光标也是普通箭头，
+  // 视觉上它们和空白区域一样。
+  if (i >= 0 && !view.isInteractable(i)) i = -1
+  canvas.style.cursor = i >= 0 ? 'pointer' : 'default'
   if (i !== hovered) {
     hovered = i
     if (i >= 0) {
@@ -300,16 +286,13 @@ canvas.addEventListener('click', e => {
   if (downBtn !== 0) return
   if (Math.hypot(e.clientX - downX, e.clientY - downY) > 5) return
   const i = view.pick(e.clientX, e.clientY)
-  if (i >= 0) select(i)
-  else clearSelection()
+  // ★ 点未点亮的节点 = 点空白 = 退回全局默认状态
+  if (i >= 0 && view.isInteractable(i)) setMode('node', i)
+  else clearAll()
 })
 
 window.addEventListener('keydown', e => {
-  if (e.key === 'Escape') {
-    setCourse(-1)
-    setDisc(-1)
-    clearSelection()
-  }
+  if (e.key === 'Escape') clearAll()
 })
 
 window.addEventListener('resize', () => view.resize(app.clientWidth, app.clientHeight))
@@ -330,4 +313,11 @@ for (let i = 0; i < g.n; i++) {
 console.log(
   `[知识树] 知识点 ${g.n} · 树根 ${g.roots.length} 个 · 最大深度 ${maxDepth} · 最大子树 ${maxSubtree}`,
 )
-;(window as unknown as Record<string, unknown>).__tree = { g, pos, select, clearSelection, view }
+;(window as unknown as Record<string, unknown>).__tree = {
+  g,
+  pos,
+  view,
+  setMode,
+  clearAll,
+  getMode: () => ({ mode, modeId, lit: view.isInteractable }),
+}
