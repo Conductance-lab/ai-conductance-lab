@@ -28917,6 +28917,276 @@
       "to": "hph_motion_desc",
       "type": "prereq",
       "status": "accepted"
+    },
+    {
+      "from": "sci_inquiry",
+      "to": "ch_inquiry_experiment",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "artp_folk",
+      "to": "arth_culture",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "enp_pronunciation",
+      "to": "lin_phonetics",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "p_parallel_perp",
+      "to": "m_quadrilateral_prop",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "sci_energy_source_primary",
+      "to": "ph_energy_source",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "sci_recycle",
+      "to": "mat_recycling",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "p_symmetry",
+      "to": "cg_transform",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "p_estimation",
+      "to": "uch_analytical",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "artm_sketch",
+      "to": "arth_fine_arts",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "pep_swim_safety",
+      "to": "pem_swimming",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "pep_fitness",
+      "to": "spo_physique",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "bio_health_adolescent",
+      "to": "pem_adolescent",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "m_geometric_proof",
+      "to": "log_proof",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "chp_story",
+      "to": "rw_presentation",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "artm_stage",
+      "to": "ft_character",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "pem_flexibility",
+      "to": "spo_physique",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "pem_gymnastics",
+      "to": "peh_dance",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ch_decomposition",
+      "to": "hch_solution_balance",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hch_dispersion",
+      "to": "uch_surface_colloid",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "p_word_problem",
+      "to": "h_math_modeling",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hht_global",
+      "to": "wld_global",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ght_survey",
+      "to": "pp_formulation",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "cmt_practice",
+      "to": "eth_moral_psych",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "chh_narrative_writing",
+      "to": "rw_academic_writing",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "uch_stereochem",
+      "to": "ph_chem",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "disc_set_algebra",
+      "to": "prog_bit",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "mgmt_schools",
+      "to": "pa_theory",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "mgmt_env",
+      "to": "pp_actors",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hbio_bioethics",
+      "to": "eth_bioethics",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "enh_writing_argument",
+      "to": "rw_technical_writing",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "uch_sp_elements",
+      "to": "gya_element_geochem",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "uch_transition_elements",
+      "to": "gya_element_geochem",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ubio_virology",
+      "to": "mt_microbio_test",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "disc_graph_isomorphism",
+      "to": "ds_graph_repr",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hch_chem_material",
+      "to": "mat_thermo",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "enh_speaking",
+      "to": "rw_presentation",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "phi_political",
+      "to": "law_justice",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "law_legislation",
+      "to": "law_rule",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ethn_kinship",
+      "to": "soc_family",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ethn_fieldwork",
+      "to": "his_oral",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "chn_wei_jin",
+      "to": "ethn_relation",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "his_geography",
+      "to": "geo_gis",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "jou_new_media",
+      "to": "sm_innovation",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "art_market",
+      "to": "mkt_segmentation",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "di_environment",
+      "to": "arch_interior",
+      "type": "prereq",
+      "status": "accepted"
     }
   ]
 }
