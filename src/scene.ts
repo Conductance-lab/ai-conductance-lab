@@ -80,21 +80,18 @@ const A_NODE_RELATED = 0.8
 const A_NODE_DIM = 0.2
 const A_EDGE_LIT = 1
 // ── 缩放灵敏度（每屏幕像素的百分比，线性）──
-const ZOOM_PER_PX_MOUSE = 0.0005 // 鼠标滚轮一格 ≈100px → 5%
-const ZOOM_PER_PX_CTRL = 0.0002 // Ctrl/捏合档里的"一整格"：100px → 2%
+const ZOOM_PER_PX_MOUSE = 0.0005 // 滚轮缩放：100px → 5%
+const ZOOM_PER_PX_CTRL = 0.0002 // Ctrl+滚轮 / 捏合里的"一整格"：100px → 2%
 const ZOOM_PER_PX_PAD = 0.004 // 捏合小步长：5px → 2%
-const CTRL_NOTCH_PX = 80 // Ctrl/捏合档位只看步长：|Δy| ≥ 它 = 真滚轮一整格
-// ── 「鼠标滚轮」vs「触控板」：用**档位信息**判定，不猜意图 ──
-// `wheelDelta` 是浏览器从"滚轮档位（ticks）"算出来的：只有**有档位的真滚轮**才有档位数，
-// 触控板是精确滚动（没有档位），浏览器只能退回 `wheelDelta = -delta`。实测 250 条事件：
-//   鼠标滚轮：|wheelDelta| / |delta| > 1  （Windows 一格 120 / delta 100 = 1.2；
-//              macOS / Linux 每格的像素数不同，比值更大，但**都 > 1**）
-//   触控板  ：恒为 1.0（两轴均成立）
-// ⇒ 判据取「比值 > 1.05」，与「一格多少像素」无关，换平台/换机器不用改常数。
-// ⚠ 顺序：**先看比值，再用 deltaMode 兜底**（Firefox / Linux 上触控板也可能给行模式）。
+const CTRL_NOTCH_PX = 80 // 上面两档只看步长：|Δy| ≥ 它 = 一整格
+// ── 唯一的判据：有没有「滚轮档位」 ──
+// `wheelDelta` 由浏览器从"滚轮档位（ticks）"算出：只有**有档位的真滚轮**才有档位数，
+// 触控板/触摸屏是精确滚动、无档位，浏览器只能退回 `wheelDelta = -delta`。所以：
+//   真滚轮 → |wheelDelta| / |delta| > 1（Windows 1.2 / Linux 2.26 / macOS 3.0）
+//   滑动   → 恒为 1.0
+// 一条比值即可，与"一格多少像素"无关，换平台/换机器都不用改。
 const WD_RATIO_MIN = 1.05
-const NOTCH_PX = 90 // 拿不到 wheelDelta 时的退路：纯竖直且步长 ≥ 它（Chrome 鼠标一格 100px）
-// 兜底开关：换设备后自动判定不灵时用 `?wheel=zoom` / `?wheel=pan` 强制（默认 auto）
+// 手动开关（可选，默认 auto）：`?wheel=zoom` / `?wheel=pan` 强制全部缩放/全部平移
 /** 老式的 wheelDeltaX/Y（已废弃但各浏览器都还在）——TS 的 WheelEvent 里没声明 */
 type LegacyWheel = WheelEvent & { wheelDeltaX?: number; wheelDeltaY?: number }
 // 平移阻尼：与 OrbitControls 的 dampingFactor 共用同一个值
@@ -1064,13 +1061,10 @@ export class View {
   }
 
   /**
-   * 滚轮 / 触控板 / 捏合 的唯一入口。映射：**鼠标滚轮 = 缩放，触控板双指滑 = 二维平移**。
-   *
-   * 判定顺序：
-   *   1. `ctrlKey`（Chrome 给**双指捏合**补的，真按 Ctrl 也一样）→ 缩放
-   *   2. 判为鼠标滚轮 → 缩放（左右倾斜没有纵向分量 → 当横向平移）
-   *   3. 其余全是触控板/触摸屏 → 二维平移，横、竖、斜同一条路径，无轴向判断
-   * `wheelMode`（`?wheel=zoom|pan`）可跳过第 2 步的判定，直接强制。
+   * 滚轮 / 触控板 / 触摸屏 的唯一入口。这里只做两件事：
+   *   **滚轮 → 缩放**，**滑动 → 二维平移**
+   *（左键旋转 / 右键平移在 OrbitControls 里，见构造函数的 mouseButtons）。
+   * 分开这两件事只用**一条**判据：带"滚轮档位"的是真滚轮（见 isMouseWheel）。
    */
   private onWheel(e: WheelEvent) {
     const c = this.controls
@@ -1080,42 +1074,30 @@ export class View {
     const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1
     const px = e.deltaY * k
     const pxX = e.deltaX * k
-    // 1. 捏合 / Ctrl+滚轮
+    // 双指捏合（Chrome 给它补了 ctrlKey；真按 Ctrl 滚滚轮结果一样）
     if (e.ctrlKey) {
       if (!px) return
-      // 档位只看步长：捏合的小步长用细档，真滚轮一整格用中档
       const per = Math.abs(px) >= CTRL_NOTCH_PX ? ZOOM_PER_PX_CTRL : ZOOM_PER_PX_PAD
       this.zoomBy(1 + px * per) // 上滚（px<0）→ f<1 → 距离变小 = 放大
       return
     }
-    // 2. 鼠标滚轮（可用 wheelMode 强制）
-    const isMouse = this.wheelMode === 'auto' ? this.isMouseWheel(e, px, pxX) : this.wheelMode === 'zoom'
-    if (isMouse) {
+    // 滚轮 → 缩放（可用 ?wheel= 强制）
+    if (this.wheelMode === 'auto' ? this.isMouseWheel(e, px, pxX) : this.wheelMode === 'zoom') {
       if (px) this.zoomBy(1 + px * ZOOM_PER_PX_MOUSE)
-      else if (pxX) this.panByPixels(pxX, 0) // 滚轮左右倾斜 = 横向平移
       return
     }
-    // 3. 触控板/触摸屏：二维平移。方向与**可滚动容器**一致：页面滚动 deltaY 像素的效果是
-    //    内容上移 deltaY 像素，等价于相机沿 up **反向**移动；横向同理。
-    //    这样 OS 的"自然滚动"开关自动被 delta 符号带进来，不需要我们判方向。
+    // 滑动 → 二维平移（横、竖、斜同一条路径）。方向与**可滚动容器**一致：页面滚动
+    // deltaY 像素的效果是内容上移 deltaY 像素，等价于相机沿 up **反向**移动；横向同理。
+    // 这样 OS 的"自然滚动"开关自动被 delta 符号带进来，不需要我们判方向。
     if (px || pxX) this.panByPixels(pxX, -px)
   }
 
-  /**
-   * 这一条 wheel 是不是「鼠标滚轮」——不猜意图，只看**档位信息**（见文件顶部注释）。
-   * 顺序很重要：**先看比值**（跨平台可靠），再退到 `deltaMode`
-   * （Firefox / Linux 上触控板也可能给行模式，放前面会误判），最后才是步长退路。
-   * 都不成立 → 触控板（平移，安全默认）。
-   */
+  /** 唯一的判据：带「滚轮档位」（|wheelDelta| / |delta| > 1）= 真滚轮；滑动恒为 1.0 */
   private isMouseWheel(e: WheelEvent, px: number, pxX: number): boolean {
     const le = e as LegacyWheel
     const wd = Math.max(Math.abs(le.wheelDeltaY ?? 0), Math.abs(le.wheelDeltaX ?? 0))
     const d = Math.max(Math.abs(px), Math.abs(pxX))
-    // 1. 带档位信息（比值 > 1）= 真滚轮；触控板无档位，比值恒为 1.0
-    if (wd > 0 && d > 0) return wd > d * WD_RATIO_MIN
-    // 2/3. 拿不到 wheelDelta 的环境才用兜底判据
-    if (e.deltaMode !== 0) return true // 行/页模式多半是真滚轮
-    return pxX === 0 && Math.abs(px) >= NOTCH_PX // 纯竖直的大步长
+    return d > 0 && wd > d * WD_RATIO_MIN
   }
 
   /**
