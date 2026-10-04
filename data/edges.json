@@ -23977,21 +23977,21 @@
     {
       "from": "hr_recruit",
       "to": "hr_socialize",
-      "type": "prereq",
+      "type": "related",
       "status": "accepted",
       "source": "curriculum"
     },
     {
       "from": "hr_socialize",
       "to": "hr_training",
-      "type": "prereq",
+      "type": "related",
       "status": "accepted",
       "source": "curriculum"
     },
     {
       "from": "hr_training",
       "to": "hr_performance",
-      "type": "prereq",
+      "type": "related",
       "status": "accepted",
       "source": "curriculum"
     },
@@ -24369,7 +24369,7 @@
     {
       "from": "pp_actors",
       "to": "pp_agenda",
-      "type": "prereq",
+      "type": "related",
       "status": "accepted",
       "source": "curriculum"
     },
@@ -24390,7 +24390,7 @@
     {
       "from": "pp_formulation",
       "to": "pp_decision",
-      "type": "prereq",
+      "type": "related",
       "status": "accepted",
       "source": "curriculum"
     },
@@ -24411,14 +24411,14 @@
     {
       "from": "pp_implementation",
       "to": "pp_evaluation",
-      "type": "prereq",
+      "type": "related",
       "status": "accepted",
       "source": "curriculum"
     },
     {
       "from": "pp_evaluation",
       "to": "pp_change",
-      "type": "prereq",
+      "type": "related",
       "status": "accepted",
       "source": "curriculum"
     },
@@ -26470,63 +26470,453 @@
       "type": "prereq",
       "status": "accepted"
     },
-    { "from": "agr_forestry", "to": "fr_what", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "fr_what", "to": "fr_tree", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "fr_what", "to": "fr_silviculture", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "fr_silviculture", "to": "fr_stand", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "fr_what", "to": "fr_ecology", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "fr_stand", "to": "fr_inventory", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "fr_tree", "to": "fr_pest", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "fr_what", "to": "fr_fire", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "fr_ecology", "to": "fr_soil", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "fr_stand", "to": "fr_timber", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "fr_inventory", "to": "fr_manage", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "fr_ecology", "to": "fr_service", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "fr_manage", "to": "fr_case", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "fr_service", "to": "fr_case", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "fr_pest", "to": "fr_case", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "agr_animal", "to": "an_what", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "an_what", "to": "an_breed", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "an_what", "to": "an_nutrition", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "an_what", "to": "an_physiology", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "an_nutrition", "to": "an_feeding", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "an_breed", "to": "an_reproduction", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "an_physiology", "to": "an_health", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "an_feeding", "to": "an_env", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "an_feeding", "to": "an_poultry", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "an_feeding", "to": "an_ruminant", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "an_health", "to": "an_product", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "an_env", "to": "an_farm", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "an_product", "to": "an_farm", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "an_farm", "to": "an_case", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "med_physiology", "to": "ph_what", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "ph_what", "to": "ph_action", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "ph_action", "to": "ph_pk", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "ph_action", "to": "ph_pd", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "ph_what", "to": "ph_chem", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "ph_chem", "to": "ph_analysis", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "ph_what", "to": "ph_form", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "ph_form", "to": "ph_prep", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "ph_action", "to": "ph_toxic", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "ph_pd", "to": "ph_clinical", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "ph_toxic", "to": "ph_clinical", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "ph_action", "to": "ph_antibiotic", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "ph_chem", "to": "ph_biotech", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "ph_analysis", "to": "ph_regulation", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "prob_statistics", "to": "st_what", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "st_what", "to": "st_collect", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "st_what", "to": "st_desc", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "st_desc", "to": "st_index", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "st_desc", "to": "st_quality", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "st_desc", "to": "st_timeseries", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "st_what", "to": "st_regression", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "st_regression", "to": "st_multivariate", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "st_what", "to": "st_bayes", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "st_desc", "to": "st_compute", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "st_index", "to": "st_indicator", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "st_bayes", "to": "st_decision", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "st_multivariate", "to": "st_application", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "st_timeseries", "to": "st_application", "type": "prereq", "status": "accepted", "source": "curriculum" },
-    { "from": "st_decision", "to": "st_application", "type": "prereq", "status": "accepted", "source": "curriculum" }
+    {
+      "from": "agr_forestry",
+      "to": "fr_what",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "fr_what",
+      "to": "fr_tree",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "fr_what",
+      "to": "fr_silviculture",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "fr_silviculture",
+      "to": "fr_stand",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "fr_what",
+      "to": "fr_ecology",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "fr_stand",
+      "to": "fr_inventory",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "fr_tree",
+      "to": "fr_pest",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "fr_what",
+      "to": "fr_fire",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "fr_ecology",
+      "to": "fr_soil",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "fr_stand",
+      "to": "fr_timber",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "fr_inventory",
+      "to": "fr_manage",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "fr_ecology",
+      "to": "fr_service",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "fr_manage",
+      "to": "fr_case",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "fr_service",
+      "to": "fr_case",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "fr_pest",
+      "to": "fr_case",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "agr_animal",
+      "to": "an_what",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "an_what",
+      "to": "an_breed",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "an_what",
+      "to": "an_nutrition",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "an_what",
+      "to": "an_physiology",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "an_nutrition",
+      "to": "an_feeding",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "an_breed",
+      "to": "an_reproduction",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "an_physiology",
+      "to": "an_health",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "an_feeding",
+      "to": "an_env",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "an_feeding",
+      "to": "an_poultry",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "an_feeding",
+      "to": "an_ruminant",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "an_health",
+      "to": "an_product",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "an_env",
+      "to": "an_farm",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "an_product",
+      "to": "an_farm",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "an_farm",
+      "to": "an_case",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "med_physiology",
+      "to": "ph_what",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ph_what",
+      "to": "ph_action",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ph_action",
+      "to": "ph_pk",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ph_action",
+      "to": "ph_pd",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ph_what",
+      "to": "ph_chem",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ph_chem",
+      "to": "ph_analysis",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ph_what",
+      "to": "ph_form",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ph_form",
+      "to": "ph_prep",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ph_action",
+      "to": "ph_toxic",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ph_pd",
+      "to": "ph_clinical",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ph_toxic",
+      "to": "ph_clinical",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ph_action",
+      "to": "ph_antibiotic",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ph_chem",
+      "to": "ph_biotech",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "ph_analysis",
+      "to": "ph_regulation",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "prob_statistics",
+      "to": "st_what",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "st_what",
+      "to": "st_collect",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "st_what",
+      "to": "st_desc",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "st_desc",
+      "to": "st_index",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "st_desc",
+      "to": "st_quality",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "st_desc",
+      "to": "st_timeseries",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "st_what",
+      "to": "st_regression",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "st_regression",
+      "to": "st_multivariate",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "st_what",
+      "to": "st_bayes",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "st_desc",
+      "to": "st_compute",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "st_index",
+      "to": "st_indicator",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "st_bayes",
+      "to": "st_decision",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "st_multivariate",
+      "to": "st_application",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "st_timeseries",
+      "to": "st_application",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "st_decision",
+      "to": "st_application",
+      "type": "prereq",
+      "status": "accepted",
+      "source": "curriculum"
+    },
+    {
+      "from": "pp_what",
+      "to": "pp_agenda",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "pp_agenda",
+      "to": "pp_decision",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "pp_agenda",
+      "to": "pp_evaluation",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "pp_formulation",
+      "to": "pp_change",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hr_concept",
+      "to": "hr_socialize",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hr_concept",
+      "to": "hr_training",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hr_concept",
+      "to": "hr_performance",
+      "type": "prereq",
+      "status": "accepted"
+    }
   ]
 }
