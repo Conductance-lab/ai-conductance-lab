@@ -84,11 +84,17 @@ const ZOOM_PER_PX_MOUSE = 0.0005 // 鼠标滚轮一格 ≈100px → 5%
 const ZOOM_PER_PX_CTRL = 0.0002 // Ctrl/捏合档里的"一整格"：100px → 2%
 const ZOOM_PER_PX_PAD = 0.004 // 捏合小步长：5px → 2%
 const CTRL_NOTCH_PX = 80 // Ctrl/捏合档位只看步长：|Δy| ≥ 它 = 真滚轮一整格
-// ── 「鼠标滚轮按格」vs「触控板连续流」──
-// 不猜意图，只看事件本身的步长：鼠标一格在 Chrome 里就是 100px（Firefox 是行模式
-// deltaMode=1），而触控板单步通常是个位数。所以「纯竖直 + 步长 ≥ NOTCH_PX」当滚轮，
-// 其余全当触控板（带横向分量的一定是触控板，鼠标滚轮没有横向分量）。
-const NOTCH_PX = 90
+// ── 「鼠标滚轮」vs「触控板」：用**硬件指纹**，不猜意图 ──
+// Windows 把触控板双指拖动**模拟成滚轮**再交给浏览器，于是（实测 250 条事件，两轴都成立）：
+//   鼠标滚轮：|wheelDelta| / |delta| = 1.2（Windows 鼠标一格 = 120 单位，Chrome delta = 100）
+//   触控板  ：恒为 1.0
+// 只认 [1.15, 1.3] 这个窄窗口当鼠标，其余一律当触控板 —— 拿不准时**默认平移**更安全
+// （其它平台比值可能不同，那个环境下就只有 Ctrl+滚轮/捏合能缩放，不会把平移弄坏）。
+const WD_MOUSE_MIN = 1.15
+const WD_MOUSE_MAX = 1.3
+const NOTCH_PX = 90 // 退路阈值（拿不到 wheelDelta 时）：Chrome 鼠标一格 100px
+/** 老式的 wheelDeltaX/Y（已废弃但各浏览器都还在）——TS 的 WheelEvent 里没声明 */
+type LegacyWheel = WheelEvent & { wheelDeltaX?: number; wheelDeltaY?: number }
 // 平移阻尼：与 OrbitControls 的 dampingFactor 共用同一个值
 const PAN_DAMP = 0.08
 // 无关的线：同为默认线的约 60%，看得出"退到后面"，又不会断成一片黑
@@ -1050,13 +1056,11 @@ export class View {
   /**
    * 滚轮 / 触控板 / 捏合 的唯一入口。映射：**鼠标滚轮 = 缩放，触控板双指滑 = 二维平移**。
    *
-   * 区分两者不猜意图，只看事件本身的步长：
-   *   鼠标一格在 Chrome 里就是 100px、且**只有竖直分量**；触控板单步通常是个位数。
-   *   所以「纯竖直 + 步长 ≥ NOTCH_PX」当滚轮（行/页模式 deltaMode ≠ 0 同理），
-   *   其余全当触控板走二维平移 —— 横滑、竖滑、斜滑是同一条路径，没有轴向判断，
-   *   也就不会出现「横滑起手就死掉」或「斜滑时在平移/缩放之间跳变」。
-   * `ctrlKey` 单独处理：Chrome 把**双指捏合**也报成 wheel 并补上 ctrlKey，
-   * 所以 ctrl 一律走缩放（真按 Ctrl 滚滚轮结果也一样）。
+   * 顺序：
+   *   1. `ctrlKey`（Chrome 给**双指捏合**补的，真按 Ctrl 也一样）→ 缩放
+   *   2. 硬件指纹判定为鼠标滚轮 → 缩放（左右倾斜没有纵向分量 → 当横向平移）
+   *   3. 其余全是触控板/触摸屏 → 二维平移，横、竖、斜同一条路径，无轴向判断
+   * 这样不会出现「横滑起手就死掉」或「斜滑时在平移/缩放之间跳变」。
    */
   private onWheel(e: WheelEvent) {
     const c = this.controls
@@ -1066,18 +1070,41 @@ export class View {
     const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1
     const px = e.deltaY * k
     const pxX = e.deltaX * k
-    // 缩放：ctrlKey（捏合 / Ctrl+滚轮），或「纯竖直的一整格」（鼠标滚轮）
-    const notch = e.deltaMode !== 0 || (pxX === 0 && Math.abs(px) >= NOTCH_PX)
-    if (e.ctrlKey || notch) {
+    // 1. 捏合 / Ctrl+滚轮
+    if (e.ctrlKey) {
       if (!px) return
-      const per = e.ctrlKey ? (Math.abs(px) >= CTRL_NOTCH_PX ? ZOOM_PER_PX_CTRL : ZOOM_PER_PX_PAD) : ZOOM_PER_PX_MOUSE
+      // 档位只看步长：捏合的小步长用细档，真滚轮一整格用中档
+      const per = Math.abs(px) >= CTRL_NOTCH_PX ? ZOOM_PER_PX_CTRL : ZOOM_PER_PX_PAD
       this.zoomBy(1 + px * per) // 上滚（px<0）→ f<1 → 距离变小 = 放大
       return
     }
-    // 触控板：二维平移。方向与**可滚动容器**一致：页面滚动 deltaY 像素的效果是
-    // 内容上移 deltaY 像素，等价于相机沿 up **反向**移动；横向同理。
-    // 这样 OS 的"自然滚动"开关自动被 delta 符号带进来，不需要我们判方向。
+    // 2. 鼠标滚轮
+    if (this.isMouseWheel(e, px, pxX)) {
+      if (px) this.zoomBy(1 + px * ZOOM_PER_PX_MOUSE)
+      else if (pxX) this.panByPixels(pxX, 0) // 滚轮左右倾斜 = 横向平移
+      return
+    }
+    // 3. 触控板/触摸屏：二维平移。方向与**可滚动容器**一致：页面滚动 deltaY 像素的效果是
+    //    内容上移 deltaY 像素，等价于相机沿 up **反向**移动；横向同理。
+    //    这样 OS 的"自然滚动"开关自动被 delta 符号带进来，不需要我们判方向。
     if (px || pxX) this.panByPixels(pxX, -px)
+  }
+
+  /**
+   * 这一条 wheel 是不是「鼠标滚轮」——不猜意图，只看**硬件指纹**（见文件顶部注释）：
+   * `|wheelDelta| / |delta|` 落在 [1.15, 1.3] 里才是鼠标（Windows 就是 1.2），触控板恒为 1.0。
+   * 拿不到 wheelDelta 的环境退回「纯竖直且步长 ≥ NOTCH_PX」。
+   */
+  private isMouseWheel(e: WheelEvent, px: number, pxX: number): boolean {
+    if (e.deltaMode !== 0) return true // 行/页模式只可能来自真滚轮
+    const le = e as LegacyWheel
+    const wd = Math.max(Math.abs(le.wheelDeltaY ?? 0), Math.abs(le.wheelDeltaX ?? 0))
+    const d = Math.max(Math.abs(px), Math.abs(pxX))
+    if (wd > 0 && d > 0) {
+      const r = wd / d
+      return r >= WD_MOUSE_MIN && r <= WD_MOUSE_MAX
+    }
+    return pxX === 0 && Math.abs(px) >= NOTCH_PX
   }
 
   /**
