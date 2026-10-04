@@ -545,10 +545,11 @@ export class View {
       sp.position.set(Math.cos(mid) * rOut * 0.92, yBase + span * 0.022, Math.sin(mid) * rOut * 0.92)
       const hgt = maxR * 0.085
       sp.scale.set(hgt * (sp.userData.aspect as number), hgt, 1)
-      sp.renderOrder = 2 // 方向文字永远画在最上层
-      // depthTest:false —— 上面的节点在默认态会写深度，若文字仍参与深度测试，
-      // 位于节点后面的文字会被挡掉，而这块文字本来就是“永远最上层”的设计
-      ;(sp.material as THREE.SpriteMaterial).depthTest = false
+      sp.renderOrder = 2 // 排在节点之后画
+      // ★ depthTest 保持打开：方向文字也要按**几何关系**排序 ——
+      //   它压在底盘上方、树根之间，从多数视角看是"在树的下方/后方"，
+      //   被近处的节点挡住就该被挡住（之前关掉它是为了让文字永远最上层，用户反馈那样不对）。
+      ;(sp.material as THREE.SpriteMaterial).depthTest = true
       this.rootLabels.push(sp)
       this.scene.add(sp)
     }
