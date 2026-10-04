@@ -4,7 +4,7 @@
     "name": "极限",
     "nameEn": "Limit",
     "disciplines": [
-      "math"
+      "0701"
     ],
     "courses": [
       "math_hs",
@@ -19,7 +19,7 @@
     "name": "导数",
     "nameEn": "Derivative",
     "disciplines": [
-      "math"
+      "0701"
     ],
     "courses": [
       "math_hs",
@@ -34,7 +34,7 @@
     "name": "积分",
     "nameEn": "Integral",
     "disciplines": [
-      "math"
+      "0701"
     ],
     "courses": [
       "math_calculus"
@@ -48,7 +48,7 @@
     "name": "级数",
     "nameEn": "Series",
     "disciplines": [
-      "math"
+      "0701"
     ],
     "courses": [
       "math_calculus"
@@ -62,7 +62,7 @@
     "name": "复数",
     "nameEn": "Complex Number",
     "disciplines": [
-      "math"
+      "0701"
     ],
     "courses": [
       "math_hs",
@@ -175,7 +175,7 @@
     "name": "常微分方程",
     "nameEn": "Ordinary Differential Equation",
     "disciplines": [
-      "math"
+      "0701"
     ],
     "courses": [
       "math_calculus"
@@ -329,7 +329,7 @@
     "name": "傅里叶级数",
     "nameEn": "Fourier Series",
     "disciplines": [
-      "math"
+      "0701"
     ],
     "courses": [
       "math_calculus",
@@ -344,7 +344,7 @@
     "name": "傅里叶变换",
     "nameEn": "Fourier Transform",
     "disciplines": [
-      "math"
+      "0701"
     ],
     "courses": [
       "signals_systems"
@@ -358,7 +358,7 @@
     "name": "拉普拉斯变换",
     "nameEn": "Laplace Transform",
     "disciplines": [
-      "math"
+      "0701"
     ],
     "courses": [
       "signals_systems"
@@ -372,7 +372,7 @@
     "name": "卷积",
     "nameEn": "Convolution",
     "disciplines": [
-      "math"
+      "0701"
     ],
     "courses": [
       "signals_systems"
@@ -386,7 +386,7 @@
     "name": "线性时不变系统",
     "nameEn": "LTI System",
     "disciplines": [
-      "ice"
+      "0807"
     ],
     "courses": [
       "signals_systems"
@@ -400,7 +400,7 @@
     "name": "冲激响应",
     "nameEn": "Impulse Response",
     "disciplines": [
-      "ice"
+      "0807"
     ],
     "courses": [
       "signals_systems"
@@ -414,7 +414,7 @@
     "name": "频谱",
     "nameEn": "Spectrum",
     "disciplines": [
-      "ice"
+      "0807"
     ],
     "courses": [
       "signals_systems"
@@ -428,7 +428,7 @@
     "name": "采样与采样定理",
     "nameEn": "Sampling Theorem",
     "disciplines": [
-      "ice"
+      "0807"
     ],
     "courses": [
       "signals_systems"
@@ -442,7 +442,7 @@
     "name": "传递函数",
     "nameEn": "Transfer Function",
     "disciplines": [
-      "ice"
+      "0807"
     ],
     "courses": [
       "signals_systems",
@@ -457,7 +457,7 @@
     "name": "滤波器",
     "nameEn": "Filter",
     "disciplines": [
-      "ice"
+      "0807"
     ],
     "courses": [
       "signals_systems"
@@ -471,7 +471,7 @@
     "name": "电压、电势与参考地",
     "nameEn": "Voltage and Ground Reference",
     "disciplines": [
-      "ee"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -499,7 +499,7 @@
     "name": "直流电源与供电",
     "nameEn": "DC Power Supply",
     "disciplines": [
-      "ee"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -513,7 +513,7 @@
     "name": "MOSFET 导通与截止",
     "nameEn": "MOSFET Switch",
     "disciplines": [
-      "ee"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -527,7 +527,7 @@
     "name": "数字电平与门限",
     "nameEn": "Logic Levels",
     "disciplines": [
-      "ee"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -541,7 +541,7 @@
     "name": "时钟树",
     "nameEn": "Clock Tree",
     "disciplines": [
-      "ee"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -555,7 +555,7 @@
     "name": "上拉与下拉电阻",
     "nameEn": "Pull-up / Pull-down Resistor",
     "disciplines": [
-      "ee"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -569,7 +569,7 @@
     "name": "ADC 模数转换",
     "nameEn": "Analog-to-Digital Converter",
     "disciplines": [
-      "ice"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -583,7 +583,7 @@
     "name": "GPIO 引脚与端口",
     "nameEn": "GPIO Port",
     "disciplines": [
-      "ee"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -597,7 +597,7 @@
     "name": "推挽输出",
     "nameEn": "Push-Pull Output",
     "disciplines": [
-      "ee"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -611,7 +611,7 @@
     "name": "开漏输出",
     "nameEn": "Open-Drain Output",
     "disciplines": [
-      "ee"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -625,7 +625,7 @@
     "name": "输入模式",
     "nameEn": "Input Modes",
     "disciplines": [
-      "ee"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -639,7 +639,7 @@
     "name": "引脚复用 IOMUX",
     "nameEn": "Pin Multiplexing",
     "disciplines": [
-      "ee"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -653,7 +653,7 @@
     "name": "中断概念 IRQ",
     "nameEn": "Interrupt Request",
     "disciplines": [
-      "ee"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -667,7 +667,7 @@
     "name": "NVIC 优先级与嵌套",
     "nameEn": "NVIC Priority and Nesting",
     "disciplines": [
-      "ee"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -681,7 +681,7 @@
     "name": "中断服务程序 ISR",
     "nameEn": "Interrupt Service Routine",
     "disciplines": [
-      "ee"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -695,7 +695,7 @@
     "name": "定时器基础",
     "nameEn": "Timer Basics",
     "disciplines": [
-      "ee"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -709,7 +709,7 @@
     "name": "定时中断",
     "nameEn": "Timer Interrupt",
     "disciplines": [
-      "ee"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -724,7 +724,7 @@
     "name": "PWM 输出",
     "nameEn": "PWM Output",
     "disciplines": [
-      "ee"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -738,7 +738,7 @@
     "name": "输入捕获",
     "nameEn": "Input Capture",
     "disciplines": [
-      "ee"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -752,7 +752,7 @@
     "name": "编码器接口 QEI",
     "nameEn": "Quadrature Encoder Interface",
     "disciplines": [
-      "control"
+      "0808"
     ],
     "courses": [
       "mcu"
@@ -766,7 +766,7 @@
     "name": "串行通信基础",
     "nameEn": "Serial Communication Basics",
     "disciplines": [
-      "ice"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -780,7 +780,7 @@
     "name": "UART 帧格式",
     "nameEn": "UART Frame",
     "disciplines": [
-      "ice"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -794,7 +794,7 @@
     "name": "UART 收发",
     "nameEn": "UART Transceiver",
     "disciplines": [
-      "ice"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -808,7 +808,7 @@
     "name": "I2C 总线",
     "nameEn": "I2C Bus",
     "disciplines": [
-      "ee"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -822,7 +822,7 @@
     "name": "SPI 总线",
     "nameEn": "SPI Bus",
     "disciplines": [
-      "ice"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -836,7 +836,7 @@
     "name": "DMA 直接存储器访问",
     "nameEn": "Direct Memory Access",
     "disciplines": [
-      "ee"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -850,7 +850,7 @@
     "name": "UART 与 DMA",
     "nameEn": "UART with DMA",
     "disciplines": [
-      "ice"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -864,7 +864,7 @@
     "name": "复位系统",
     "nameEn": "Reset System",
     "disciplines": [
-      "ee"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -878,7 +878,7 @@
     "name": "看门狗 WDT",
     "nameEn": "Watchdog Timer",
     "disciplines": [
-      "ee"
+      "0807"
     ],
     "courses": [
       "mcu"
@@ -892,7 +892,7 @@
     "name": "低功耗模式",
     "nameEn": "Low Power Modes",
     "disciplines": [
-      "ee"
+      "0807"
     ],
     "courses": [
       "mcu"

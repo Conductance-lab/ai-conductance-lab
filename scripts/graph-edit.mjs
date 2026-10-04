@@ -21,15 +21,21 @@ const PATCH_NODES = []
 
 // ── 加边 ────────────────────────────────────────────────────────────────
 const ADD_EDGES = [
-  ['审美与艺术观念', '艺术的本质与门类',
-    '艺术独立成根：由刚建立的 K12 艺术学段链（小学艺术→初中艺术→高中艺术）支撑，不再借道中国古代史'],
+  ['热力学定律与熵', '大气圈与气候系统',
+    '热力学的正确来源是大学物理（d13），不是机械设计基础（d18）——后者把大气圈抬高了 1 层'],
 ]
 
-// ── 删边 ────────────────────────────────────────────────────────────────
+// ── 删边 ────────────────────────────────────────────────────────────
 const DEL_EDGES = [
-  ['史前与早期文明', '艺术的本质与门类',
-    '内容上相关（艺术起源），但不是先修关系：不懂中国古代史也能学艺术概论。' +
-    '它把整条艺术分支挂成了「历史学 → 艺术」的子分支，现改为艺术自己的 K12 学段链'],
+  ['热力学第一定律', '大气圈与气候系统', '换成大学物理的「热力学定律与熵」（见 ADD_EDGES）'],
+]
+
+// ── 降级为 related（不参与高度累加，但仍渲染）────────────────────────
+const DEMOTE_EDGES = [
+  ['关系模型与关系代数', '地图与空间数据',
+    '冗余：地球的圈层结构(d17) 已经给它 d18，这条对深度零影响；空间数据靠关系模型只是「相关」'],
+  ['材料结合键与结构', '固体化学与晶体缺陷',
+    '方向反（工→理）；且与同课程内的「晶体结构与缺陷」概念重复，降为相关'],
 ]
 
 // ════════════════════════════════════════════════════════════════════════
@@ -47,7 +53,7 @@ const nm = id => nodeById.get(id)?.name ?? planned.get(id)?.name ?? id
 const errs = []
 // 待新增节点先登记进索引，这样后面加边时可以直接用 id / 中文名引用
 const planned = new Map(ADD_NODES.map(n => [n.id, n]))
-let add = 0, patch = 0, ae = 0, de = 0
+let add = 0, patch = 0, ae = 0, de = 0, dm = 0
 
 // 1. 新节点
 for (const n of ADD_NODES) {
@@ -84,8 +90,18 @@ for (const [from, to, why] of DEL_EDGES) {
   console.log(`-edge ${nm(a)} → ${nm(b)}\n      ${why}`)
 }
 
+// 5. 降级为 related
+for (const [from, to, why] of DEMOTE_EDGES) {
+  const a = resolve(from), b = resolve(to)
+  const cur = ed.edges.find(e => e.from === a && e.to === b)
+  if (!cur) { console.log(`skip  边 ${nm(a)} → ${nm(b)}（不存在）`); continue }
+  if (cur.type === 'related') { console.log(`skip  边 ${nm(a)} → ${nm(b)}（已是 related）`); continue }
+  dm++
+  console.log(`>edge ${nm(a)} → ${nm(b)}   prereq → related\n      ${why}`)
+}
+
 if (errs.length) { console.error('\n✗ 有错误:\n  ' + errs.join('\n  ')); process.exit(1) }
-if (!apply) { console.log(`\n（dry-run：+${add} 节点 · ~${patch} 字段 · +${ae} 边 · -${de} 边；加 --apply 生效）`); process.exit(0) }
+if (!apply) { console.log(`\n（dry-run：+${add} 节点 · ~${patch} 字段 · +${ae} 边 · -${de} 边 · ↓${dm} 降级；加 --apply 生效）`); process.exit(0) }
 
 // ── 写入（先备份，再写，再回读）──
 for (const n of ADD_NODES) {
@@ -101,6 +117,11 @@ for (const [from, to] of DEL_EDGES) {
   const a = resolve(from), b = resolve(to)
   const i = ed.edges.findIndex(e => e.from === a && e.to === b)
   if (i >= 0) ed.edges.splice(i, 1)
+}
+for (const [from, to] of DEMOTE_EDGES) {
+  const a = resolve(from), b = resolve(to)
+  const cur = ed.edges.find(e => e.from === a && e.to === b)
+  if (cur) cur.type = 'related'
 }
 writeFileSync(join(root, 'data/nodes.json'), JSON.stringify(nd, null, 2) + '\n', 'utf8')
 writeFileSync(join(root, 'data/edges.json'), JSON.stringify(ed, null, 2) + '\n', 'utf8')

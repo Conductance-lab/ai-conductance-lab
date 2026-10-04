@@ -4657,13 +4657,6 @@
       "source": "curriculum"
     },
     {
-      "from": "mech_thermo_fluid",
-      "to": "geo_climate",
-      "type": "prereq",
-      "status": "accepted",
-      "source": "curriculum"
-    },
-    {
       "from": "geo_climate",
       "to": "geo_hydrology",
       "type": "prereq",
@@ -4687,7 +4680,7 @@
     {
       "from": "db_relational_model",
       "to": "geo_gis",
-      "type": "prereq",
+      "type": "related",
       "status": "accepted",
       "source": "curriculum"
     },
@@ -8563,7 +8556,7 @@
     {
       "from": "mat_bonding",
       "to": "uch_material_chem",
-      "type": "prereq",
+      "type": "related",
       "status": "accepted",
       "source": "curriculum"
     },
@@ -26141,6 +26134,12 @@
     {
       "from": "arth_aesthetic",
       "to": "art_what",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "uph_thermo_law",
+      "to": "geo_climate",
       "type": "prereq",
       "status": "accepted"
     }
