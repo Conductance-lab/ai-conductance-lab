@@ -157,6 +157,8 @@ function showDiscCard(di: number) {
 }
 
 function select(i: number) {
+  // 与图例分类高亮**互斥**：选中知识点时先取消分类高亮（图标态/卡片/底盘一起复位）
+  if (activeDisc >= 0) setDisc(-1)
   roles = rolesOf(g, i, NODE_COURSES, COURSE_MEMBERS)
   view.setRoles(roles, i)
   view.setSelected(i)

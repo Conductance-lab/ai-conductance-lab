@@ -85,6 +85,8 @@ export class View {
   private readonly secGain: number[] = []
   /** 每个扇区的本色 */
   private readonly deckColor: THREE.Color[] = []
+  /** 当前点亮的扇区（长度 = 根数）；null = 全亮 */
+  private deckFlags: boolean[] | null = null
   /** 专业类总数（rootHasDisc 的列数） */
   private discCount = 0
 
@@ -439,16 +441,17 @@ export class View {
   }
 
   /**
-   * 底盘反应：`di < 0` = 全部点亮；否则「子树里含有该专业类」的扇形 + 对应文字点亮，
-   * 其余转成中性灰（用户要求：有选中或涉及的部分高亮，否则保持灰色）。
+   * 底盘反应：`flags[k] === true` 的扇区 + 方向文字 + 根节点点亮，其余转中性灰。
+   * `null` = 全部点亮。
    */
-  applyDeck(di: number) {
+  applyDeck(flags: boolean[] | null) {
+    this.deckFlags = flags
     if (!this.sectorMesh) return
     const ca = this.sectorMesh.geometry.getAttribute('color') as THREE.BufferAttribute
     const arr = ca.array as Float32Array
     for (let v = 0; v < this.secOf.length; v++) {
       const k = this.secOf[v]
-      const on = di < 0 || this.rootHasDisc[k][di] === 1
+      const on = !flags || flags[k]
       const c = on ? this.deckColor[k] : DECK_OFF
       const gain = this.secGain[v] * (on ? DECK_ON_GAIN : 1)
       arr[v * 3] = Math.min(1, c.r * gain)
@@ -457,9 +460,29 @@ export class View {
     }
     ca.needsUpdate = true
     for (let k = 0; k < this.rootLabels.length; k++) {
-      const on = di < 0 || this.rootHasDisc[k][di] === 1
+      const on = !flags || flags[k]
       this.rootLabels[k].material.color.setScalar(on ? 1 : 0.28)
     }
+  }
+
+  /** 图例分类：点亮「子树里含有该专业类」的根方向 */
+  private flagsForDisc(di: number): boolean[] | null {
+    if (di < 0) return null
+    return this.rootHasDisc.map(m => m[di] === 1)
+  }
+
+  /**
+   * 一组节点涉及哪些根。
+   * ★ 选中知识点时用它而不是用「该点的专业类」：一个点的前置/下游/同课程
+   *   往往**横跨多个根**，底盘应该反映这个跨根事实，而不是只亮它自己的学科所在的根。
+   */
+  private flagsForNodes(nodes: number[]): boolean[] {
+    const f = new Array(this.deckRoots.length).fill(false) as boolean[]
+    for (const i of nodes) {
+      const k = this.rootOf[i]
+      if (k >= 0) f[k] = true
+    }
+    return f
   }
 
   /**
@@ -542,11 +565,16 @@ export class View {
     if (!this.curRoles) {
       // 取消选中时保留图例分类高亮
       if (this.discHL >= 0) this.setDiscHighlight(this.discHL)
-      else this.applyBase()
+      else {
+        this.applyBase()
+        this.applyDeck(null)
+      }
     } else {
+      const hit: number[] = []
       for (let i = 0; i < g.n; i++) {
         const r = roles![i]
         const c = this.tmpColor.copy(this.baseColor[i])
+        if (r !== R_NONE) hit.push(i)
         if (r === R_NONE) {
           // 未点亮：同色相压暗
           c.multiplyScalar(NONE_DIM)
@@ -564,6 +592,8 @@ export class View {
         if (c.b > 1) c.b = 1
         this.nodeMesh.setColorAt(i, c)
       }
+      // 底盘：点亮「被高亮的子图」涉及的**全部**根（经常跨多个根）
+      this.applyDeck(this.flagsForNodes(hit))
     }
     if (this.nodeMesh.instanceColor) this.nodeMesh.instanceColor.needsUpdate = true
     this.applyEdges()
@@ -605,7 +635,7 @@ export class View {
    */
   setDiscHighlight(disc: number) {
     this.discHL = disc
-    this.applyDeck(disc)
+    this.applyDeck(this.flagsForDisc(disc))
     this.applyEdges()
     if (disc < 0) {
       this.applyBase()
@@ -631,8 +661,7 @@ export class View {
     if (prev >= 0) this.applyScale(prev, R_BASE)
     if (i >= 0) this.applyScale(i, R_SELECTED)
     this.nodeMesh.instanceMatrix.needsUpdate = true
-    // 底盘同步：选中某个点时亮起它所在的那个根方向（取消选中则回到分类高亮 / 全亮）
-    this.applyDeck(i >= 0 ? NODE_DISC[i] : this.discHL)
+    // 底盘不在这里动 —— 它由 setRoles（按高亮子图涉及的根）/ setDiscHighlight 决定
   }
 
   private applyScale(k: number, r: number) {

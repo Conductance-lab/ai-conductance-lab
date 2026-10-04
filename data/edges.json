@@ -27006,13 +27006,6 @@
       "status": "accepted"
     },
     {
-      "from": "p_time_unit",
-      "to": "hmt_time",
-      "type": "prereq",
-      "status": "accepted",
-      "source": "curriculum"
-    },
-    {
       "from": "hmt_time",
       "to": "hmt_source",
       "type": "prereq",
