@@ -84,21 +84,24 @@ const ZOOM_PER_PX_MOUSE = 0.0005 // 鼠标滚轮一格 ≈100px → 5%
 const ZOOM_PER_PX_CTRL = 0.0002 // Ctrl/捏合档里的"一整格"：100px → 2%
 const ZOOM_PER_PX_PAD = 0.004 // 捏合小步长：5px → 2%
 const CTRL_NOTCH_PX = 80 // Ctrl/捏合档位只看步长：|Δy| ≥ 它 = 真滚轮一整格
-// ── 「鼠标滚轮」vs「触控板」：用**硬件指纹**，不猜意图 ──
-// Windows 把触控板双指拖动**模拟成滚轮**再交给浏览器，于是（实测 250 条事件，两轴都成立）：
-//   鼠标滚轮：|wheelDelta| / |delta| = 1.2（Windows 鼠标一格 = 120 单位，Chrome delta = 100）
-//   触控板  ：恒为 1.0
-// 只认 [1.15, 1.3] 这个窄窗口当鼠标，其余一律当触控板 —— 拿不准时**默认平移**更安全
-// （其它平台比值可能不同，那个环境下就只有 Ctrl+滚轮/捏合能缩放，不会把平移弄坏）。
-const WD_MOUSE_MIN = 1.15
-const WD_MOUSE_MAX = 1.3
-const NOTCH_PX = 90 // 退路阈值（拿不到 wheelDelta 时）：Chrome 鼠标一格 100px
+// ── 「鼠标滚轮」vs「触控板」：用**档位信息**判定，不猜意图 ──
+// `wheelDelta` 是浏览器从"滚轮档位（ticks）"算出来的：只有**有档位的真滚轮**才有档位数，
+// 触控板是精确滚动（没有档位），浏览器只能退回 `wheelDelta = -delta`。实测 250 条事件：
+//   鼠标滚轮：|wheelDelta| / |delta| > 1  （Windows 一格 120 / delta 100 = 1.2；
+//              macOS / Linux 每格的像素数不同，比值更大，但**都 > 1**）
+//   触控板  ：恒为 1.0（两轴均成立）
+// ⇒ 判据取「比值 > 1.05」，与「一格多少像素」无关，换平台/换机器不用改常数。
+const WD_RATIO_MIN = 1.05
+const NOTCH_PX = 90 // 拿不到 wheelDelta 时的退路：纯竖直且步长 ≥ 它（Chrome 鼠标一格 100px）
 /** 老式的 wheelDeltaX/Y（已废弃但各浏览器都还在）——TS 的 WheelEvent 里没声明 */
 type LegacyWheel = WheelEvent & { wheelDeltaX?: number; wheelDeltaY?: number }
 // 平移阻尼：与 OrbitControls 的 dampingFactor 共用同一个值
 const PAN_DAMP = 0.08
 // 无关的线：同为默认线的约 60%，看得出"退到后面"，又不会断成一片黑
 const A_EDGE_DIM = 0.24
+
+/** 滚轮/触控板的映射：auto = 按档位信息自动判；zoom / pan = 强制（换设备兜底，见 ?wheel=） */
+export type WheelMode = 'auto' | 'zoom' | 'pan'
 
 /** 三种高亮互斥：none = 全局默认；disc / course / node 各自按 id 高亮 */
 export type ViewMode = 'none' | 'disc' | 'course' | 'node'
@@ -115,6 +118,8 @@ export class View {
   private readonly tmpUp = new THREE.Vector3()
   /** 待平移量（世界单位）：滚轮/双指滑动与 Shift+拖 都累加到它，每帧阻尼消耗 */
   private readonly panPending = new THREE.Vector3()
+  /** 滚轮映射：默认 auto（自动判设备）；可用 `?wheel=zoom|pan` 或 `__tree.view.wheelMode=` 强制 */
+  private wheelMode: WheelMode = 'auto'
   /** 触摸屏触点：pointerId → 最新位置（两指捏合缩放用；双指平移交给 OrbitControls） */
   private readonly touchPts = new Map<number, { x: number; y: number }>()
   /** 上一次测到的两指间距（0 = 不足两指） */
@@ -193,6 +198,9 @@ export class View {
     const w = container.clientWidth || window.innerWidth
     const h = container.clientHeight || window.innerHeight
     this.discCount = discHex.length
+    // 滚轮映射的兜底开关（换设备后自动判定不灵时用）：?wheel=zoom 或 ?wheel=pan
+    const wq = new URLSearchParams(location.search).get('wheel')
+    if (wq === 'zoom' || wq === 'pan') this.wheelMode = wq
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true })
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
@@ -1056,11 +1064,11 @@ export class View {
   /**
    * 滚轮 / 触控板 / 捏合 的唯一入口。映射：**鼠标滚轮 = 缩放，触控板双指滑 = 二维平移**。
    *
-   * 顺序：
+   * 判定顺序：
    *   1. `ctrlKey`（Chrome 给**双指捏合**补的，真按 Ctrl 也一样）→ 缩放
-   *   2. 硬件指纹判定为鼠标滚轮 → 缩放（左右倾斜没有纵向分量 → 当横向平移）
+   *   2. 判为鼠标滚轮 → 缩放（左右倾斜没有纵向分量 → 当横向平移）
    *   3. 其余全是触控板/触摸屏 → 二维平移，横、竖、斜同一条路径，无轴向判断
-   * 这样不会出现「横滑起手就死掉」或「斜滑时在平移/缩放之间跳变」。
+   * `wheelMode`（`?wheel=zoom|pan`）可跳过第 2 步的判定，直接强制。
    */
   private onWheel(e: WheelEvent) {
     const c = this.controls
@@ -1078,8 +1086,9 @@ export class View {
       this.zoomBy(1 + px * per) // 上滚（px<0）→ f<1 → 距离变小 = 放大
       return
     }
-    // 2. 鼠标滚轮
-    if (this.isMouseWheel(e, px, pxX)) {
+    // 2. 鼠标滚轮（可用 wheelMode 强制）
+    const isMouse = this.wheelMode === 'auto' ? this.isMouseWheel(e, px, pxX) : this.wheelMode === 'zoom'
+    if (isMouse) {
       if (px) this.zoomBy(1 + px * ZOOM_PER_PX_MOUSE)
       else if (pxX) this.panByPixels(pxX, 0) // 滚轮左右倾斜 = 横向平移
       return
@@ -1100,10 +1109,8 @@ export class View {
     const le = e as LegacyWheel
     const wd = Math.max(Math.abs(le.wheelDeltaY ?? 0), Math.abs(le.wheelDeltaX ?? 0))
     const d = Math.max(Math.abs(px), Math.abs(pxX))
-    if (wd > 0 && d > 0) {
-      const r = wd / d
-      return r >= WD_MOUSE_MIN && r <= WD_MOUSE_MAX
-    }
+    // 带档位信息（比值 > 1）= 真滚轮；触控板没有档位，比值恒为 1.0
+    if (wd > 0 && d > 0) return wd > d * WD_RATIO_MIN
     return pxX === 0 && Math.abs(px) >= NOTCH_PX
   }
 
