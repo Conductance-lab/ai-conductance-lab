@@ -28131,6 +28131,792 @@
       "to": "peh_sport_psych",
       "type": "prereq",
       "status": "accepted"
+    },
+    {
+      "from": "p_commutative",
+      "to": "disc_algebra_structure",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "p_associative",
+      "to": "disc_algebra_structure",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "p_distributive",
+      "to": "disc_algebra_structure",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "p_solid_shapes",
+      "to": "h_solid_geometry",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "m_opposite_abs",
+      "to": "h_inequality",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "m_stat_measure",
+      "to": "h_sampling_est",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "m_scientific",
+      "to": "hch_chem_calc",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "m_radical",
+      "to": "m_quadratic_eq",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "m_inverse_function",
+      "to": "h_conic",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "m_equation_model",
+      "to": "or_modeling",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "h_conic",
+      "to": "cg_curve_surface",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "h_binomial",
+      "to": "prob_random_var",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "h_stat_analysis",
+      "to": "prob_regression",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "prob_independence",
+      "to": "prob_cond_dist",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "disc_pigeonhole",
+      "to": "algo_complexity",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "disc_inclusion_exclusion",
+      "to": "algo_complexity",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "sci_observe_measure",
+      "to": "ph_measure",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "sci_float_sink",
+      "to": "ph_pressure",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "sci_machine_simple",
+      "to": "ph_simple_machine",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "sci_friction_motion",
+      "to": "ph_friction",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "sci_mirror_lens",
+      "to": "ph_lens",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "sci_electric_safety",
+      "to": "ph_home_circuit",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "sci_state_matter",
+      "to": "ph_state_change",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ph_light_propagation",
+      "to": "hph_optics",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ph_electric_measure",
+      "to": "ohm_law",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ph_electric_experiment",
+      "to": "hph_circuit_law",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ph_state_change",
+      "to": "uph_thermo",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ph_thermal_transfer",
+      "to": "uph_thermo_law",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ph_magnetic_effect",
+      "to": "uph_magnetostatic",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ph_density",
+      "to": "ph_pressure",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ph_inertia",
+      "to": "uph_non_inertial",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ph_force_balance",
+      "to": "uph_mechanics",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ph_friction",
+      "to": "mech_friction_wear",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hph_capacitor",
+      "to": "uph_electromagnetism",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hph_ampere",
+      "to": "uph_magnetostatic",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ph_energy_conversion",
+      "to": "uph_thermo_law",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ph_energy_source",
+      "to": "env_ecology",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ph_atm_pressure",
+      "to": "eme_fluid_mechanics",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ch_gas_preparation",
+      "to": "hch_chem_experiment",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ch_inquiry_experiment",
+      "to": "hch_chem_experiment",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ch_periodic_table",
+      "to": "hch_periodic_law",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ch_relative_mass",
+      "to": "hch_chem_calc",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ch_environment",
+      "to": "hch_chem_resource",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ch_metal_corrosion",
+      "to": "mat_corrosion",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ch_solubility",
+      "to": "hch_ionization",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ch_fertilizer",
+      "to": "agr_plant_nutrition",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hch_nonmetal",
+      "to": "uch_sp_elements",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hch_sodium",
+      "to": "uch_sp_elements",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hch_gas_law",
+      "to": "hph_gas_law",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "uch_coordination",
+      "to": "mat_crystal",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "uch_material_chem",
+      "to": "mat_crystal",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "sci_plant_repro",
+      "to": "bio_seed_plant",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "sci_food_chain",
+      "to": "bio_food_chain",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "bio_microscope",
+      "to": "ubio_organelle",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "bio_photosynthesis",
+      "to": "hbio_photosynthesis",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "bio_plant_groups",
+      "to": "agr_horticulture",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "bio_infectious_disease",
+      "to": "ph_infectious_control",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "bio_first_aid",
+      "to": "ph_clinical",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "bio_digestive",
+      "to": "med_anatomy",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "bio_respiratory",
+      "to": "med_anatomy",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "bio_excretory",
+      "to": "med_anatomy",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "bio_classification",
+      "to": "bio_biodiversity",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "bio_blood_type",
+      "to": "mt_bodily_fluid",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hbio_cell_life_cycle",
+      "to": "clin_oncology",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hbio_human_genetic_disease",
+      "to": "med_genetics_chromosome",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "bio_env_factors",
+      "to": "con_ecology",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hbio_ecosystem_info",
+      "to": "con_ecology",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hbio_energy_flow",
+      "to": "con_ecology",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hbio_survey_method",
+      "to": "st_collect",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hbio_nervous_regulation",
+      "to": "med_physiology",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hbio_internal_env",
+      "to": "med_physiology",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hbio_immunity",
+      "to": "med_immunology",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ubio_developmental",
+      "to": "clin_pediatrics",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "tcm_pharm_formula",
+      "to": "tcm_formula",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "imt_encoding",
+      "to": "com_source_coding",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ipt_program",
+      "to": "prog_algorithm_think",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "imt_simulation",
+      "to": "ie_simulation",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ipt_ethics",
+      "to": "iht_ethics",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "imt_ethics",
+      "to": "iht_ethics",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "iht_ai",
+      "to": "eth_technology",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "iht_society",
+      "to": "mis_what",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "chp_calligraphy",
+      "to": "lin_writing_system",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "chp_dictation",
+      "to": "chm_classical_recite",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "chp_writing",
+      "to": "chm_writing",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "chp_extensive_reading",
+      "to": "chh_modern_prose",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "chm_sentence_error",
+      "to": "chh_language_application",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "chm_punctuation",
+      "to": "rw_academic_writing",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "chm_classical_recite",
+      "to": "chh_poetry_recite",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "chm_prose",
+      "to": "chh_fiction_reading",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "chm_expository",
+      "to": "chh_practical_text",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "chm_news",
+      "to": "chh_practical_text",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "enm_comprehension",
+      "to": "enh_cloze",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "enm_daily_topic",
+      "to": "enh_culture",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "lin_typology",
+      "to": "lin_historical",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "enp_writing_simple",
+      "to": "enm_writing",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hmt_map",
+      "to": "his_geography",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hmt_economy",
+      "to": "chn_economy",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hmt_culture",
+      "to": "pht_culture",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hmt_society",
+      "to": "soc_society",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hmt_people",
+      "to": "hht_evidence",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "hmt_compare",
+      "to": "hht_evidence",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "gmt_application",
+      "to": "ght_survey",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "gmt_field",
+      "to": "ght_survey",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ght_global",
+      "to": "env_ecology",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "cmt_law_life",
+      "to": "law_system",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "cmt_morality",
+      "to": "eth_moral_psych",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ctp_nature_love",
+      "to": "eth_environment",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ctp_honesty",
+      "to": "cmt_duty",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ctp_family",
+      "to": "soc_family",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "pht_socialism",
+      "to": "marx_socialism",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "pht_culture",
+      "to": "soc_culture",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "pht_global",
+      "to": "pol_intl",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "pht_dialectics",
+      "to": "marx_dialectics",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "pht_value",
+      "to": "phi_value",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "pht_participate",
+      "to": "pol_election",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "arth_harmony",
+      "to": "mt_chord",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "arth_fine_arts",
+      "to": "fa_china",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "arth_create",
+      "to": "di_practice",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "arth_culture",
+      "to": "art_society",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "fa_prehistoric",
+      "to": "fa_medieval",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "arth_modern",
+      "to": "art_market",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "art_critique",
+      "to": "ft_review",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "peh_energy",
+      "to": "spo_energy",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "peh_training_load",
+      "to": "spo_fatigue",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "pem_track_field",
+      "to": "peh_athletics_swim",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "pem_swimming",
+      "to": "peh_athletics_swim",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "pem_injury_prevent",
+      "to": "peh_injury_rehab",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "peh_traditional",
+      "to": "peh_sport_culture",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "peh_dance",
+      "to": "peh_sport_culture",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "p_percent",
+      "to": "st_desc",
+      "type": "prereq",
+      "status": "accepted"
+    },
+    {
+      "from": "ph_speed",
+      "to": "hph_motion_desc",
+      "type": "prereq",
+      "status": "accepted"
     }
   ]
 }
