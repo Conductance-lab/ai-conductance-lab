@@ -65,7 +65,9 @@ const DECK_HUE_AT = 0.25
 const A_NODE_BASE = 0.9 // 默认状态的节点
 const A_EDGE_BASE = 0.4 // 默认状态的边（内部连线只当一层薄雾，但不等于看不见）
 const A_NODE_SELF = 1 // 选中：完全不透明
-const A_NODE_LIT = 0.98 // 前置 / 下游 / 同课程 / 同类
+const A_NODE_LIT = 0.98 // 前置 / 同课程 / 同类
+// 下游：比前置**略微**更透一点，用来简单区分「它依赖你」和「你依赖它」
+const A_NODE_DOWN = 0.85
 const A_NODE_RELATED = 0.8
 // 无关的节点：**不能压到看不见**（0.08 实测"直接消失"，用户要求仍能看到）。
 // 定格在 0.2 —— 明显退到后面，但依旧看得见个体。
@@ -770,6 +772,8 @@ export class View {
         else if (r === R_SELF) {
           c.setRGB(1, 1, 1)
           a = A_NODE_SELF
+        } else if (r === R_DOWN) {
+          a = A_NODE_DOWN
         } else if (r === R_RELATED) {
           c.lerp(WHITE, RELATED_WHITE).multiplyScalar(RELATED_BRIGHT)
           a = A_NODE_RELATED
