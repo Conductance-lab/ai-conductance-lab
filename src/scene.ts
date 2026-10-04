@@ -1,6 +1,7 @@
 // 渲染：InstancedMesh 节点 + 单个 LineSegments 边。
 // 高亮只改颜色缓冲、选中只改两个实例的矩阵 —— 都不重建几何。
 import * as THREE from 'three'
+import { MOUSE } from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { COURSE_MEMBERS, NODE_DISC, NODE_DISCS, NODES } from './data'
 import type { Graph } from './graph'
@@ -78,15 +79,16 @@ const A_NODE_RELATED = 0.8
 // 定格在 0.2 —— 明显退到后面，但依旧看得见个体。
 const A_NODE_DIM = 0.2
 const A_EDGE_LIT = 1
-// ── 缩放/平移灵敏度（每屏幕像素的百分比，线性）──
-// 滚轮 / 触控板：**统一按二维控制处理**
-// ★ 不判断设备类型、不猜手势意图：
-//   无 Ctrl 的滚轮 / 双指滑动 → **二维平移**（横、竖、斜滑全是同一条路径）
-//   Ctrl+滚轮 / 双指捏合       → 缩放
-// Ctrl 缩放内部要分两档，靠**步长**而不是设备区分（一整格 ≈100px vs 捏合的一小步）：
-const CTRL_NOTCH_PX = 80 // |Δy| ≥ 它 = 真滚轮一整格 → 中档；否则 = 捏合小步 → 细档
-const ZOOM_PER_PX_CTRL = 0.0002 // Ctrl+滚轮（真滚轮一格）：100px → 2%
-const ZOOM_PER_PX_PAD = 0.004 // 双指捏合（小步长）：5px → 2%
+// ── 缩放灵敏度（每屏幕像素的百分比，线性）──
+const ZOOM_PER_PX_MOUSE = 0.0005 // 鼠标滚轮一格 ≈100px → 5%
+const ZOOM_PER_PX_CTRL = 0.0002 // Ctrl/捏合档里的"一整格"：100px → 2%
+const ZOOM_PER_PX_PAD = 0.004 // 捏合小步长：5px → 2%
+const CTRL_NOTCH_PX = 80 // Ctrl/捏合档位只看步长：|Δy| ≥ 它 = 真滚轮一整格
+// ── 「鼠标滚轮按格」vs「触控板连续流」──
+// 不猜意图，只看事件本身的步长：鼠标一格在 Chrome 里就是 100px（Firefox 是行模式
+// deltaMode=1），而触控板单步通常是个位数。所以「纯竖直 + 步长 ≥ NOTCH_PX」当滚轮，
+// 其余全当触控板（带横向分量的一定是触控板，鼠标滚轮没有横向分量）。
+const NOTCH_PX = 90
 // 平移阻尼：与 OrbitControls 的 dampingFactor 共用同一个值
 const PAN_DAMP = 0.08
 // 无关的线：同为默认线的约 60%，看得出"退到后面"，又不会断成一片黑
@@ -111,8 +113,6 @@ export class View {
   private readonly touchPts = new Map<number, { x: number; y: number }>()
   /** 上一次测到的两指间距（0 = 不足两指） */
   private pinchPrev = 0
-  /** 中键拖动缩放的上一帧 y（<0 = 未在拖动） */
-  private dollyDragY = -1
   /** 节点材质：需要在默认态临时打开 depthWrite（见 setView 里的说明） */
   private nodeMat!: THREE.MeshLambertMaterial
   /** 边材质：同上 */
@@ -205,22 +205,17 @@ export class View {
     //   （触控板双指/捏合在 Chrome 里也走 wheel 事件，照样有缓动；
     //     触摸屏两指捏合失去了缩放 → 由 pointer 手势自己补，见 onGestureDown）
     this.controls.enableZoom = false
+    // ★ 鼠标映射（改行为只看这一行）：左键 = 旋转、右键 = 平移（也就是 OrbitControls 的
+    //   默认值，写出来是为了自文档）。中键的 DOLLY 被 enableZoom=false 关掉，不再用。
+    this.controls.mouseButtons = { LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN }
     const el = this.renderer.domElement
     el.addEventListener('wheel', e => this.onWheel(e), { passive: false })
-    // 触摸屏双指捏合缩放 / 中键拖动缩放（OrbitControls 这两条都被 enableZoom=false 挡掉了）
+    // 触摸屏：单指旋转 / 双指拖动平移由 OrbitControls 负责，这里只补两指**捏合缩放**
     el.addEventListener('pointerdown', e => this.onGestureDown(e))
     el.addEventListener('pointermove', e => this.onGestureMove(e))
     for (const t of ['pointerup', 'pointercancel', 'pointerleave'] as const) {
       el.addEventListener(t, e => this.onGestureUp(e))
     }
-    // Shift + 左键 = 平移（macOS 单键鼠标/无右键的场景）。
-    // ⚠ OrbitControls 没导出 MOUSE 枚举，这里用它的原始值：0=ROTATE、1=DOLLY、2=PAN
-    const setShiftPan = (on: boolean) => {
-      ;(this.controls.mouseButtons as unknown as { LEFT: number }).LEFT = on ? 2 : 0
-    }
-    window.addEventListener('keydown', e => setShiftPan(e.shiftKey))
-    window.addEventListener('keyup', e => setShiftPan(e.shiftKey))
-    window.addEventListener('blur', () => setShiftPan(false))
 
     this.scene.add(new THREE.AmbientLight(0xffffff, 1.1))
     const key = new THREE.DirectionalLight(0xffffff, 1.4)
@@ -1053,85 +1048,76 @@ export class View {
   }
 
   /**
-   * 滚轮 / 触控板 / 捏合 的唯一入口。
+   * 滚轮 / 触控板 / 捏合 的唯一入口。映射：**鼠标滚轮 = 缩放，触控板双指滑 = 二维平移**。
    *
-   * ★ 只判断一件事：**有没有按 Ctrl**。
-   *   - 无 Ctrl → 二维平移（横、竖、斜滑同一条路径，不看方向、不看设备、不猜意图）
-   *   - 有 Ctrl → 缩放（真滚轮按整格，触控板握合按小步长）
-   * 再也不会出现「手势中途从平移跳成缩放」：这里根本没有跨事件的记忆。
+   * 区分两者不猜意图，只看事件本身的步长：
+   *   鼠标一格在 Chrome 里就是 100px、且**只有竖直分量**；触控板单步通常是个位数。
+   *   所以「纯竖直 + 步长 ≥ NOTCH_PX」当滚轮（行/页模式 deltaMode ≠ 0 同理），
+   *   其余全当触控板走二维平移 —— 横滑、竖滑、斜滑是同一条路径，没有轴向判断，
+   *   也就不会出现「横滑起手就死掉」或「斜滑时在平移/缩放之间跳变」。
+   * `ctrlKey` 单独处理：Chrome 把**双指捏合**也报成 wheel 并补上 ctrlKey，
+   * 所以 ctrl 一律走缩放（真按 Ctrl 滚滚轮结果也一样）。
    */
   private onWheel(e: WheelEvent) {
     const c = this.controls
     if (!c.enabled) return
-    e.preventDefault() // 同时拦住浏览器的 Ctrl+滚轮 页面缩放与两指返回手势
+    e.preventDefault() // 同时拦住浏览器的页面缩放与两指返回手势
     // deltaMode 归一化成像素：行(1)×16、页(2)×100
     const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1
     const px = e.deltaY * k
     const pxX = e.deltaX * k
-    // 二维平移。方向与**可滚动容器**一致：页面滚动 deltaY 像素的效果是内容上移 deltaY 像素，
-    // 等价于相机沿 up **反向**移动；横向同理（内容左移 = 相机沿 right 正向移动）。
-    // 这样 OS 的"自然滚动"开关自动被 delta 的符号带进来，不需要我们自己判方向。
-    if (!e.ctrlKey) {
-      if (px || pxX) this.panByPixels(pxX, -px)
+    // 缩放：ctrlKey（捏合 / Ctrl+滚轮），或「纯竖直的一整格」（鼠标滚轮）
+    const notch = e.deltaMode !== 0 || (pxX === 0 && Math.abs(px) >= NOTCH_PX)
+    if (e.ctrlKey || notch) {
+      if (!px) return
+      const per = e.ctrlKey ? (Math.abs(px) >= CTRL_NOTCH_PX ? ZOOM_PER_PX_CTRL : ZOOM_PER_PX_PAD) : ZOOM_PER_PX_MOUSE
+      this.zoomBy(1 + px * per) // 上滚（px<0）→ f<1 → 距离变小 = 放大
       return
     }
-    if (!px) return
-    // Ctrl 档位只看步长：一整格（≥ 80px）= 中档；捏合的小步长 = 细档
-    const per = Math.abs(px) >= CTRL_NOTCH_PX ? ZOOM_PER_PX_CTRL : ZOOM_PER_PX_PAD
-    this.zoomBy(1 + px * per) // 上滚（px<0）→ f<1 → 距离变小 = 放大
+    // 触控板：二维平移。方向与**可滚动容器**一致：页面滚动 deltaY 像素的效果是
+    // 内容上移 deltaY 像素，等价于相机沿 up **反向**移动；横向同理。
+    // 这样 OS 的"自然滚动"开关自动被 delta 符号带进来，不需要我们判方向。
+    if (px || pxX) this.panByPixels(pxX, -px)
   }
 
   /**
-   * 触摸屏 / 中键。触摸屏上 OrbitControls 已负责**单指旋转**与**双指拖动平移**
+   * 触摸屏。OrbitControls 已负责**单指旋转**与**双指拖动平移**
    *（它内部 `TOUCH.TWO = DOLLY_PAN`，`enableZoom=false` 只挡掉了它的 3D 缩放，平移仍在），
-   * 这里只补它被挡掉的两条：**两指捏合缩放**（指针事件自带两指坐标）与**中键拖动缩放**。
+   * 这里只补它被挡掉的那一条：**两指捏合缩放**（指针事件自带两指坐标）。
    */
   private onGestureDown(e: PointerEvent) {
     if (!this.controls.enabled) return
-    if (e.pointerType === 'touch') {
-      this.touchPts.set(e.pointerId, { x: e.clientX, y: e.clientY })
-      // 触点数变了 → 只重算基准间距，**不施加缩放**，否则换指/加减指瞬间会跳一下
-      this.pinchPrev = this.pinchDistance()
-      // 合成事件（测试）没有真实 pointer，setPointerCapture 会抛；真实触摸不会
-      try {
-        this.renderer.domElement.setPointerCapture(e.pointerId)
-      } catch {
-        /* ignore */
-      }
+    if (e.pointerType !== 'touch') {
+      if (e.button === 1) e.preventDefault() // 拦掉 Windows 中键自动滚动
       return
     }
-    if (e.button === 1) {
-      e.preventDefault() // 拦掉 Windows 中键自动滚动
-      this.dollyDragY = e.clientY
+    this.touchPts.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    // 触点数变了 → 只重算基准间距，**不施加缩放**，否则换指/加减指瞬间会跳一下
+    this.pinchPrev = this.pinchDistance()
+    // 合成事件（测试）没有真实 pointer，setPointerCapture 会抛；真实触摸不会
+    try {
+      this.renderer.domElement.setPointerCapture(e.pointerId)
+    } catch {
+      /* ignore */
     }
   }
 
   private onGestureMove(e: PointerEvent) {
-    if (!this.controls.enabled) return
-    if (e.pointerType === 'touch') {
-      const p = this.touchPts.get(e.pointerId)
-      if (!p) return
-      p.x = e.clientX
-      p.y = e.clientY
-      const d = this.pinchDistance()
-      if (d > 0) {
-        // 撑开 → 比例 <1 → 距离变小 = 放大；首次（基准为 0）只记基准不缩放
-        if (this.pinchPrev > 0) this.zoomBy(this.pinchPrev / d)
-        this.pinchPrev = d
-      }
-      return
-    }
-    if (this.dollyDragY >= 0) {
-      const dy = e.clientY - this.dollyDragY
-      this.dollyDragY = e.clientY
-      this.zoomBy(1 + dy * 0.005) // 中键往下拖 = 拉远
+    if (!this.controls.enabled || e.pointerType !== 'touch') return
+    const p = this.touchPts.get(e.pointerId)
+    if (!p) return
+    p.x = e.clientX
+    p.y = e.clientY
+    const d = this.pinchDistance()
+    if (d > 0) {
+      // 撑开 → 比例 <1 → 距离变小 = 放大；首次（基准为 0）只记基准不缩放
+      if (this.pinchPrev > 0) this.zoomBy(this.pinchPrev / d)
+      this.pinchPrev = d
     }
   }
 
   private onGestureUp(e: PointerEvent) {
     if (this.touchPts.delete(e.pointerId)) this.pinchPrev = this.pinchDistance()
-    if (e.pointerType !== 'touch' && (e.buttons & 4) === 0) this.dollyDragY = -1
-    if (e.type === 'pointercancel' || e.type === 'pointerleave') this.dollyDragY = -1
   }
 
   /** 最早两个触点的间距（不足两指 = 0）；Map 保持插入顺序，所以换指也稳定 */
