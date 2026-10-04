@@ -91,8 +91,10 @@ const CTRL_NOTCH_PX = 80 // Ctrl/捏合档位只看步长：|Δy| ≥ 它 = 真�
 //              macOS / Linux 每格的像素数不同，比值更大，但**都 > 1**）
 //   触控板  ：恒为 1.0（两轴均成立）
 // ⇒ 判据取「比值 > 1.05」，与「一格多少像素」无关，换平台/换机器不用改常数。
+// ⚠ 顺序：**先看比值，再用 deltaMode 兜底**（Firefox / Linux 上触控板也可能给行模式）。
 const WD_RATIO_MIN = 1.05
 const NOTCH_PX = 90 // 拿不到 wheelDelta 时的退路：纯竖直且步长 ≥ 它（Chrome 鼠标一格 100px）
+// 兜底开关：换设备后自动判定不灵时用 `?wheel=zoom` / `?wheel=pan` 强制（默认 auto）
 /** 老式的 wheelDeltaX/Y（已废弃但各浏览器都还在）——TS 的 WheelEvent 里没声明 */
 type LegacyWheel = WheelEvent & { wheelDeltaX?: number; wheelDeltaY?: number }
 // 平移阻尼：与 OrbitControls 的 dampingFactor 共用同一个值
@@ -1100,18 +1102,20 @@ export class View {
   }
 
   /**
-   * 这一条 wheel 是不是「鼠标滚轮」——不猜意图，只看**硬件指纹**（见文件顶部注释）：
-   * `|wheelDelta| / |delta|` 落在 [1.15, 1.3] 里才是鼠标（Windows 就是 1.2），触控板恒为 1.0。
-   * 拿不到 wheelDelta 的环境退回「纯竖直且步长 ≥ NOTCH_PX」。
+   * 这一条 wheel 是不是「鼠标滚轮」——不猜意图，只看**档位信息**（见文件顶部注释）。
+   * 顺序很重要：**先看比值**（跨平台可靠），再退到 `deltaMode`
+   * （Firefox / Linux 上触控板也可能给行模式，放前面会误判），最后才是步长退路。
+   * 都不成立 → 触控板（平移，安全默认）。
    */
   private isMouseWheel(e: WheelEvent, px: number, pxX: number): boolean {
-    if (e.deltaMode !== 0) return true // 行/页模式只可能来自真滚轮
     const le = e as LegacyWheel
     const wd = Math.max(Math.abs(le.wheelDeltaY ?? 0), Math.abs(le.wheelDeltaX ?? 0))
     const d = Math.max(Math.abs(px), Math.abs(pxX))
-    // 带档位信息（比值 > 1）= 真滚轮；触控板没有档位，比值恒为 1.0
+    // 1. 带档位信息（比值 > 1）= 真滚轮；触控板无档位，比值恒为 1.0
     if (wd > 0 && d > 0) return wd > d * WD_RATIO_MIN
-    return pxX === 0 && Math.abs(px) >= NOTCH_PX
+    // 2/3. 拿不到 wheelDelta 的环境才用兜底判据
+    if (e.deltaMode !== 0) return true // 行/页模式多半是真滚轮
+    return pxX === 0 && Math.abs(px) >= NOTCH_PX // 纯竖直的大步长
   }
 
   /**
