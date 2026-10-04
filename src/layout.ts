@@ -1,0 +1,113 @@
+// 布局：由依赖树长出一棵 3D 的树（极坐标二维区域切分）。
+// 输出裸坐标数组 pos[i*3 …]，节点下标与 data/graph 完全一致。
+import { NODE_DISC } from './data'
+import type { Graph } from './graph'
+
+const Y_GAP = 11 // 基准层高
+const Y_MIN_RATIO = 0.45 // 最稀疏的层至少保留多少比例的高度（1 = 等距）
+const R_BASE = 26 // 基部盘半径：必须够大，否则底部几层会挤成一团
+const R_STEP = 8 // 每深一层向外扩张 → 形成树冠
+const NODE_AREA = 30 // 每个节点大约需要的盘面积（防挤兜底）
+const U_MIN = 0.05 // 内圈留白，不贴死圆心
+
+export function layout(g: Graph): Float32Array {
+  const n = g.n
+  const pos = new Float32Array(n * 3)
+
+  // 层半径 = max(树形外扩, 该层实际需求)
+  const countByDepth = new Int32Array(n)
+  for (let i = 0; i < n; i++) countByDepth[g.depth[i]]++
+  const radiusAt = (d: number) =>
+    Math.max(R_BASE + d * R_STEP, Math.sqrt((countByDepth[d] * NODE_AREA) / Math.PI))
+
+  // 层高按**该层节点数**自适应：节点少→层薄，节点多→层厚。
+  // 避免"层距恒定但各层信息量差几倍"造成的底部糊、顶部尖。
+  let maxD = 0
+  for (let i = 0; i < n; i++) if (g.depth[i] > maxD) maxD = g.depth[i]
+  let cMax = 1
+  for (let d = 0; d <= maxD; d++) if (countByDepth[d] > cMax) cMax = countByDepth[d]
+  const layerY = new Float32Array(maxD + 1)
+  let accY = 0
+  for (let d = 0; d <= maxD; d++) {
+    layerY[d] = accY
+    accY += Y_GAP * (Y_MIN_RATIO + (1 - Y_MIN_RATIO) * Math.sqrt(countByDepth[d] / cMax))
+  }
+
+  // 每个节点占据的极坐标二维区域
+  const t0 = new Float32Array(n)
+  const t1 = new Float32Array(n)
+  const u0 = new Float32Array(n)
+  const u1 = new Float32Array(n)
+
+  // 一个节点拿到区域后，把自己的区域分给子节点
+  function place(v: number, a0: number, a1: number, b0: number, b1: number, level: number) {
+    t0[v] = a0
+    t1[v] = a1
+    u0[v] = b0
+    u1[v] = b1
+    const kids = g.treeChildren[v]
+    if (kids.length) assign(kids, a0, a1, b0, b1, level + 1)
+  }
+
+  // 二维切分（slice-and-dice）：沿区域"长边"按权重二分，递归到每个孩子一块
+  function assign(items: number[], a0: number, a1: number, b0: number, b1: number, level: number) {
+    if (items.length === 1) {
+      place(items[0], a0, a1, b0, b1, level)
+      return
+    }
+    const subs = g.subtreeSize
+    let total = 0
+    for (const k of items) total += subs[k]
+    let acc = 0
+    let cut = 1
+    for (let i = 0; i < items.length - 1; i++) {
+      acc += subs[items[i]]
+      if (acc * 2 >= total) {
+        cut = i + 1
+        break
+      }
+    }
+    let leftW = 0
+    for (let i = 0; i < cut; i++) leftW += subs[items[i]]
+    const frac = total > 0 ? leftW / total : 0.5
+
+    const R = radiusAt(level)
+    const arcLen = (a1 - a0) * ((b0 + b1) / 2) * R // 角向弧长
+    const radLen = (b1 - b0) * R // 径向长度
+
+    if (arcLen >= radLen) {
+      const mid = a0 + (a1 - a0) * frac
+      assign(items.slice(0, cut), a0, mid, b0, b1, level)
+      assign(items.slice(cut), mid, a1, b0, b1, level)
+    } else {
+      const mid = b0 + (b1 - b0) * frac
+      assign(items.slice(0, cut), a0, a1, b0, mid, level)
+      assign(items.slice(cut), a0, a1, mid, b1, level)
+    }
+  }
+
+  // 树根按主学科、再按下标排序
+  const roots = g.roots.slice().sort((a, b) => NODE_DISC[a] - NODE_DISC[b] || a - b)
+  if (roots.length) assign(roots, 0, Math.PI * 2, U_MIN, 1, 0)
+
+  // 区域中心 = 节点位置；r 由 u 决定（所以同一深度上半径各异 → 是"体"不是"面"）
+  let minY = Infinity
+  let maxY = -Infinity
+  for (let i = 0; i < n; i++) {
+    const d = g.depth[i]
+    const th = (t0[i] + t1[i]) / 2
+    const r = ((u0[i] + u1[i]) / 2) * radiusAt(d)
+    const y = layerY[d]
+    pos[i * 3] = Math.cos(th) * r
+    pos[i * 3 + 1] = y
+    pos[i * 3 + 2] = Math.sin(th) * r
+    if (y < minY) minY = y
+    if (y > maxY) maxY = y
+  }
+
+  // 垂直居中
+  const mid = (minY + maxY) / 2
+  for (let i = 0; i < n; i++) pos[i * 3 + 1] -= mid
+
+  return pos
+}

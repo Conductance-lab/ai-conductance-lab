@@ -1,0 +1,192 @@
+// 装配层：构图 → 布局 → 松弛 → 渲染；以及图例 / tooltip / 卡片 / 交互。
+import './style.css'
+import {
+  COURSE_MEMBERS,
+  COURSES,
+  DATA_SIGNATURE,
+  DISC_HEX,
+  DISCIPLINES,
+  GROUPS,
+  NODE_COURSES,
+  NODE_DISC,
+  NODES,
+  disciplineNameOf,
+} from './data'
+import { buildGraph, rolesOf, R_COURSE, R_DOWN, R_RELATED, R_SELF, R_UP, type Graph } from './graph'
+import { layout } from './layout'
+import { relax } from './relax'
+import { View } from './scene'
+
+// ── 构图 → 取坐标 ──
+// 坐标优先取自构建期烘好的 public/layout.json（`npm run precompute`）：
+// relax 是唯一随规模线性增长的瓶颈，烘过之后首屏只做一次 fetch + Float32Array 还原。
+// 指纹对不上（数据改过、没重跑预计算）或文件不存在时，自动退回现场计算。
+async function obtainLayout(g: Graph): Promise<{ pos: Float32Array; baked: boolean }> {
+  try {
+    const res = await fetch('layout.json', { cache: 'no-cache' })
+    if (res.ok) {
+      const baked = (await res.json()) as { signature: number; n: number; pos: number[] }
+      if (baked.signature === DATA_SIGNATURE && baked.n === g.n && baked.pos?.length === g.n * 3) {
+        return { pos: Float32Array.from(baked.pos), baked: true }
+      }
+      console.warn('[layout] public/layout.json 已过期（数据指纹不符），退回现场计算。请跑 `npm run precompute`。')
+    }
+  } catch {
+    /* 没有烘好的布局 —— 正常回退 */
+  }
+  const pos = layout(g)
+  relax(pos, g)
+  return { pos, baked: false }
+}
+
+const g = buildGraph()
+const { pos, baked } = await obtainLayout(g)
+
+const app = document.getElementById('app')!
+const view = new View(app, g, pos, DISC_HEX)
+if (baked) console.info('[layout] 使用构建期预计算坐标 public/layout.json')
+
+// ── 图例 ──
+const SAMPLE = '#63b3ed'
+const WHITE_RAMP = `linear-gradient(120deg,#ffffff 0%,#ffffff 18%,${SAMPLE} 100%)`
+const ROLE_LEGEND: [string, string][] = [
+  ['background:#ffffff', '选中（纯白）'],
+  [`background:${WHITE_RAMP};filter:brightness(.72)`, '前序（需先学）· 偏暗'],
+  [`background:${WHITE_RAMP};filter:brightness(1.45)`, '延伸（它解锁）· 偏亮'],
+  [`background:${SAMPLE}`, '同课程（纯学科色）'],
+]
+// 图例只列"实际用到的学科"（骨架有 92 个专业类，未收录的不占版面）
+const usedDisc = new Set<number>()
+for (let i = 0; i < g.n; i++) usedDisc.add(NODE_DISC[i])
+const groupBlocks = GROUPS.map(grp => {
+  const chips = DISCIPLINES.map((d, i) => ({ d, i }))
+    .filter(({ d, i }) => d.group === grp.code && usedDisc.has(i))
+    .map(({ d, i }) => `<span class="chip"><i style="background:${DISC_HEX[i]}"></i>${d.name}</span>`)
+    .join('')
+  return chips ? `<div class="g"><span class="gname">${grp.name}</span><span class="chips">${chips}</span></div>` : ''
+}).join('')
+const legendBox = document.getElementById('legend')!
+legendBox.innerHTML =
+  `<div class="legendbox" id="legendBox">` +
+  `<div class="lhead" id="legendToggle">图例<span id="legendArrow">▾</span></div>` +
+  `<div class="legendbody">` +
+  groupBlocks +
+  `<div class="ltitle">选中后（色相不变，只变白度 / 亮度）</div>` +
+  ROLE_LEGEND.map(([style, t]) => `<div><span class="dot" style="${style}"></span>${t}</div>`).join('') +
+  `<div class="note">越白＝离选中点越近；越远越显本学科色。边：冷色端＝前序 → 暖色端＝延伸</div>` +
+  `</div></div>`
+const legendEl = document.getElementById('legendBox')!
+document.getElementById('legendToggle')!.addEventListener('click', () => {
+  legendEl.classList.toggle('collapsed')
+  document.getElementById('legendArrow')!.textContent = legendEl.classList.contains('collapsed') ? '▸' : '▾'
+})
+
+// ── 状态 ──
+const tooltip = document.getElementById('tooltip')!
+const card = document.getElementById('card')!
+let hovered = -1
+let roles: Uint8Array | null = null
+
+const ROLE_LABEL: Record<number, string> = {
+  [R_SELF]: '选中',
+  [R_UP]: '前置（需先学）',
+  [R_DOWN]: '延伸（它解锁）',
+  [R_COURSE]: '同课程',
+  [R_RELATED]: '关联',
+}
+
+function showCard(i: number) {
+  const n = NODES[i]
+  const discs = n.disciplines.map(disciplineNameOf).join(' / ')
+  const courses = NODE_COURSES[i].map(ci => COURSES[ci].name)
+  const members = new Set<number>()
+  for (const c of NODE_COURSES[i]) for (const m of COURSE_MEMBERS[c]) members.add(m)
+  members.delete(i)
+  let up = 0
+  if (roles) for (let k = 0; k < roles.length; k++) if (roles[k] === R_UP) up++
+
+  card.classList.remove('hidden')
+  card.innerHTML = `
+    <span class="close" id="cardClose">✕</span>
+    <h2>${n.name}</h2>
+    <div class="en">${n.nameEn}</div>
+    <div class="tags">${n.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+    <div class="row">学科：${discs}</div>
+    <div class="row">课程：${courses.join(' · ')}</div>
+    <div class="counts">
+      同课程知识点：<b>${members.size}</b> 个<br/>
+      前置（需先学）：<b>${up}</b> 个<br/>
+      下游（依赖它）：<b>${g.closure[i]}</b> 个
+    </div>
+    <div class="empty-card">空白卡片<br/>（后续接入 AI 讲解）</div>
+  `
+  document.getElementById('cardClose')!.onclick = clearSelection
+}
+
+function select(i: number) {
+  roles = rolesOf(g, i, NODE_COURSES, COURSE_MEMBERS)
+  view.setRoles(roles, i)
+  view.setSelected(i)
+  showCard(i)
+}
+
+function clearSelection() {
+  roles = null
+  view.setRoles(null, -1)
+  view.setSelected(-1)
+  card.classList.add('hidden')
+}
+
+// ── 交互 ──
+const canvas = view.renderer.domElement
+
+canvas.addEventListener('pointermove', e => {
+  const i = view.pick(e.clientX, e.clientY)
+  if (i !== hovered) {
+    hovered = i
+    if (i >= 0) {
+      const n = NODES[i]
+      const role = roles ? roles[i] : 0
+      const label = ROLE_LABEL[role]
+      const badge = label ? `<span class="role">${label}</span>` : ''
+      tooltip.innerHTML = `${n.name}<span class="en">${n.nameEn}</span>${badge}`
+      tooltip.classList.remove('hidden')
+    } else {
+      tooltip.classList.add('hidden')
+    }
+  }
+  if (i >= 0) {
+    tooltip.style.left = `${e.clientX + 14}px`
+    tooltip.style.top = `${e.clientY + 14}px`
+  }
+})
+
+canvas.addEventListener('click', e => {
+  const i = view.pick(e.clientX, e.clientY)
+  if (i >= 0) select(i)
+  else clearSelection()
+})
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') clearSelection()
+})
+
+window.addEventListener('resize', () => view.resize(app.clientWidth, app.clientHeight))
+
+function tick() {
+  view.render()
+  requestAnimationFrame(tick)
+}
+tick()
+
+// 控制台自检 + 调试钩子
+let maxDepth = 0
+let maxSubtree = 0
+for (let i = 0; i < g.n; i++) {
+  if (g.depth[i] > maxDepth) maxDepth = g.depth[i]
+  if (g.subtreeSize[i] > maxSubtree) maxSubtree = g.subtreeSize[i]
+}
+console.log(
+  `[知识树] 知识点 ${g.n} · 树根 ${g.roots.length} 个 · 最大深度 ${maxDepth} · 最大子树 ${maxSubtree}`,
+)
+;(window as unknown as Record<string, unknown>).__tree = { g, pos, select, clearSelection, view }
