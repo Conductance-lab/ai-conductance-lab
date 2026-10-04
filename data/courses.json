@@ -128,6 +128,15 @@
     { "id": "sociology", "name": "社会学概论", "nameEn": "Introduction to Sociology", "stage": "undergrad", "disciplines": ["0303"], "prereqCourses": [] },
     { "id": "ethnology", "name": "民族学概论", "nameEn": "Introduction to Ethnology", "stage": "undergrad", "disciplines": ["0304"], "prereqCourses": ["sociology"] },
     { "id": "marxism_basic", "name": "马克思主义基本原理", "nameEn": "Basic Principles of Marxism", "stage": "undergrad", "disciplines": ["0305"], "prereqCourses": ["political_science"] },
-    { "id": "criminal_investigation", "name": "侦查学", "nameEn": "Criminal Investigation", "stage": "undergrad", "disciplines": ["0306"], "prereqCourses": ["criminal_law", "procedural_law"] }
+    { "id": "criminal_investigation", "name": "侦查学", "nameEn": "Criminal Investigation", "stage": "undergrad", "disciplines": ["0306"], "prereqCourses": ["criminal_law", "procedural_law"] },
+    { "id": "pedagogy", "name": "教育学原理", "nameEn": "Principles of Pedagogy", "stage": "undergrad", "disciplines": ["0401"], "prereqCourses": [] },
+    { "id": "educational_psychology", "name": "教育心理学", "nameEn": "Educational Psychology", "stage": "undergrad", "disciplines": ["0401"], "prereqCourses": ["psychology", "pedagogy"] },
+    { "id": "curriculum_theory", "name": "课程与教学论", "nameEn": "Curriculum and Instruction", "stage": "undergrad", "disciplines": ["0401"], "prereqCourses": ["pedagogy"] },
+    { "id": "education_history", "name": "中外教育史", "nameEn": "History of Chinese and Foreign Education", "stage": "undergrad", "disciplines": ["0401"], "prereqCourses": ["pedagogy"] },
+    { "id": "sports_science", "name": "运动生理学", "nameEn": "Exercise Physiology", "stage": "undergrad", "disciplines": ["0402"], "prereqCourses": [] },
+    { "id": "chinese_history", "name": "中国古代史", "nameEn": "Ancient Chinese History", "stage": "undergrad", "disciplines": ["0601"], "prereqCourses": [] },
+    { "id": "world_history", "name": "世界近现代史", "nameEn": "Modern and Contemporary World History", "stage": "undergrad", "disciplines": ["0601"], "prereqCourses": [] },
+    { "id": "historiography", "name": "史学概论", "nameEn": "Introduction to Historiography", "stage": "undergrad", "disciplines": ["0601"], "prereqCourses": [] },
+    { "id": "journalism", "name": "新闻传播学概论", "nameEn": "Introduction to Journalism and Communication", "stage": "undergrad", "disciplines": ["0503"], "prereqCourses": [] }
   ]
 }
