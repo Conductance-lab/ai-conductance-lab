@@ -80,13 +80,11 @@ const A_NODE_DIM = 0.2
 const A_EDGE_LIT = 1
 // ── 缩放/平移灵敏度（每屏幕像素的百分比，线性）────────────────────────────
 // 鼠标滚轮一格 ≈ 100px（Windows 普遍 100/120）；触控板每一步只有 1~10px。
-// 所以用 "单次像素量 ≥50" 分档：鼠标档 / 触控板档；Ctrl+滚轮 单独再细一档。
-//   |px| ≥ 50 且无 ctrl  → 0.0005/px  → 一格 5%（鼠标滚轮，保持原有手感）
-//   |px| ≥ 50 且带 ctrl  → 0.0002/px  → 一格 2%（Ctrl+滚轮）
-//   |px| <  50          → 0.004 /px  → 5px ≈ 2%（触控板双指滑 / 捏合）
-const ZOOM_PER_PX_MOUSE = 0.0005
-const ZOOM_PER_PX_CTRL = 0.0002
-const ZOOM_PER_PX_PAD = 0.004
+// → 用「deltaMode===0 且 |px| < 50」判定为**触控板**，它两个方向都做平移（自然滚动）。
+//   剩下进缩放的只有三种：鼠标滚轮 / Ctrl+滚轮（一格 100px）/ 双指捏合（几 px）。
+const ZOOM_PER_PX_MOUSE = 0.0005 // 鼠标滚轮：100px → 5%
+const ZOOM_PER_PX_CTRL = 0.0002 // Ctrl+滚轮（真滚轮一格）：100px → 2%
+const ZOOM_PER_PX_PAD = 0.004 // 触控板捏合（小步长）：5px → 2%
 // 平移阻尼：与 OrbitControls 的 dampingFactor 共用同一个值
 const PAN_DAMP = 0.08
 // 无关的线：同为默认线的约 60%，看得出"退到后面"，又不会断成一片黑
@@ -112,6 +110,10 @@ export class View {
   private pinchPrev = 0
   /** 中键拖动缩放的上一帧 y（<0 = 未在拖动） */
   private dollyDragY = -1
+  /** 触控板「黏性」：连续手势期间即使单次 delta 超过阈值也不当成鼠标滚轮
+   *  （快速双指滑动单次可达 60~100px，否则会在手势中途突然变成缩放） */
+  private padUntil = 0
+  private lastWheelAt = 0
   /** 节点材质：需要在默认态临时打开 depthWrite（见 setView 里的说明） */
   private nodeMat!: THREE.MeshLambertMaterial
   /** 边材质：同上 */
@@ -1053,26 +1055,35 @@ export class View {
 
   /**
    * 滚轮 / 触控板 / 捏合 都走这一个口子：
-   * - 触控板双指横滑（|deltaX| 明显大于 |deltaY|）→ 平移
-   * - 否则缩放：鼠标滚轮一格(≈100px) 5%；Ctrl+滚轮一格 2%；触控板捏合/小步长每 5px ≈ 2%
-   * - `deltaMode` 归一化：Firefox 可能给「行」(1) 或「页」(2) 单位
+   * - **触控板**（deltaMode=0 且单次步长 < 50px、无 ctrl）→ 两个方向都**平移**
+   *   （自然滚动：内容跟着手指走）。不能按 |deltaX|>|deltaY| 分流——斜滑会在平移/缩放间跳变。
+   * - **缩放**只留给：鼠标滚轮（一格≈100px = 5%）、Ctrl+滚轮（一格 = 2%）、
+   *   触控板/屏幕双指捏合（小步长 = 2%/5px）。
+   * - `deltaMode` 归一化：Firefox 可能给「行」(1) 或「页」(2)。
    */
   private onWheel(e: WheelEvent) {
     const c = this.controls
     if (!c.enabled) return
     e.preventDefault() // 同时拦住浏览器的 Ctrl+滚轮 页面缩放与两指返回手势
-    const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1)
-    const pxX = e.deltaX * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1)
-    if (!e.ctrlKey && Math.abs(pxX) > Math.abs(px) * 1.5 && Math.abs(pxX) > 0.5) {
-      this.panByPixels(-pxX, -px) // 手指往右滑 → 世界跟着往右
+    const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1
+    const px = e.deltaY * k
+    const pxX = e.deltaX * k
+    const now = performance.now()
+    // 判定触控板：像素模式 + 无 ctrl + 单次步长小；且给一段「黏性」窗口，
+    // 让同一串连续手势（可能夹着几个大步长）不被误判成鼠标滚轮。
+    const smallStep = e.deltaMode === 0 && Math.abs(px) < 50 && Math.abs(pxX) < 50
+    if (smallStep) this.padUntil = now + 600
+    const padGesture = e.deltaMode === 0 && !e.ctrlKey && (smallStep || (now < this.padUntil && now - this.lastWheelAt < 150))
+    this.lastWheelAt = now
+    // 触控板：**两个方向都平移**（自然滚动：内容跟着手指走）
+    // ⚠ 屏幕 y 轴向下、相机 up 向上，所以 y 要翻一次符号
+    if (padGesture) {
+      this.panByPixels(-pxX, px)
       return
     }
     if (!px) return
-    // 「鼠标滚轮」的判据：行/页模式（deltaMode≠0）**只会来自鼠标**；像素模式下再按量级分档
-    // （鼠标一格 ≈100px；触控板每步只有 1~10px）。⚠ 不能只看 px：Firefox 滚轮一行"3行=48px"
-    // 会落到触控板档里（实测把 5% 变成了 19%）。
-    const mouseLike = e.deltaMode !== 0 || Math.abs(px) >= 50
-    const per = mouseLike ? (e.ctrlKey ? ZOOM_PER_PX_CTRL : ZOOM_PER_PX_MOUSE) : ZOOM_PER_PX_PAD
+    // 剩下都是缩放：Ctrl+小步长 = 捏合档；Ctrl+一格 = Ctrl 滚轮档；无 Ctrl 的一格 = 鼠标滚轮档
+    const per = e.ctrlKey ? (Math.abs(px) >= 50 ? ZOOM_PER_PX_CTRL : ZOOM_PER_PX_PAD) : ZOOM_PER_PX_MOUSE
     this.zoomBy(1 + px * per) // 上滚（px<0）→ f<1 → 距离变小 = 放大
   }
 
