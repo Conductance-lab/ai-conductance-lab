@@ -10484,7 +10484,7 @@
     {
       "from": "ph_occupational",
       "to": "ph_health_edu",
-      "type": "prereq",
+      "type": "related",
       "status": "accepted",
       "source": "curriculum"
     },
