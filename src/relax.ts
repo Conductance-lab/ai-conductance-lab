@@ -1,19 +1,17 @@
-// 松弛层：以树布局为锚点做局部力松弛 —— 消重叠 + 关联自动靠拢 + **受控的高度自由**。
+// 松弛层：以树布局为锚点做局部力松弛 —— 消重叠 + 关联靠拢 + **受控的高度自由**。
 //
-// 不是纯力导向：x/z 有强锚点（保树形与位置稳定）；y 是自由的，但有**上限** ——
-//   节点最多偏离自己层平面 maxYDev（默认 5），所以层会自然起伏、却不会揉成一团。
-// 为什么需要上限：同层节点越多，三维互斥推动的次数越多，Y 漂移就会累积 ——
-//   实测 220 节点时曾把 depth0 铺开 52 单位（层距才 11），层次完全看不清。
-// 互斥力在 Y 方向另乘 yRepelFactor（默认 0.3），让节点优先在层内散开。
+// x/z 有锚点（保树形与位置稳定）；y 自由但有上限 maxYDev（同层节点越多、
+// 互斥推动次数越多，Y 漂移越会累积 —— 曾把 depth0 铺开 52 单位，层距才 11）。
 // 唯一硬约束是"前置必须低于后继"（Y 轴顺序投影），保证"基础 → 先进"不翻转。
 //
-// ── 为什么需要「前置边吸引」（必须有，否则布局会碎）──
-// 布局是沿**布局树**做的极坐标区域切分，而布局树里每个非根节点只认一个父
-// （graph.ts 的 treeParent）。全树 3994 条 prereq 边里只有 2942 条（= n − 根数）
-// 成了树边，**剩下 26% 是非树边**；而锚点只把节点钉在"区域中心"。
-// 若不给非树边任何横向力，这些边的两端就会永远分居树的两侧
-// （实测：非树边中位长 43.8、**5% 超过 150、最长 253**，而树边中位仅 15.4）。
-// 症状：节点看着孤悬在外，它的前置/后继却在很远的地方，怎么都不靠拢。
+// 两股**水平面**吸引力（**绝不碰 Y**，Y 被 depth 与顺序约束独占）：
+//   ① prereqRestLen 弹簧：沿**所有** prereq 边拉，超过静息长度才生效。
+//      必不可少 —— 布局是沿**布局树**做极坐标区域切分的，而布局树里每个非根
+//      节点只认一个父（graph.ts 的 treeParent），全树 26% 的 prereq 边是非树边，
+//      若没有这股力，它们的两端会永远分居树的两侧（实测最长 253，而树边中位 15）。
+//   ② 同课程凝聚：拉向本课程质心，治"同类散开"。
+// 每轮的位移上限 maxStep 就是安全兜底，**不需要给吸引力再加力上限**
+// （加过，实测反而更差：长边被压制，拉不回来）。
 //
 // 互斥用均匀空间网格加速：每轮 O(n)，而不是 O(n²)。
 import { COURSE_MEMBERS, NODE_COURSES } from './data'
@@ -45,15 +43,13 @@ export interface RelaxOptions {
   prereqStrength?: number
   /** 非树边（布局树不承认的那 ~26%）的强度倍率 —— 它们才是需要被拉回来的那些 */
   crossBoost?: number
-  /** 单条边每轮最大吸引系数：防止 250 单位的长边一次把整棵子树拽塌 */
-  prereqMaxForce?: number
 
   // ── 同课程凝聚（治"同类散开"）──
   /** 指向本课程质心的强度；0 = 关闭 */
   courseStrength?: number
   /** 死区：离质心水平距离小于它的节点完全不受力（保住课程内部的自然展布） */
   courseDeadZone?: number
-  /** 凝聚力的单轮上限 */
+  /** 凝聚力的单轮上限（实测必要：无上限会把课程压成团、最近距离从 5.2 掉到 3.9） */
   courseMaxForce?: number
 }
 
@@ -62,7 +58,7 @@ export function relax(pos: Float32Array, g: Graph, opts: RelaxOptions = {}): num
     iterations = 320,
     repelRadius = 16,
     repelStrength = 0.9,
-    anchorStrength = 0.12,
+    anchorStrength = 0.06,
     anchorYStrength = 0.006,
     relatedStrength = 0.07,
     minSepY = 4,
@@ -70,10 +66,9 @@ export function relax(pos: Float32Array, g: Graph, opts: RelaxOptions = {}): num
     yRepelFactor = 0.6,
     damping = 0.85,
     maxStep = 2.5,
-    prereqRestLen = 22,
+    prereqRestLen = 18,
     prereqStrength = 0.12,
     crossBoost = 3.5,
-    prereqMaxForce = 0.15,
     courseStrength = 0.2,
     courseDeadZone = 26,
     courseMaxForce = 0.05,
@@ -134,23 +129,19 @@ export function relax(pos: Float32Array, g: Graph, opts: RelaxOptions = {}): num
   const cellZ = new Int32Array(n)
   const near: number[] = []
 
-  // ── 同课程质心缓冲（每轮重算，O(n)）──
-  const courseCount = COURSE_MEMBERS.length
-  const cenX = new Float64Array(courseCount)
-  const cenZ = new Float64Array(courseCount)
-  const cenHas = new Uint8Array(courseCount)
+  // ── 同课程质心缓冲（只登记有成员的课程；每轮重算，O(n)）──
+  const activeCourses: number[] = []
+  for (let c = 0; c < COURSE_MEMBERS.length; c++) if (COURSE_MEMBERS[c].length) activeCourses.push(c)
+  const cenX = new Float64Array(COURSE_MEMBERS.length)
+  const cenZ = new Float64Array(COURSE_MEMBERS.length)
 
   let itersRun = 0
 
   for (let it = 0; it < iterations; it++) {
     itersRun = it + 1
     if (courseStrength > 0) {
-      cenX.fill(0)
-      cenZ.fill(0)
-      cenHas.fill(0)
-      for (let c = 0; c < courseCount; c++) {
+      for (const c of activeCourses) {
         const mem = COURSE_MEMBERS[c]
-        if (!mem.length) continue
         let sx = 0
         let sz = 0
         for (const m of mem) {
@@ -159,7 +150,6 @@ export function relax(pos: Float32Array, g: Graph, opts: RelaxOptions = {}): num
         }
         cenX[c] = sx / mem.length
         cenZ[c] = sz / mem.length
-        cenHas[c] = 1
       }
     }
     // 重建网格：计数 → 前缀和 → 填充（全部连续内存）
@@ -244,11 +234,10 @@ export function relax(pos: Float32Array, g: Graph, opts: RelaxOptions = {}): num
         dz += (pz[j] - pz[i]) * relatedStrength
       }
 
-      // ④ 前置边吸引（静息长度弹簧，只走水平面；Y 由深度与顺序约束独占）
-      //    树边很近（p50 15.4 < rest），基本不受力；真正被拉的是那些非树边。
+      // ④ 前置边吸引（静息长度弹簧，只走水平面）
+      //    树边很近（p50 < rest），基本不受力；真正被拉的是那些非树边。
       if (prereqStrength > 0) {
         const rest = prereqRestLen
-        const cap = prereqMaxForce
         const px0 = px[i]
         const pz0 = pz[i]
         for (let k = 0; k < 2; k++) {
@@ -260,8 +249,7 @@ export function relax(pos: Float32Array, g: Graph, opts: RelaxOptions = {}): num
             const ddz = pz[j] - pz0
             const d = Math.sqrt(ddx * ddx + ddz * ddz)
             if (d <= rest || d < 1e-6) continue
-            let f = ((d - rest) / d) * kk
-            if (f > cap) f = cap
+            const f = ((d - rest) / d) * kk
             dx += ddx * f
             dz += ddz * f
           }
@@ -275,23 +263,18 @@ export function relax(pos: Float32Array, g: Graph, opts: RelaxOptions = {}): num
         if (cs.length) {
           let tx = 0
           let tz = 0
-          let cnt = 0
           for (const c of cs) {
-            if (!cenHas[c]) continue
             tx += cenX[c]
             tz += cenZ[c]
-            cnt++
           }
-          if (cnt) {
-            const ddx = tx / cnt - px[i]
-            const ddz = tz / cnt - pz[i]
-            const d = Math.sqrt(ddx * ddx + ddz * ddz)
-            if (d > courseDeadZone) {
-              let f = ((d - courseDeadZone) / d) * courseStrength
-              if (f > courseMaxForce) f = courseMaxForce
-              dx += ddx * f
-              dz += ddz * f
-            }
+          const ddx = tx / cs.length - px[i]
+          const ddz = tz / cs.length - pz[i]
+          const d = Math.sqrt(ddx * ddx + ddz * ddz)
+          if (d > courseDeadZone) {
+            let f = ((d - courseDeadZone) / d) * courseStrength
+            if (f > courseMaxForce) f = courseMaxForce
+            dx += ddx * f
+            dz += ddz * f
           }
         }
       }
