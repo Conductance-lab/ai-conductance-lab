@@ -137,6 +137,11 @@
     { "id": "chinese_history", "name": "中国古代史", "nameEn": "Ancient Chinese History", "stage": "undergrad", "disciplines": ["0601"], "prereqCourses": [] },
     { "id": "world_history", "name": "世界近现代史", "nameEn": "Modern and Contemporary World History", "stage": "undergrad", "disciplines": ["0601"], "prereqCourses": [] },
     { "id": "historiography", "name": "史学概论", "nameEn": "Introduction to Historiography", "stage": "undergrad", "disciplines": ["0601"], "prereqCourses": [] },
-    { "id": "journalism", "name": "新闻传播学概论", "nameEn": "Introduction to Journalism and Communication", "stage": "undergrad", "disciplines": ["0503"], "prereqCourses": [] }
+    { "id": "journalism", "name": "新闻传播学概论", "nameEn": "Introduction to Journalism and Communication", "stage": "undergrad", "disciplines": ["0503"], "prereqCourses": [] },
+    { "id": "management_principles", "name": "管理学原理", "nameEn": "Principles of Management", "stage": "undergrad", "disciplines": ["1201"], "prereqCourses": [] },
+    { "id": "operations_research", "name": "运筹学", "nameEn": "Operations Research", "stage": "undergrad", "disciplines": ["1201"], "prereqCourses": ["math_linear_algebra"] },
+    { "id": "management_information_systems", "name": "管理信息系统", "nameEn": "Management Information Systems", "stage": "undergrad", "disciplines": ["1201"], "prereqCourses": ["cs_database"] },
+    { "id": "accounting", "name": "会计学", "nameEn": "Accounting", "stage": "undergrad", "disciplines": ["1202"], "prereqCourses": ["management_principles"] },
+    { "id": "corporate_finance", "name": "财务管理", "nameEn": "Corporate Finance", "stage": "undergrad", "disciplines": ["1202"], "prereqCourses": ["accounting"] }
   ]
 }
