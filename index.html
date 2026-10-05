@@ -19,6 +19,9 @@
         </h1>
       </div>
       <div id="panelBody">
+        <!-- 顶部状态条：**常驻在滑动 track 之外**，所以它自己永远不滑，
+             只会随着“选到第几级”增加/减少几格（内容由 panel.ts 的 renderCrumbs 生成）。 -->
+        <div id="crumbsBar"></div>
         <div id="navView">
           <div id="navTrack">
             <section class="screen"><div id="legend"></div></section>

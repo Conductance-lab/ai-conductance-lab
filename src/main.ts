@@ -62,6 +62,8 @@ const panel = createPanel(g, {
   onSelectDisc: di => setMode('disc', di),
   onSelectCourse: ci => setMode('course', ci),
   onSelectNode: i => setMode('node', i),
+  // 点状态条里的「类别」（门类名）→ 退回总目录（图例）重新选
+  onSelectCat: () => clearAll(),
 })
 // ⚠ 侧栏里的空白点击**什么都不做**（详见 panel.ts 里事件委托那段的说明）：
 //   取消高亮请点三维视图的空白处 / Esc。

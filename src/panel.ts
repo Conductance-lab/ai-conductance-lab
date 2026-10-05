@@ -39,9 +39,11 @@ export const ROLE_LABEL: Record<number, string> = {
 }
 
 export type PanelHooks = {
-  /** 点图例里的专业类 chip / 面包屑第一段 → 切到该专业类的课程列表 */
+  /** 点图例里的专业类 chip / 面包屑里的专业类 → 切到该专业类的课程列表 */
   onSelectDisc(di: number): void
-  /** 点课程行 / 面包屑第二段 */
+  /** 点顶部状态条里的**类别**（门类名）→ 退回总目录（图例）重新选 */
+  onSelectCat(): void
+  /** 点课程行 */
   onSelectCourse(ci: number): void
   /** 点知识点行 */
   onSelectNode(i: number): void
@@ -117,6 +119,7 @@ export function miniCourseCardHtml(mi: number): string {
 export function createPanel(g: Graph, hooks: PanelHooks): Panel {
   const panel = document.getElementById('panel')!
   const panelBody = document.getElementById('panelBody')!
+  const crumbsEl = document.getElementById('crumbsBar')!
   const navView = document.getElementById('navView')!
   const track = document.getElementById('navTrack')!
   const legend = document.getElementById('legend')!
@@ -124,9 +127,9 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
   const s3 = document.getElementById('scrNodes')!
   const letters = document.querySelectorAll<HTMLElement>('#logo .l1 i')
 
-  // ── 导航状态（只放"拼面包屑 / 判断换课"用的最小信息）──
+  // ── 导航状态（只放"拼状态条 / 判断换课"用的最小信息）──
   let level = 0 // 0 = 类别 · 1 = 课程 · 2 = 知识点
-  let lastDisc = 0 // 面包屑第一段：从哪个专业类进来的
+  let lastDisc = 0 // 状态条第①格：从哪个专业类进来的
   let curCourse = -1 // 当前看的是哪门课
   let curSel = -1 // 当前标出的知识点（-1 = 没选）
   let curDiscs: number[] = [] // 当前课涉及的专业类（>1 时显示「专业类更多」）
@@ -144,46 +147,41 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
   }
 
   /**
-   * 面包屑：**固定三格 + 小箭头**（过长用省略号，见 CSS 的 .cb）。
-   *   ① 类别（该专业类所属的门类，如 工学）—— 纯标签，不可点：
-   *      点它等于回图例，会顺手清掉三维高亮，容易误操作。
-   *   ② 专业类（涉及多个则换成「专业类更多」，点开展开全部；点它回到该类的课程列表）
-   *   ③ 课程（还没选具体课程时是暗色的「课程」= 当前正在浏览的层级）
-   * ★ 知识点**不进面包屑**（用户要求）：选中的那个知识点由下方列表里的高亮行表示。
+   * 顶部状态条（#crumbsBar）。
+   * ★ 它在**滑动 track 之外**（#navView 的兄弟）：内容怎么滑，它都纹丝不动，
+   *   只会随着"选到第几级"**增加 / 减少**几格（而不是跟着屏幕左右滑）：
+   *     第 0 层（图例）→ 空
+   *     第 1 层        → 类别 ▸ 专业类
+   *     第 2 层        → 类别 ▸ 专业类 ▸ 课程
+   * ★ 只写**真实选中的项**，不写层级占位名（用户要求：别出现「知识点」这类等级名）。
+   *   选中的知识点由下方列表的高亮行表示。
+   * 可点：类别（回总目录重选）、专业类（回该类的课程列表）、「专业类更多」（展开）。
    */
-  function crumbBar(courseName: string | null): string {
+  function renderCrumbs(courseName: string | null): void {
     const multi = curDiscs.length > 1
-    const group = GROUPS.find(gr => gr.code === DISCIPLINES[lastDisc].group)
-    const cat = `<span class="cb cat">${group ? group.name : ''}</span>`
-    const disc = multi
-      ? `<span class="cb more" data-more="1">专业类更多<i>${curDiscs.length}</i></span>`
-      : `<span class="cb link" data-disc="${lastDisc}">${DISCIPLINES[lastDisc].name}</span>`
-    const course = courseName
-      ? `<span class="cb last cur">${courseName}</span>`
-      : `<span class="cb last ph">课程</span>`
+    const segs: string[] = []
+    if (level > 0) {
+      const group = GROUPS.find(gr => gr.code === DISCIPLINES[lastDisc].group)
+      segs.push(`<span class="cb link" data-cat="1">${group ? group.name : ''}</span>`)
+      segs.push(
+        multi
+          ? `<span class="cb more${courseName ? '' : ' last'}" data-more="1">专业类更多<i>${curDiscs.length}</i></span>`
+          : `<span class="cb link${courseName ? '' : ' last'}" data-disc="${lastDisc}">${DISCIPLINES[lastDisc].name}</span>`,
+      )
+      if (courseName) segs.push(`<span class="cb last cur">${courseName}</span>`)
+    }
     const more =
-      multi && moreOpen
+      multi && moreOpen && level > 0
         ? `<div class="moreList">${curDiscs
             .map(d => `<span class="cb link" data-disc="${d}">${DISCIPLINES[d].name}</span>`)
             .join('')}</div>`
         : ''
-    return `<div class="crumbs">${cat}<i class="arw"></i>${disc}<i class="arw"></i>${course}</div>${more}`
+    crumbsEl.innerHTML = `<div class="crumbs">${segs.join('<i class="arw"></i>')}</div>${more}`
   }
 
-  /** 只重画面包屑（展开/收起「专业类更多」不重画整屏） */
+  /** 只重画状态条（展开/收起「专业类更多」不重画整屏） */
   function refreshCrumbs(): void {
-    const host = level === 2 ? s3 : s2
-    const old = host.querySelector('.crumbs')
-    if (!old) return
-    const courseName = level === 2 && curCourse >= 0 ? COURSES[curCourse].name : null
-    const oldMore = host.querySelector('.moreList') // 旧的展开列表要一起换掉，否则会残留/重复
-    const tmp = document.createElement('div')
-    tmp.innerHTML = crumbBar(courseName)
-    const frag = document.createDocumentFragment()
-    while (tmp.firstChild) frag.appendChild(tmp.firstChild)
-    old.parentElement!.insertBefore(frag, old)
-    old.remove()
-    oldMore?.remove()
+    renderCrumbs(level === 2 && curCourse >= 0 ? COURSES[curCourse].name : null)
   }
 
   /** 记住这门课涉及的专业类；若之前进来的那个不属于它，就退回它的第一个 */
@@ -209,7 +207,6 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
       for (let k = 0; k < roles.length; k++) if (roles[k] === R_UP) up++
     }
     s3.innerHTML = `
-      ${crumbBar(COURSES[ci].name)}
       <div class="stat">知识点 <b>${members.length}</b> 个 · 深度 <b>d${dmin} ~ d${dmax}</b></div>
       ${
         sel >= 0
@@ -235,6 +232,8 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
       const d = or.top < sr.top ? or.top - sr.top - pad : or.bottom > sr.bottom ? or.bottom - sr.bottom + pad : 0
       if (d) s3.scrollTop += d
     }
+    // 状态条不在这一屏里，单独画（此时 level 已经是 2）
+    renderCrumbs(COURSES[ci].name)
   }
 
   // ── 折叠逻辑（保留，但没有 UI 触发）：将来由动画调用 setCollapsed() ──
@@ -256,13 +255,14 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
     return chips ? `<div class="g"><span class="gname">${grp.name}</span><span class="chips">${chips}</span></div>` : ''
   }).join('')
 
-  // 事件全部委托：图例 chip、面包屑、课程行、知识点行。
+  // 事件全部委托：状态条（类别 / 专业类 / 更多）、图例 chip、课程行、知识点行。
   // ★ 点空白**什么都不做**（不回上一级、不清高亮）：侧栏是一片浮在地图上的卡片，
   //   空白处占比很大，误点到就"退一级"体验很差。（要取消高亮请点三维视图的空白处或 Esc。）
   panelBody.addEventListener('click', e => {
     const el = e.target as HTMLElement
     const chip = el.closest<HTMLElement>('.chip[data-disc]')
     if (chip) return hooks.onSelectDisc(Number(chip.dataset.disc))
+    if (el.closest('.cb[data-cat]')) return hooks.onSelectCat()
     if (el.closest('.cb[data-more]')) {
       moreOpen = !moreOpen
       refreshCrumbs()
@@ -294,6 +294,7 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
 
     showLegend() {
       go(0)
+      renderCrumbs(null)
     },
 
     /** 第 1 层：该专业类的课程列表（按含多少个知识点降序） */
@@ -309,7 +310,6 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
       for (const i of members) for (const c of NODE_COURSES[i]) byCourse.set(c, (byCourse.get(c) ?? 0) + 1)
       const list = [...byCourse.entries()].sort((a, b) => b[1] - a[1])
       s2.innerHTML = `
-        ${crumbBar(null)}
         <div class="stat">知识点 <b>${members.length}</b> 个 · 分布在 <b>${list.length}</b> 门课程</div>
         <div class="rows">${list
           .map(
@@ -320,15 +320,16 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
       `
       s2.scrollTop = 0
       go(1)
+      renderCrumbs(null) // 第 1 层只到「专业类」为止（课程还没选）
     },
 
     /** 第 2 层：该课程的知识点列表 */
     showCourseNodes(ci, sel = -1) {
       setCourse(ci)
       curSel = sel
+      go(2) // 先定层（renderCrumbs 要靠它判断画几格）
       renderNodes(ci, sel, null)
       s3.scrollTop = 0
-      go(2)
     },
 
     /** 第 2 层：从知识点反查它所在的课（当前这门课就含它则不换课） */
@@ -337,8 +338,8 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
       if (ci < 0) return
       setCourse(ci)
       curSel = i
+      go(2) // 同上：先定层再画（renderNodes 里会画状态条）
       renderNodes(ci, i, roles)
-      go(2)
     },
   }
 }

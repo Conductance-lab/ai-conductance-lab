@@ -234,7 +234,15 @@ body.is-right-out #hudBody {
   overscroll-behavior: contain;
 }
 
-/* ── 面包屑：固定三格（类别 ▸ 专业类 ▸ 课程）+ 小箭头，过长用省略号 ── */
+/* 顶部状态条：**常驻在滑动 track 之外**（#navView 的兄弟），所以它自己永远不滑。
+   固定占位（min-height）—— 第 0 层内容为空时也留着这条高度，
+   这样"内容滑进来"时不会把下面的列表整体顶下去，看上去更稳。 */
+#crumbsBar {
+  flex: 0 0 auto;
+  min-height: 25px;
+}
+
+/* ── 状态条里的一格一格（类别 ▸ 专业类 ▸ 课程）+ 小箭头，过长用省略号 ── */
 .crumbs {
   display: flex;
   align-items: center;
@@ -244,16 +252,12 @@ body.is-right-out #hudBody {
   line-height: 1.5;
   min-width: 0;
 }
-/* 三格默认可收缩（超长截断）；箭头不参与伸缩，保证永远看得见 */
+/* 各格默认可收缩（超长截断）；箭头不参与伸缩，保证永远看得见 */
 .cb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
-/* ① 类别（工学 / 理学…）：纯标签，不可点 */
-.cb.cat { color: #8fa6c4; font-weight: 600; }
-/* ③ 课程：最后一格吃剩余宽度，长名才截得晚一点 */
+/* 最后一格吃剩余宽度，长名才截得晚一点 */
 .cb.last { flex: 1 1 auto; }
-/* 已经选定某门课 = 当前位置 */
+/* 当前位置（已选定的课程） */
 .cb.cur { color: #e6ecf5; font-weight: 600; }
-/* 还没选课时的占位（「课程」= 正在浏览的层级） */
-.cb.ph { color: #8fa6c4; font-weight: 600; }
 .cb.link { color: #8fd0ff; cursor: pointer; border-bottom: 1px dotted rgba(143, 208, 255, 0.45); }
 .cb.link:hover { color: #fff; background: rgba(120, 160, 220, 0.26); border-bottom-color: transparent; }
 .cb.more { color: #9be7d8; cursor: pointer; border-bottom: 1px dotted rgba(155, 231, 216, 0.5); }
