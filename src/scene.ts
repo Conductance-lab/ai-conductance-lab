@@ -1,5 +1,6 @@
 // 渲染：InstancedMesh 节点 + 单个 LineSegments 边。
 // 高亮只改颜色缓冲、选中只改两个实例的矩阵 —— 都不重建几何。
+// ⚑ 交互/输入的完整设计说明（含平台限制与测试陷阱）见下方「输入与交互」注释块 —— 改输入前必读。
 import * as THREE from 'three'
 import { MOUSE } from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
@@ -79,19 +80,75 @@ const A_NODE_RELATED = 0.8
 // 定格在 0.2 —— 明显退到后面，但依旧看得见个体。
 const A_NODE_DIM = 0.2
 const A_EDGE_LIT = 1
+// ═════════════════════════════════════════════════════════════════════════════
+//  输入与交互 —— **改这一块之前请先读完整块**（后续可能由其他 AI 重构）
+// ═════════════════════════════════════════════════════════════════════════════
+//
+// 一、映射总表（只有这四件事，用户明确要求"只保留这些，其他判定逻辑一概取消"）
+//   滚轮（带档位）  → 缩放      0.0005/px，一格 ≈100px = 5%
+//   滑动（其余滚动）→ 二维平移  横 / 竖 / 斜同一条路径，不做轴向判断
+//   左键拖          → 旋转      OrbitControls.mouseButtons.LEFT  = ROTATE
+//   右键拖          → 平移      OrbitControls.mouseButtons.RIGHT = PAN
+//   双指捏合        → 缩放      Chrome 给捏合事件补 ctrlKey（触摸屏捏合走 pointer）
+//
+// 二、为什么「滚轮」和「滑动」能分开 —— 只有一条判据
+//   浏览器没有"这是触控板还是滚轮"的字段（见第三条），只能看**事件自身的形状**：
+//   `wheelDelta` 由浏览器从"滚轮档位（ticks）"算出 —— 只有**有档位的真滚轮**才有档位数，
+//   触控板/触摸屏是精确滚动、没有档位，浏览器只能退回 `wheelDelta = -delta`。于是：
+//     真滚轮 → |wheelDelta| / |delta| > 1   （Windows 1.2 = 120/100；Linux ≈2.26；macOS ≈3.0）
+//     滑动   → 恒为 1.0                     （同一台机器 310 条真机事件的实测比值）
+//   判据 = 比值 > 1.05，与"一格多少像素"无关 ⇒ 换平台/换机器都不用改常数。
+//   ⚠ 不要改回"看 deltaMode / 步长 ≥ N px" 去猜（两个坑都踩过、修过）：
+//     · 「纯竖直且 |Δy| ≥ 90 = 滚轮」→ 触控板快速竖滑会被误判成缩放；
+//     · 让 deltaMode ≠ 0 优先 → Firefox / Linux 上**触控板也可能给行模式**，
+//       会把滑动误判成滚轮（比第一条更隐蔽）。
+//   ⚠ 拿不到 wheelDelta（wd = 0）时本判据恒为 false → 一切当滑动；
+//     这是极简方案的代价，用 `?wheel=zoom` 手工兜底即可（见第五条）。
+//
+// 三、平台事实（已实测，别再试图"找出设备字段"）
+//   · `WheelEvent` 的全部 56 个可见属性里**没有任何设备/来源字段**；唯一沾边的
+//     `sourceCapabilities` 在鼠标与触控板两条路径上**都是 null**。
+//   · 触控板在 Windows 上不向页面发 pointer/touch 事件（系统把它当"鼠标 + 滚轮"），
+//     所以连 `pointerType` 也用不上。
+//   · Windows 把触控板双指拖动**模拟成滚轮**，且**一次手势只报一个主轴**（起手锁轴）：
+//     竖滑起手后再横滑，横向分量在驱动层就丢了 —— 平台限制，JS 无解，只能抬手重起
+//     （起手就是斜的则两轴都能出现，已实测）。
+//     ⇒ 别为"竖滑中途转横滑"写补偿逻辑 —— 数据根本拿不到。
+//
+// 四、触摸屏（pointer 事件，与 wheel 无关）
+//   · 单指旋转、双指拖动平移 由 OrbitControls 负责（TOUCH.TWO = DOLLY_PAN；
+//     `enableZoom=false` 只挡掉了它自己的 3D 缩放，平移仍在）。
+//   · 两指捏合缩放由我们自己实现（touchPts / pinchPrev）：**触点数变化时只重算基准、
+//     不施加缩放**，否则加第 3 指或抬掉基准指会瞬间跳变。
+//   · 触摸没有 hover：main.ts 里 `pointerType !== 'mouse'` 时不弹 tooltip。
+//   · 页面滚动/双击放大 由 OrbitControls 设的 `touch-action: none` 挡住。
+//   · ⚠ 测试陷阱：合成 `PointerEvent` 的 pointerId 不是"活动指针"，OrbitControls 的
+//     `onPointerDown` 里 `setPointerCapture` 会抛 NotFoundError 并**中断它的手势状态机**
+//     —— 表现为"双指平移不工作"的假故障。复现真机条件：测试前把
+//     `canvas.setPointerCapture = () => {}` / `releasePointerCapture = () => {}` 置空
+//     （pointerId = 1 恰好是鼠标的活动指针，不会抛；真机触摸是真实 pointerId，也不会）。
+//
+// 五、已知失效场景与兜底
+//   · 无极/平滑滚轮（档位是小数 → 比值 ≈ 1.0）→ 被当滑动（平移）
+//   · macOS Magic Mouse（属"精确滚动"，与触控板同一路径）→ 平移（语义上可接受）
+//   · 其它未预料的设备：`?wheel=zoom` / `?wheel=pan` 强制全部缩放/全部平移，
+//     或运行时 `__tree.view.wheelMode = 'pan'`；这是唯一 100% 可靠的办法。
+//
+// 六、改完之后怎么验证（不要靠肉眼）
+//   · 缩放：读 `camera.position.distanceTo(controls.target)` 的比值（期望 0.9500 / 0.9800 / 0.5000 …）
+//   · 平移：取一个世界固定点投影成 NDC，位移应为 ±2Δ/H（x 轴再除以画幅比），
+//     并且要等 `zoomTarget === 0 && panPending ≈ 0` 再读数（阈值太松只会量到"部分位移"）
+//   · 设备判据：真值取「wheelDelta 是 120 的整数倍 = 整数档位 = 真滚轮」这一独立事实
+//     （别用被测函数自己当下真值）
+// ═════════════════════════════════════════════════════════════════════════════
+
 // ── 缩放灵敏度（每屏幕像素的百分比，线性）──
 const ZOOM_PER_PX_MOUSE = 0.0005 // 滚轮缩放：100px → 5%
 const ZOOM_PER_PX_CTRL = 0.0002 // Ctrl+滚轮 / 捏合里的"一整格"：100px → 2%
 const ZOOM_PER_PX_PAD = 0.004 // 捏合小步长：5px → 2%
 const CTRL_NOTCH_PX = 80 // 上面两档只看步长：|Δy| ≥ 它 = 一整格
-// ── 唯一的判据：有没有「滚轮档位」 ──
-// `wheelDelta` 由浏览器从"滚轮档位（ticks）"算出：只有**有档位的真滚轮**才有档位数，
-// 触控板/触摸屏是精确滚动、无档位，浏览器只能退回 `wheelDelta = -delta`。所以：
-//   真滚轮 → |wheelDelta| / |delta| > 1（Windows 1.2 / Linux 2.26 / macOS 3.0）
-//   滑动   → 恒为 1.0
-// 一条比值即可，与"一格多少像素"无关，换平台/换机器都不用改。
+/** 第二条唯一判据的阈值（依据见上方「输入与交互」第二/五条） */
 const WD_RATIO_MIN = 1.05
-// 手动开关（可选，默认 auto）：`?wheel=zoom` / `?wheel=pan` 强制全部缩放/全部平移
 /** 老式的 wheelDeltaX/Y（已废弃但各浏览器都还在）——TS 的 WheelEvent 里没声明 */
 type LegacyWheel = WheelEvent & { wheelDeltaX?: number; wheelDeltaY?: number }
 // 平移阻尼：与 OrbitControls 的 dampingFactor 共用同一个值
@@ -1061,10 +1118,9 @@ export class View {
   }
 
   /**
-   * 滚轮 / 触控板 / 触摸屏 的唯一入口。这里只做两件事：
-   *   **滚轮 → 缩放**，**滑动 → 二维平移**
+   * 滚轮 / 滑动 的唯一入口。这里只做两件事：**滚轮 → 缩放**，**滑动 → 二维平移**
    *（左键旋转 / 右键平移在 OrbitControls 里，见构造函数的 mouseButtons）。
-   * 分开这两件事只用**一条**判据：带"滚轮档位"的是真滚轮（见 isMouseWheel）。
+   * 分开这两件事只用**一条**判据（原理与平台依据见文件上方「输入与交互」第二/三条）。
    */
   private onWheel(e: WheelEvent) {
     const c = this.controls
@@ -1092,7 +1148,10 @@ export class View {
     if (px || pxX) this.panByPixels(pxX, -px)
   }
 
-  /** 唯一的判据：带「滚轮档位」（|wheelDelta| / |delta| > 1）= 真滚轮；滑动恒为 1.0 */
+  /**
+   * 唯一判据：带「滚轮档位」（|wheelDelta| / |delta| > 1）= 真滚轮；滑动恒为 1.0。
+   * ⚠ 别在这里加"兜底判据"（deltaMode / 步长阈值）—— 原因与踩过的坑见上方「输入与交互」第二条。
+   */
   private isMouseWheel(e: WheelEvent, px: number, pxX: number): boolean {
     const le = e as LegacyWheel
     const wd = Math.max(Math.abs(le.wheelDeltaY ?? 0), Math.abs(le.wheelDeltaX ?? 0))
@@ -1101,9 +1160,11 @@ export class View {
   }
 
   /**
-   * 触摸屏。OrbitControls 已负责**单指旋转**与**双指拖动平移**
-   *（它内部 `TOUCH.TWO = DOLLY_PAN`，`enableZoom=false` 只挡掉了它的 3D 缩放，平移仍在），
+   * 触摸屏（路线见文件上方「输入与交互」第四条）。
+   * OrbitControls 已负责**单指旋转**与**双指拖动平移**
+   *（它内部 `TOUCH.TWO = DOLLY_PAN`，`enableZoom=false` 只挡掉它自己的 3D 缩放，平移仍在），
    * 这里只补它被挡掉的那一条：**两指捏合缩放**（指针事件自带两指坐标）。
+   * ⚠ 测试用合成 PointerEvent 时要先屏蔽 setPointerCapture（否则会中断 OrbitControls 的手势）。
    */
   private onGestureDown(e: PointerEvent) {
     if (!this.controls.enabled) return
