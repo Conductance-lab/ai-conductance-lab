@@ -102,20 +102,24 @@ const detail = createDetail({
  *   split  ：默认 —— 左一（Logo 下的图例/卡片）+ 右一（课程列表）
  *   docked ：**只在右一里点选课程**时进入 —— 左一向左滑出窗口，右二从右一底下向左滑出
  *            （右一本身不动）
- *   folded ：默认态（未选任何内容）下点空白 —— 左右两栏一起收起，只留左上 Logo 与右上徽标
- *   user   ：点右上徽标 —— 右大栏展开（宽度 = 右一 + 右二），里面是个人页面
+ *   rightout：**在左栏点类别 / 在图中点知识点 / 进“所属标准课程”态**时进入 ——
+            右一向**右**滑出窗口（与左一滑出窗口完全同一套节奏与距离），只留右上徒标；
+            左一仍然在场（它正显示着对应的卡片）
+ *   folded ：默认态（未选任何内容）下点空白 —— 左右两栏一起收起，只留左上 Logo 与右上徒标
+ *   user   ：点右上徒标 —— 右大栏展开（宽度 = 右一 + 右二），里面是个人页面
  *   ★ 规则：再点其它课程不变布局（也没有动画）；点空白 / Esc / 取消选中 → 回 split。
  */
-let layoutMode: 'split' | 'docked' | 'user' | 'folded' = 'split'
+let layoutMode: 'split' | 'docked' | 'user' | 'folded' | 'rightout' = 'split'
 /** 进"个人页面"前是哪一种，退出来回到它 */
 let layoutBeforeUser: 'split' | 'docked' = 'split'
 
-function setLayout(next: 'split' | 'docked' | 'user' | 'folded') {
+function setLayout(next: 'split' | 'docked' | 'user' | 'folded' | 'rightout') {
   if (next === layoutMode) return // 同一种就不做事（也就不会重复触发动画）
   if (next === 'user') layoutBeforeUser = layoutMode === 'docked' ? 'docked' : 'split'
   layoutMode = next
   const b = document.body.classList
   b.toggle('is-docked', next === 'docked')
+  b.toggle('is-right-out', next === 'rightout')
   b.toggle('is-user', next === 'user')
   b.toggle('is-folded', next === 'folded')
   // ★ 各个栏的显隐**全由 CSS 过渡驱动**（body 类 + #panelBody/#hudBody/#detail/#user 的
@@ -179,9 +183,10 @@ function setMode(next: ViewMode, id: number, members: readonly number[] | null =
     detail.showMini(id) // 右二装同一张卡（内容是同一段 HTML）
   } else panel.showLegend()
   hud.setActive(next === 'set' ? id : -1)
-  // ★ 布局：只有"在右栏点选课程"才切到右置两级栏；其它选择（图例 / 卡片链接 / 树节点）
-  //   一律回到双栏。在个人页面里不改布局（退出来的时候再回到进去前的样子）。
-  if (layoutMode !== 'user') setLayout(next === 'set' ? 'docked' : 'split')
+  // ★ 布局：在右一里点选课程 → 左一向左滑出（docked）；
+  //   在左栏点类别 / 在图中点知识点 / 进标准课程态 → 右一向右滑出（rightout）；
+  //   其它（取消选中）→ 回双栏。在个人页面里不改布局（退出来时再回到进去前的样子）。
+  if (layoutMode !== 'user') setLayout(next === 'set' ? 'docked' : next === 'none' ? 'split' : 'rightout')
   // 状态一变，指针下那个节点可能刚变成「不可交互」→ 先收掉 tooltip，等下一次 pointermove 再决定
   hovered = -1
   tooltip.classList.add('hidden')

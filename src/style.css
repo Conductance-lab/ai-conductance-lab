@@ -135,6 +135,15 @@ body.is-docked #panelBody {
   pointer-events: none;
   transition: transform var(--slide), opacity .2s ease, visibility 0s linear .34s;
 }
+/* 右一**向右滑出窗口**：在左栏点类别 / 在图中点知识点 / 进标准课程态时用。
+   与左一的写法完全对称（同 --slide、同“整块移出窗口”的距离、同 visibility 延时）。 */
+body.is-right-out #hudBody {
+  transform: translateX(calc(100% + 48px));
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform var(--slide), opacity .2s ease, visibility 0s linear .34s;
+}
 
 /* 卡片：复用外层卡片底，这里只要排版（✕ 关闭需要定位上下文）。
    ★ #detail（右二）装的是**同一段卡片 HTML**（panel.ts 的 miniCourseCardHtml），
@@ -236,6 +245,8 @@ body.is-docked #panelBody {
 /* 两级栏 / 大栏：右侧整块（630 + 边距）都占掉了，中缝只剩 [0, 视口-646] */
 body.is-docked #hint,
 body.is-user #hint { left: calc(50% - 323px); }
+/* 右一推出后：只剩左栏，中缝 = [左栏右边缘 316, 视口右侧] */
+body.is-right-out #hint { left: calc(50% + 158px); max-width: calc(100vw - 360px); }
 #panel.collapsed ~ #hint { left: 50%; }
 body.is-user #panel.collapsed ~ #hint { left: calc(50% - 323px); }
 
@@ -520,6 +531,8 @@ body.is-user #hudBody { transform: translateX(26px); }
            ② 右一（#hud）**原样不动** —— 它本身没有被操作、内容也没重载，
               所以不做任何放大/淡入，只把位置让给右二
            ③ 右二（#detail）从**右一底下**向左滑出来，停在右一左边
+   rightout：body.is-right-out —— 左栏点类别 / 图中点知识点 / 标准课程态：
+           右一（#hudBody）向**右滑出窗口**，只留右上徒标（写法与左一对称）
    user  ：body.is-user —— 个人页面大栏（#user）出现，宽 630 = 320 + 10 + 300，
            正好盖住右一 + 右二 那块地方；左上 Logo 留下。 */
 
