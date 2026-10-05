@@ -33,7 +33,8 @@ export type Hud = {
    * 圆钮就围成一圈**七段分明的色环** —— 与 Logo 字母用同一套颜色、同一个顺序。
    * ⚠ 钮在 #searchTop（不属于任何一栏），但颜色与 Logo 同源，所以照样由这里注入。
    */
-  paintSearchRing(colors: string[]): void
+  /** 把主题色（底盘七个根色）写进 :root，供色环 / 把手箭头 / 确定钮共用（见实现） */
+  paintThemeColors(colors: string[]): void
 }
 
 export function createHud(hooks: HudHooks): Hud {
@@ -190,17 +191,24 @@ export function createHud(hooks: HudHooks): Hud {
       if (d) listEl.scrollTop += d
     },
     setTab,
-    paintSearchRing(colors) {
-      // ★ 搜索钮在**页面顶部正中**（#searchTop），不属于任何一栏，但它的色环与 Logo 同源，
-      //   所以仍由这里注入（顺带避开 hud 那层 pointer-events:none 的限制）。
-      const el = document.querySelector<HTMLElement>('#searchTop .searchBtn')
-      if (!el || !colors.length) return
-      // 七个**硬边**扇区（跟底盘一样是分块的，不是渐变）：`色 起点% 终点%` 逐段拼给 conic-gradient
+    paintThemeColors(colors) {
+      // ★ 主题色的**唯一注入点**：把底盘七个根色写进 <html>，供三处共用
+      //   ① 顶部搜索钮的七色环　② 星辰模式提问条的「确定」钮（同一套环）
+      //   ③ 两个折叠把手的箭头渐变。写 :root 而不是某个元素 ⇒ 三处一份来源。
+      //   （搜索钮在页面顶部正中，不属于任何一栏，仍由这里注入，顺带避开 hud 那层 pointer-events:none。）
+      if (!colors.length) return
+      const root = document.documentElement
       const n = colors.length
-      const ring = colors
-        .map((c, i) => `${c} ${((i / n) * 100).toFixed(2)}% ${(((i + 1) / n) * 100).toFixed(2)}%`)
-        .join(', ')
-      el.style.setProperty('--ring', ring)
+      // 七个**硬边**扇区（跟底盘一样是分块的，不是渐变）：`色 起点% 终点%` 逐段拼给 conic-gradient
+      root.style.setProperty(
+        '--ring',
+        colors
+          .map((c, i) => `${c} ${((i / n) * 100).toFixed(2)}% ${(((i + 1) / n) * 100).toFixed(2)}%`)
+          .join(', '),
+      )
+      // 把手箭头渐变：取色环上**正好相对**的两档（区分度最大，又同源）
+      root.style.setProperty('--rail-a', colors[0] ?? '#5eead4')
+      root.style.setProperty('--rail-b', colors[Math.floor(n / 2)] ?? '#a78bfa')
     },
   }
 }

@@ -190,7 +190,7 @@ export function createSidebar(
     // 手动切页签 = "我要看清单"：把排布从 detail 退回 pair，**不清选课、不动左栏**
     onTabChange: () => showList(),
   })
-  hud.paintSearchRing(view.deckHex) // 顶部正中搜索钮的色环（与 Logo 字母同源）
+  hud.paintThemeColors(view.deckHex) // 主题色注入 :root：搜索钮七色环 / 确定钮 / 把手箭头（与 Logo 字母同源）
 
   // 详情卡：is-pair 时从清单底下滑出停在清单左边；is-detail 时占右 1 位（清单滑出）
   const detail = createDetail({

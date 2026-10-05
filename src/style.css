@@ -202,6 +202,16 @@ body.is-left #panelBody {
 .rail:hover { color: #fff; background: rgba(20, 30, 50, 0.62); border-color: rgba(150, 190, 240, 0.5); }
 .rail:focus-visible { outline: 2px solid rgba(120, 200, 255, 0.75); outline-offset: 2px; }
 .rail .chev { width: 14px; height: 14px; transform: rotate(180deg); transition: transform .22s ease; }
+/* ★ 箭头颜色改用**主题色渐变**：两个颜色取自七色环上正好相对的两档（区分度最大，又同源），
+   左右两个把手是**镜像**的 —— 同一对颜色、相反方向，形成"一套系统"而不只是两个色调。
+   ⚠ 颜色从 --rail-a / --rail-b 取（由 hud.paintThemeColors 从底盘七个根色注入到 :root）；
+     给 <stop> 上色走 CSS 而不是写属性，才能让变量生效。 */
+#railL .chev stop:first-of-type { stop-color: var(--rail-a, #5eead4); }
+#railL .chev stop:last-of-type { stop-color: var(--rail-b, #a78bfa); }
+#railR .chev stop:first-of-type { stop-color: var(--rail-b, #a78bfa); }
+#railR .chev stop:last-of-type { stop-color: var(--rail-a, #5eead4); }
+/* 箭头已不是 currentColor，hover 的亮度反馈改在这里给 */
+.rail:hover .chev { filter: brightness(1.35) saturate(1.1); }
 #railL { left: 0; border-left: 0; border-radius: 0 10px 10px 0; }
 #railR { right: 0; border-right: 0; border-radius: 10px 0 0 10px; }
 /* 箭头朝向 = "点击后这一栏会去的方向"：
@@ -950,21 +960,52 @@ body.is-ask #hint { opacity: 0; transition: opacity var(--slide) ease; }
 .askX { font-size: 13px; }
 .askGo {
   flex: 0 0 auto;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
   height: 34px;
-  padding: 0 15px;
+  padding: 0;
   border: 0;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgba(94, 234, 212, 0.95), rgba(56, 189, 248, 0.9));
-  color: #06202b;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
+  border-radius: 50%;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
+  /* ★ 与顶部搜索钮**同一套**七色环（--ring 由 hud.paintThemeColors 从底盘七个根色注入）：
+     分块硬边扇区，不是渐变 —— 与底盘 / Logo 的取色逻辑完全一致。
+     中间一颗对勾 = "确认"，hover 时与搜索钮同一种反馈（色环转、图标反向转）。 */
+  background: conic-gradient(from -90deg, var(--ring, #5eead4 0 33%, #60a5fa 33% 66%, #a78bfa 66% 100%));
+  box-shadow:
+    0 0 0 1px rgba(150, 210, 255, 0.35),
+    0 0 14px rgba(94, 234, 212, 0.28),
+    0 4px 14px rgba(0, 0, 0, 0.4);
   transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
 }
-.askGo:hover { transform: translateY(-1px); filter: brightness(1.06); }
-.askGo:active { transform: scale(.97); }
+/* 内圈玻璃：只留 3px 当环，其余盖掉 */
+.askGo::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: rgba(8, 14, 26, 0.86);
+}
+.askGo .tick {
+  position: relative;
+  width: 17px;
+  height: 17px;
+  color: #eaf3ff;
+  transition: color .16s;
+}
+.askGo:hover {
+  animation: ringSpin 7s linear infinite;
+  filter: brightness(1.08);
+  box-shadow:
+    0 0 0 1px rgba(190, 235, 255, 0.6),
+    0 0 20px rgba(94, 234, 212, 0.5),
+    0 4px 14px rgba(0, 0, 0, 0.4);
+}
+.askGo:hover .tick { animation: ringSpinBack 7s linear infinite; color: #fff; }
+.askGo:active { transform: scale(.96); }
+.askGo:focus-visible { outline: 2px solid rgba(120, 200, 255, 0.8); outline-offset: 3px; }
 
 /* ── 回复窗 ── */
 .askCard {

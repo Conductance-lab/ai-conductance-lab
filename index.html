@@ -41,12 +41,26 @@
          该侧收起时贴屏幕边缘，展开时贴到那一栏的内边缘（位移由 CSS 按 body 类驱动）。
          雪佛龙箭头指向 = 点击后这一栏要去的方向（指向内=收起，指向外=展开）。 -->
     <button type="button" id="railL" class="rail" title="展开 / 收起左侧栏" aria-label="展开或收起左侧栏">
-      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="url(#railGradL)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <!-- ★ 箭头用"主题色渐变"：取七色环上正好相对的两档（--rail-a / --rail-b，由 CSS 上色；
+             这里的 stop-color 只是兜底）。右把手是它的**镜像** —— 同一对颜色、相反方向。 -->
+        <defs>
+          <linearGradient id="railGradL" gradientUnits="userSpaceOnUse" x1="7" y1="5" x2="17" y2="19">
+            <stop offset="0" stop-color="#5eead4" />
+            <stop offset="1" stop-color="#a78bfa" />
+          </linearGradient>
+        </defs>
         <path d="M15 4 7 12l8 8" />
       </svg>
     </button>
     <button type="button" id="railR" class="rail" title="展开 / 收起右侧栏" aria-label="展开或收起右侧栏">
-      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="url(#railGradR)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <defs>
+          <linearGradient id="railGradR" gradientUnits="userSpaceOnUse" x1="17" y1="5" x2="7" y2="19">
+            <stop offset="0" stop-color="#5eead4" />
+            <stop offset="1" stop-color="#a78bfa" />
+          </linearGradient>
+        </defs>
         <path d="M15 4 7 12l8 8" />
       </svg>
     </button>
