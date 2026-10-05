@@ -208,8 +208,12 @@ function applyLayout(): void {
   const r = rightOpen && !userOpen
   c.toggle('is-left', l)
   c.toggle('is-right', r)
-  c.toggle('is-pair', r && rightStack === 'pair')
-  c.toggle('is-detail', r && rightStack === 'detail')
+  // ★ 排布类（is-pair / is-detail）**只由 rightStack 决定**，不随 rightOpen 一起消失：
+  //   右栏收起时如果把它摘掉，`#hud .hudScroll` 那条"清单滑出屏外"的规则会一起失效
+  //   → 卡片会先跳回原位再跟着容器折出去（用户报的"折叠时课程列表闪一下"）。
+  //   现在收起只是让 #hudBody / #detail 各自滑出窗口，清单保持"一直在屏外"。
+  c.toggle('is-pair', rightStack === 'pair')
+  c.toggle('is-detail', rightStack === 'detail')
   c.toggle('is-folded', !l && !r && !userOpen)
   c.toggle('is-user', userOpen)
   // 详情卡右上角：占着右 1 位（场景 B/C）时是 → ，其余是 ✕

@@ -190,8 +190,8 @@ body.is-left #panelBody {
 body.is-left #railL { left: 316px; }
 body.is-left #railL .chev { transform: rotate(0deg); }
 /* 右栏内边缘随排布变：只有清单 → 911；清单+详情 → 601；详情占右1位 → 931 */
-body.is-right #railR { right: 336px; }
-body.is-right.is-pair #railR { right: 646px; }
+body.is-right #railR { right: 316px; }
+body.is-right.is-pair #railR { right: 626px; }
 body.is-right.is-detail #railR { right: 316px; }
 #railR .chev { transform: rotate(0deg); } /* 右栏收起 → ‹（指向屏幕内 = 拉出来） */
 body.is-right #railR .chev { transform: rotate(180deg); } /* 右栏展开 → ›（指向屏幕外 = 推回去） */
@@ -472,10 +472,10 @@ body.is-user .rail { opacity: 0; pointer-events: none; }
   position: fixed;
   pointer-events: none;
   /* 居中在"两边卡片之间剩下的那条缝"里，避免压到任何一块。
-     ⚠ 每种布局占掉的宽度不同，下面按 leftOpen / rightOpen / rightStack 逐种算中心：
-       · 两边都在（左栏 16..316、右栏 911..1231）→ 缝 [316,911] 中心 613.5 = 50% − 10
-       其它情况见下面几条规则（都是 1247 宽下实测出来的偏移）。 */
-  left: calc(50% - 10px);
+     ★ 三列宽度统一为 300（左栏 16..316 · 右栏 931..1231 · 详情卡 300）——
+       所以"两边都在"时缝 = [316, 931]，中心正好落在视口中心。
+     其它布局占掉的宽度不同，逐种列在下面（均为 1247 宽下实测）。 */
+  left: 50%;
   bottom: 14px;
   transform: translateX(-50%);
   z-index: 10;
@@ -486,15 +486,16 @@ body.is-user .rail { opacity: 0; pointer-events: none; }
   text-align: center;
   line-height: 1.6;
 }
-/* 左栏收起（默认）：只剩右边那一块，缝 = [0, 911] */
-body:not(.is-left) #hint { left: calc(50% - 168px); }
+/* 左栏收起（默认）：只剩右边那一块，缝 = [0, 931] */
+body:not(.is-left) #hint { left: calc(50% - 158px); }
 /* 右栏也收起（一键全部折叠）：两边都没有东西，居中 */
 body.is-folded #hint { left: 50%; }
-/* 清单 + 详情并列：右侧整块 630 被占，缝 = [0, 601]（左栏也在时是 [316,601]） */
-body.is-pair:not(.is-left) #hint { left: calc(50% - 323px); }
-body.is-left.is-pair #hint { left: calc(50% - 165px); }
+/* 清单 + 详情并列（右侧整块 610 = 300 + 10 + 300 被占）：缝 = [0, 621]（左栏也在时 [316,621]）
+   ⚠ 要带上 is-right：右栏收起时这些排布类还留着（见 applyLayout），但那时候应居中。 */
+body.is-right.is-pair:not(.is-left) #hint { left: calc(50% - 313px); }
+body.is-right.is-left.is-pair #hint { left: calc(50% - 155px); }
 /* 详情占右 1 位：右边只占 [931,1231] */
-body.is-detail:not(.is-left) #hint { left: calc(50% - 158px); }
+body.is-right.is-detail:not(.is-left) #hint { left: calc(50% - 158px); }
 
 /* ── 右上角悬浮卡片：用户状态 + 课列表 ──
    ★ 这里**没有整块大面板**：容器完全透明、不吃指针事件，
@@ -506,7 +507,10 @@ body.is-detail:not(.is-left) #hint { left: calc(50% - 158px); }
   top: 16px;
   bottom: 16px;
   z-index: 10;
-  width: 320px;
+  /* ★ 三个列表列宽**统一 300**（用户要求）：左栏 #panel、右栏 #hud、详情卡 #detail。
+     个人页 #user = 单列的 2 倍 = 600。改这个数字要同步：
+     #detail 的 right/translateX、#railR 的偏移、#hint 各偏移、#user 宽度。 */
+  width: 300px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -584,7 +588,7 @@ body.is-right #hudBody {
 }
 /* ⚠⚠ 双状态（is-detail）下必须把 #hudBody 变成不吃指针 ——
    #hud 的 z-index(10) **高于** #detail(9)（卡片是从清单底下滑出来的），
-   所以整块 320×699 的空容器正好盖在卡片右半边上面；它一旦是 auto，
+   所以整块 300×699 的空容器正好盖在卡片右半边上面；它一旦是 auto，
    卡片里那些落在 x>911 的控件（右上角 → 就是）点不到，反而被转成了"点空白"。
    ⇒ 这里改成 none，让点击穿到卡片；可见的两个胶囊有自己的 pointer-events:auto，
      不会因为父层 none 而失效（pointer-events 允许子元素覆盖）。 */
@@ -861,13 +865,16 @@ body.is-detail #hudBody { pointer-events: none; }
        吃掉过详情卡右半边的点击 —— 都是"看起来没东西、实际可点"的空盒子导致的。
    ══════════════════════════════════════════════════════════════════════════ */
 
-/* 详情卡（#detail）：基础位 right:346 = 紧贴清单左边，起点再 translateX(330px)
-   → 正好叠在右 1 的位置上（z-index 9 < #hud 的 10 → 它真的在清单"底下"）；
+/* 详情卡（#detail）：基础位 right:326 = 紧贴清单左边（16 + 300 + 10），
+   起点再 translateX(310px)（= 326 − 16）→ 正好叠在右 1 的位置上
+   （z-index 9 < #hud 的 10 → 它真的在清单"底下"）；
    节奏与左栏完全一致（同 --slide、零延迟），两边同起同止。
+   ⚠ 三个列表（左栏 / 清单 / 详情卡）宽度**统一 300**，改列宽要同步改：
+     这里的 right / translateX、两个 #railR 的偏移、#hint 的各偏移、#user 的 2× 宽。
    ⚠ 知识点详情**没有**第二块面板：它就地展开在左栏列表里（见 panel.ts 的 nodeInfoHtml / .nd）。 */
 #detail {
   position: fixed;
-  right: 346px; /* = 16 + 320 + 10：紧贴右一左边 */
+  right: 326px; /* = 16 + 300 + 10：紧贴清单左边 */
   top: 105px; /* ← 只是初始值，detail.ts 会实测课程列表顶部再对齐（不写死） */
   bottom: 16px;
   z-index: 9;
@@ -882,12 +889,15 @@ body.is-detail #hudBody { pointer-events: none; }
   overflow-x: hidden;
   opacity: 0;
   visibility: hidden;
-  transform: translateX(330px) scale(.98);
+  transform: translateX(310px) scale(.98);
   pointer-events: none;
   transition: transform var(--slide), opacity .2s ease, visibility 0s linear .34s;
 }
-/* 场景 A（body.is-pair）：从清单底下向左滑出来，停在清单左边 */
-body.is-pair #detail {
+/* 场景 A（body.is-pair）：从清单底下向左滑出来，停在清单左边。
+   ⚠ 必须同时有 is-right —— 右栏收起（一键折叠 / 点右侧把手）时这两个排布类
+     是**留着**的（见 main.ts 的 applyLayout），但卡片得跟着一起消失，
+     否则右栏收起后它会孤零零留在原地。 */
+body.is-right.is-pair #detail {
   opacity: 1;
   visibility: visible;
   transform: none;
@@ -897,20 +907,35 @@ body.is-pair #detail {
 
 /* ★ 场景 B / C（body.is-detail）—— 左 1（知识点）+ 右 1 位上的课程详情：
    · 右栏里的**课程清单向右滑出**（连同它自己的 snap 滚动一起带走）
-   · 课程卡滑到**右 1 的位置**：基础位 right:346 再 translateX(330px) → right:16
-   两条 transform 用同一个 --slide、零延迟，所以看上去就是"整体向右滑"。 */
+   · 课程卡滑到**右 1 的位置**：基础位 right:326 再 translateX(310px) → right:16
+   两条 transform 用同一个 --slide、零延迟，所以看上去就是"整体向右滑"。
+   ⚠ 这条**不**带 is-right：右栏收起时清单必须**继续留在屏外**（否则会先跳回来
+     再折出去 —— 用户报过"折叠时课程列表突然跳出来闪一下"）。
+     容器 #hudBody 自己会随 is-right 消失，两者叠加就是"清单从头到尾没见过"。 */
 body.is-detail #hud .hudScroll {
   transform: translateX(calc(100% + 32px));
   opacity: 0;
   pointer-events: none;
   transition: transform var(--slide), opacity .2s ease;
 }
-body.is-detail #detail {
+body.is-right.is-detail #detail {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transform: translateX(330px);
+  transform: translateX(310px);
   transition: transform var(--slide), opacity .2s ease, visibility 0s linear 0s;
+}
+/* 右栏收起（一键全部折叠 / 点右侧把手）时，详情卡也跟着滑出窗口右侧 ——
+   与两层栏同一个 --slide，看上去就是"两侧一起收"。
+   （起点是基础位 right:326，位移 310 + 自身宽 300 + 32 = 642 → 左边缘落在 1263，完全出窗）
+   ⚠ 必须放在上面两条可见规则**之后**（同样的选择器权重，靠顺序取胜）。 */
+body.is-pair:not(.is-right) #detail,
+body.is-detail:not(.is-right) #detail {
+  transform: translateX(calc(310px + 100% + 32px));
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform var(--slide), opacity .2s ease, visibility 0s linear .34s;
 }
 
 /* 右上徽标里唯一可点的那块（点它进/退个人页面大栏） */
@@ -918,15 +943,16 @@ body.is-detail #detail {
 #hudTop .ubadge:focus-visible { outline: 2px solid rgba(120, 200, 255, 0.7); outline-offset: 3px; }
 
 /* ── 个人页面「大栏」（user.ts 生成内容）──
-   宽度 = 右一栏(320) + 间距(10) + 右二栏(300) = 630，右边缘与右一栏对齐：
-   它正好盖在"两级栏"那块地方上，开/关时看不到错位的卡片。 */
+   宽度 = **单列表宽的 2 倍**（用户要求：三列都是 300 → 这里 600），right 与右栏对齐。
+   ⚠ 大栏打开时两层侧栏都是"收起"状态（见 applyLayout），所以它下面是空的，
+     不需要再和两级栏精确对齐。 */
 #user {
   position: fixed;
   right: 16px;
   top: 16px;
   bottom: 16px;
   z-index: 11; /* 盖过 #panel / #hud */
-  width: min(630px, calc(100vw - 32px));
+  width: min(600px, calc(100vw - 32px));
   padding: 16px 18px 18px;
   border-radius: 12px;
   border: 1px solid rgba(120, 160, 220, 0.28);
@@ -974,7 +1000,7 @@ body.is-user #user {
 #user .uclose { flex: 0 0 auto; padding: 0 4px; cursor: pointer; color: #7d8ca3; font-size: 14px; }
 #user .uclose:hover { color: #fff; }
 
-/* 设置分区：两列网格，用上 630 的宽度 */
+/* 设置分区：两列网格，用上 600 的宽度 */
 #user .ugrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 26px; margin-top: 14px; }
 #user .ublock h3 { margin: 0 0 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #7f92ab; }
 #user .urow {
