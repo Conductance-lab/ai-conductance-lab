@@ -34,7 +34,7 @@ canvas { display: block; }
   top: 16px;
   bottom: 16px; /* 高度撑满视口：内容多少都保持同一条整栏 */
   z-index: 10;
-  width: 272px;
+  width: 300px;
   display: flex;
   flex-direction: column;
   padding: 14px 14px 12px;
@@ -166,8 +166,8 @@ canvas { display: block; }
 #hint {
   position: fixed;
   /* 居中在"面板右侧的剩余区域"，避免压到面板；面板折叠后回到视口正中。
-     152px = 面板左间距 16 + 宽度 272 / 2 */
-  left: calc(50% + 152px);
+     166px = 面板左间距 16 + 宽度 300 / 2 */
+  left: calc(50% + 166px);
   bottom: 14px;
   transform: translateX(-50%);
   z-index: 10;
