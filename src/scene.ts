@@ -36,6 +36,13 @@ const R_SELECTED = 3
 // ★ 0.75 = 内容只占自由带的 ~3/4（用户要求"目标基本上在画面的 0.7~0.8 范围内显示，
 //   不能放得太大"）；留出的余量也正好给"画面平移比侧栏慢半拍"当安全边。
 const FIT_NODE_MAX = 0.75
+/**
+ * 聚焦（点课程 / 学科）时的画幅：比全览再小一档。
+ * 用户反馈"点课程或学科时自动算出来的内容在画面中占比太大"→ 相机站得更远、内容显得更小，
+ * 大约 1.5 倍 → 画幅目标 = 0.75 / 1.5 = 0.5（内容只占自由带一半）。
+ * ⚠ 全览（frameCamera）仍用 FIT_NODE_MAX，两者不要混。
+ */
+const FOCUS_FIT_MAX = FIT_NODE_MAX / 1.5
 /** 聚焦时"这簇内容有没有明显长轴"的阀值：水平面内 主/次 特征值比小于它就不转方位角 */
 const FOCUS_ISOTROPY = 1.35
 /**
@@ -43,15 +50,16 @@ const FOCUS_ISOTROPY = 1.35
  *   有些目标（单个知识点、或各向同性的一簇）算出来的方向与当前机位**一模一样** →
  *   切换时角度永远不动、只有距离在变，看着很"死"。所以每次聚焦都加一点随机偏角，
  *   让画面顺带缓慢地转一点点（走的是同一条缓入缓出，所以是"缓慢的角度变化"）。
- *   幅度刻意很小：只是让每次切换不重样，不会把用户转晕。
+ *   幅度：±16° / ±5°（用户看过第一版 ±8° / ±2.5° 后说"不太明显，提升一档到两倍"）。
  */
-const FOCUS_JITTER_AZIM = (8 * Math.PI) / 180
-const FOCUS_JITTER_ELEV = (2.5 * Math.PI) / 180
+const FOCUS_JITTER_AZIM = (16 * Math.PI) / 180
+const FOCUS_JITTER_ELEV = (5 * Math.PI) / 180
 // ── 镜头缓动（"变换时间要比侧栏转换更慢"：侧栏 --slide 是 .34s）──
+// ★ 用户要求"整个缓动动画更缓慢一些"：0.8 / 0.9 → 1.2 / 1.4
 /** 秒：画面平移（setViewOffset 那条路）的缓入缓出时长 */
-const PAN_DUR = 0.8
+const PAN_DUR = 1.2
 /** 秒：镜头聚焦（target + 机位 + 朝向）的缓入缓出时长 */
-const MOVE_DUR = 0.9
+const MOVE_DUR = 1.4
 /**
  * 标准视角：方位角 36°（沿用原来的构图）、俯角 11°。
  * 原来那个 (0.55, 0.37, 0.73) 相当于 ~22° 俯角，用户嫌"俯角太大"→ 要求"看得更平、
@@ -249,6 +257,12 @@ export class View {
     toDir: THREE.Vector3
     fromD: number
     toD: number
+    /** 这趟要框住的点（x,y,z 平铺）；锚点停稳后按最终自由带重算 toD 要用（见 applyMove） */
+    pts: readonly number[] | null
+    /** 重算时的画幅目标（聚焦 = FOCUS_FIT_MAX，全览 = FIT_NODE_MAX） */
+    maxTarget: number
+    /** 登记时的自由带标识（变了说明侧栏还在动） */
+    bandKey: number
   } | null = null
   /** 方向插值用的临时向量（不和 tmpDir / tmpFit 抢） */
   private readonly tmpA = new THREE.Vector3()
@@ -256,6 +270,8 @@ export class View {
   private readonly tmpC = new THREE.Vector3()
   /** 旋转轴临时量（只 slerpDir 用 —— 别和输出向量用同一个，会自己覆盖自己） */
   private readonly tmpAxis = new THREE.Vector3()
+  /** 上一帧的自由带标识（用来判断锚点是否已经停稳，见 applyMove） */
+  private lastBandKey = -1
   /** fitDistance 里的临时向量（每帧可能调，避免反复分配） */
   private readonly tmpFit = new THREE.Vector3()
   /**
@@ -964,7 +980,7 @@ export class View {
       this.controls.target.copy(center)
       this.controls.update()
     } else {
-      this.startMove(center, dir, dist)
+      this.startMove(center, dir, dist, nodes)
     }
   }
 
@@ -1004,13 +1020,19 @@ export class View {
   /**
    * 解一个距离：让 `pts`（x,y,z 平铺的世界点）**全部落进自由区**。
    * 判据：自由区在 NDC 里是 [cx−hw, cx+hw] × [cy−hh, cy+hh]（±1 = 画布边缘），
-   *   m = 所有点里 max(|px−cx|/hw, |py−cy|/hh)，越界就 >1；目标是 m = FIT_NODE_MAX（顶满不越界）。
+   *   m = 所有点里 max(|px−cx|/hw, |py−cy|/hh)，越界就 >1；目标是 m = maxOut（默认全览的
+   *   FIT_NODE_MAX，聚焦传 FOCUS_FIT_MAX 让内容显得更小）。
    * 求解：**二分**（m 关于 dist 单调递减），24 次即可到 ~1e-7 相对精度。
-   *   ⚠ 别用 `dist ← dist·m/FIT_NODE_MAX` 那种乘性不动点迭代：近距离时 m 陡升，
+   *   ⚠ 别用 `dist ← dist·m/maxOut` 那种乘性不动点迭代：近距离时 m 陡升，
    *     它会左右震荡永不收敛（实测在 86 ↔ 203 之间来回弹，最后停在完全不贴合的 203）。
    * ⚠ 自由区由 setFrameAnchor 给，侧栏一开就能把内容"挤"到没被遮住的那一侧 —— 这是有意的。
    */
-  private fitDistance(pts: readonly number[], center: THREE.Vector3, dir: THREE.Vector3): number {
+  private fitDistance(
+    pts: readonly number[],
+    center: THREE.Vector3,
+    dir: THREE.Vector3,
+    maxOutTarget: number = FIT_NODE_MAX,
+  ): number {
     const el = this.renderer.domElement
     const W = el.clientWidth || 1
     const H = el.clientHeight || 1
@@ -1018,6 +1040,16 @@ export class View {
     //   结尾必须原样还回去 —— 否则调用方（focusOn）的缓动起点已经被挪到终点了，缓动形同虚设。
     const keepPos = this.camera.position.clone()
     const keepQuat = this.camera.quaternion.clone()
+    // ★★ 测量期间把投影平移对到**锚点目标值**：appliedShift 是缓动后的实际值，可能还在
+    //   追赶 anchor（画面平移 1.2s、聚焦 1.4s）—— 拿"平移中间态"的画面去量、却用锚点目标值
+    //   当窗口中心，量出来的 m 是错的（实测差了 7%，内容比要求的 0.5 胖一圈）。
+    //   量完立刻还原，渲染用的仍然是缓动值。
+    const keepShift = { ...this.appliedShift }
+    const wantShift = { x: Math.round(this.anchor.offsetX), y: Math.round(this.anchor.offsetY) }
+    if (wantShift.x !== keepShift.x || wantShift.y !== keepShift.y) {
+      this.appliedShift = wantShift
+      this.applyViewOffset()
+    }
     // 自由区中心（NDC）与半宽高（NDC；= 自由区尺寸 / 画布尺寸）
     const cx = (this.anchor.offsetX * 2) / W
     const cy = (-this.anchor.offsetY * 2) / H
@@ -1044,20 +1076,25 @@ export class View {
       const d = p.set(pts[i] - center.x, pts[i + 1] - center.y, pts[i + 2] - center.z).length()
       if (d > radius) radius = d
     }
-    // 高界：从包围球初值往外推，直到内容真的装得下（m ≤ FIT_NODE_MAX）
+    // 高界：从包围球初值往外推，直到内容真的装得下（m ≤ maxOutTarget）
     let hi = (radius / Math.sin(THREE.MathUtils.degToRad(this.camera.fov) / 2)) * 1.08
-    for (let k = 0; k < 24 && measure(hi) > FIT_NODE_MAX; k++) hi *= 1.35
+    for (let k = 0; k < 24 && measure(hi) > maxOutTarget; k++) hi *= 1.35
     // 低界：取高界的一个零头即可（不去试探 0：太近时投影数值会给得很夸张，且没必要）
     let lo = hi * 1e-3
     for (let k = 0; k < 24; k++) {
       const mid = (lo + hi) / 2
-      if (measure(mid) > FIT_NODE_MAX) lo = mid
+      if (measure(mid) > maxOutTarget) lo = mid
       else hi = mid
     }
     // 还原相机（只还位置/朝向；target 由调用方决定，这里从头到尾没碰过）
     this.camera.position.copy(keepPos)
     this.camera.quaternion.copy(keepQuat)
     this.camera.updateMatrixWorld(true)
+    // 还原投影平移（渲染用的是缓动值，不是锚点目标值）
+    if (this.appliedShift.x !== keepShift.x || this.appliedShift.y !== keepShift.y) {
+      this.appliedShift = keepShift
+      this.applyViewOffset()
+    }
     return hi
   }
 
@@ -1135,9 +1172,11 @@ export class View {
   /**
    * 缓动聚焦到"某个模式下的那批内容"（侧栏**明确点选**时才调，见 sidebar.ts）。
    *   · 中心 = 这批点的包围盒中心；
-   *   · 角度 = `bestDirFor()`：挑一个**好展示的角度**（沿内容长轴的垂向看，俯角收到 CAM_ELEV）；
-   *   · 距离 = 沿该方向把内容装到自由带的 FIT_NODE_MAX（0.75）画幅（fitDistance，二分求解）；
-   *   · 缓动 = **缓入缓出**（MOVE_DUR = 0.9s，比侧栏 .34s 慢），只动 target / 方位 / 距离，
+   *   · 角度 = `bestDirFor()`：挑一个**好展示的角度**（沿内容长轴的垂向看，俯角收到 CAM_ELEV），
+   *     再叠 `jitterDir()` 的随机微扰（让每次切换角度都缓慢动一点）；
+   *   · 距离 = 沿该方向把内容装到自由带的 **FOCUS_FIT_MAX（= 0.75/1.5 = 0.5）** 画幅
+   *     （fitDistance 二分求解；比全览再远 1.5 倍，所以点课程/学科时内容显得更小）；
+   *   · 缓动 = **缓入缓出**（MOVE_DUR = 1.4s，比侧栏 .34s 慢得多），只动 target / 方位 / 距离，
    *     **焦段（camera.fov）恒定不变**；
    *   · 只有一个点时无法求"装进画幅"与"长轴"，改用固定近景倍率（FOCUS_SINGLE_FACTOR）。
    * ★ 这是**一次性动作**，不是状态：不记任何"已缩放"，也不会在别处自动恢复；
@@ -1178,9 +1217,10 @@ export class View {
       return
     }
     const center = box.getCenter(new THREE.Vector3())
-    // ★ 先挑"好展示"的方位（bestDirFor），再叠随机微扰 —— 即使是各向同性的一簇也会有一点偏角
+    // ★ 先挑"好展示"的方位（bestDirFor），再叠随机微扰 —— 即使是各向同性的一簇也会有一点偏角；
+    //   画幅用 FOCUS_FIT_MAX（比全览再小一档，用户要求"内容显得更小，大概 1.5 倍"）
     const dir = this.jitterDir(this.bestDirFor(pts, center), this.tmpB)
-    this.startMove(center, dir, this.fitDistance(pts, center, dir))
+    this.startMove(center, dir, this.fitDistance(pts, center, dir, FOCUS_FIT_MAX), pts, FOCUS_FIT_MAX)
   }
 
   /**
@@ -1241,7 +1281,13 @@ export class View {
   }
 
   /** 从**当前机位**缓动到 (center 沿 dir 距离 dist)，缓入缓出 MOVE_DUR */
-  private startMove(center: THREE.Vector3, dir: THREE.Vector3, dist: number): void {
+  private startMove(
+    center: THREE.Vector3,
+    dir: THREE.Vector3,
+    dist: number,
+    pts: readonly number[] | null = null,
+    maxTarget: number = FIT_NODE_MAX,
+  ): void {
     const c = this.controls
     // 目的距离可能远小于当前 minDistance（贴得很近的一簇），先把范围放开，
     // 否则 controls.update() 会把机位夹回去、缓动被"顶着"走
@@ -1257,9 +1303,17 @@ export class View {
       toDir: dir.clone().normalize(),
       fromD,
       toD: Math.max(1e-3, dist),
+      pts,
+      maxTarget,
+      bandKey: this.bandKey(),
     }
     this.zoomTarget = 0 // 别和滚轮缩放的阻尼打架
     this.panPending.set(0, 0, 0)
+  }
+
+  /** 自由带标识（spanW + offsetX 合成一个数）—— 只用来判"变了没 / 停稳了没" */
+  private bandKey(): number {
+    return this.anchor.spanW * 1e4 + this.anchor.offsetX
   }
 
   /** 用户一动手就放弃程序化的聚焦（滚轮 / 拖拽 / 触屏手势都会调它） */
@@ -1288,6 +1342,17 @@ export class View {
     const m = this.move
     if (!m) return
     const c = this.controls
+    // ★ 聚焦那一刻侧栏可能还在滑（自由带在变）→ 当时算出的画幅是"旧带"的。
+    //   等锚点停稳（连续两帧一致）就按**最终**自由带重算一次距离，否则内容会偏大/偏小；
+    //   toD 是插值终点、改它位置连续（只是速度有个小拐点），不会跳。
+    const key = this.bandKey()
+    if (m.pts && key !== m.bandKey && key === this.lastBandKey) {
+      m.bandKey = key
+      m.toD = Math.max(1e-3, this.fitDistance(m.pts, m.toT, m.toDir, m.maxTarget))
+      c.minDistance = Math.min(c.minDistance, m.toD * 0.8)
+      c.maxDistance = Math.max(c.maxDistance, m.toD * 1.2)
+    }
+    this.lastBandKey = key
     const p = (performance.now() - m.t0) / 1000 / MOVE_DUR
     const e = easeInOut(p < 0 ? 0 : p > 1 ? 1 : p)
     c.target.lerpVectors(m.fromT, m.toT, e)
