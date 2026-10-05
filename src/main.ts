@@ -80,6 +80,8 @@ const hud = createHud({
   // 点右上角徒标（头像 / 昵称 / 点·元）→ 进/退「个人页面」大栏
   onToggleUser: () => setLayout(layoutMode === 'user' ? layoutBeforeUser : 'user'),
 })
+// 搜索圆钮的色环：与 Logo 字母共用底盘七色（顺序也一致）
+hud.paintSearchRing(view.deckHex)
 /** 选中一门课：已经在高亮同一门时再点 = 取消 */
 function selectMini(mi: number) {
   if (mode === 'set' && modeId === mi) clearAll()

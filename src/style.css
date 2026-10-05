@@ -323,8 +323,52 @@ body.is-user #panelBody { transform: translateX(-26px); }
 body.is-folded #hudBody,
 body.is-user #hudBody { transform: translateX(26px); }
 
-/* ② 两个入口胶囊（也是独立小块，不做成一整条 tab 栏） */
+/* ①②③ 侧边栏顶部一行：搜索圆钮 + 两个入口胶囊（都是独立小块） */
 #hud .hudTabs { flex: 0 0 auto; display: flex; gap: 8px; }
+
+/* 搜索圆钮：外面一圈**七个根色的色环**（颜色/顺序由 main.ts 的 view.deckHex 注入 --ring），
+   里面一层玻璃，最里面是放大镜。hover 时整圈慢慢转、放大镜反向转，颜色不停。 */
+#hud .search {
+  flex: 0 0 auto;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 31px;
+  height: 31px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  /* ⚠ #hud 是 pointer-events:none 的（空白处要让给三维视图），
+     可点的小块必须各自打开，否则点上去会被画布接走 */
+  pointer-events: auto;
+  background: conic-gradient(from -90deg, var(--ring, #5eead4 0 33%, #60a5fa 33% 66%, #a78bfa 66% 100%));
+  box-shadow:
+    0 0 0 1px rgba(150, 210, 255, 0.35),
+    0 0 14px rgba(94, 234, 212, 0.3),
+    0 6px 18px rgba(0, 0, 0, 0.4);
+  transition: box-shadow .2s ease, transform .18s ease;
+}
+/* 内圈玻璃（盖掉环的中心，只留 2.5px 当环） */
+#hud .search::before {
+  content: '';
+  position: absolute;
+  inset: 2.5px;
+  border-radius: 50%;
+  background: rgba(10, 16, 30, 0.8);
+  backdrop-filter: blur(6px) saturate(1.2);
+}
+#hud .search .ic { position: relative; width: 15px; height: 15px; color: #eaf3ff; transition: color .16s; }
+#hud .search:hover { transform: scale(1.07); box-shadow: 0 0 0 1px rgba(190, 235, 255, 0.6), 0 0 20px rgba(94, 234, 212, 0.55), 0 6px 18px rgba(0, 0, 0, 0.4); }
+#hud .search:hover .ic { color: #fff; }
+#hud .search:active { transform: scale(0.96); }
+#hud .search:focus-visible { outline: 2px solid rgba(120, 200, 255, 0.8); outline-offset: 3px; }
+/* 色环慢慢转：环在按钮背景上，所以按钮转、放大镜反向转（只看得到环在动） */
+#hud .search:hover { animation: ringSpin 7s linear infinite; }
+#hud .search:hover .ic { animation: ringSpinBack 7s linear infinite; }
+@keyframes ringSpin { to { transform: scale(1.07) rotate(360deg); } }
+@keyframes ringSpinBack { to { transform: rotate(-360deg); } }
 #hud .tab {
   flex: 1 1 0;
   display: flex;
@@ -490,7 +534,7 @@ body.is-user #hudBody { transform: translateX(26px); }
 #detail {
   position: fixed;
   right: 346px; /* = 16 + 320 + 10：紧贴右一左边 */
-  top: 16px;
+  top: 105px; /* ← 只是初始值，detail.ts 会实测课程列表顶部再对齐（不写死） */
   bottom: 16px;
   z-index: 9;
   width: 300px;

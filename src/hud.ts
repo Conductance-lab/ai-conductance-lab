@@ -3,10 +3,11 @@
 //   面板本身没有任何三维/数据逻辑，课程 → 知识点的映射也在 mini-courses.ts 里算好。
 //
 // ★ 结构：**右上徽标不属于侧边栏** —— #hudTop（头像 / 昵称 / 点·元）与左上角 Logo 同性质，
-//   全透明、常驻；从 #hudBody（推荐课程 / 我的课程）开始往下才是侧边栏，
+//   全透明、常驻；从 #hudBody（发现课程 / 我的课程）开始往下才是侧边栏，
 //   而侧边栏里也是一块块独立的模糊块：
 //   ① #hudTop：头像在右，昵称 + 「N 点 · N 元」在左（点 = 知识点，元 = 消耗的词元）
-//   ② #hudBody：两个入口胶囊（推荐课程 / 我的课程）—— 决定下面列表显示哪一批；
+//   ② #hudBody：最左一个**七色环搜索圆钮**，右边是两个入口胶囊
+//      （发现课程 / 我的课程）—— 决定下面列表显示哪一批；
 //      再往下是课卡列表（封面 4:3 / 名称 / 出品方 / 知识点数 / 多少人学过），
 //      列表容器不可见且没有滚动条，卡片自己上下“虚滑”（scroll-snap 落位）
 import { formatPeople, formatTokens, MINI_COURSES, MINI_MEMBERS, coverSvg } from './mini-courses'
@@ -25,11 +26,10 @@ export type Hud = {
   /** 同步高亮态：mi = 当前在树里高亮的课（-1 = 无）。只改 class，不重建 DOM（否则列表滚动位置会丢） */
   setActive(mi: number): void
   /**
-   * 整块右栏（徽标 + 侧边栏）的显隐。
-   * ★ 进入「个人页面」大栏时整块收起：大栏自带页头（大头像/名字/✕），
-   *   不清掉的话徽标（及其 ✕ 位置）会被大栏盖住，看着就是重复的一小块。
+   * 最左侧搜索圆钮的**色环**：传入底盘七个根色（View.deckHex，顺序 = 底盘扇区顺序），
+   * 圆钮就围成一圈**七段分明的色环** —— 与 Logo 字母用同一套颜色、同一个顺序。
    */
-  setVisible(visible: boolean): void
+  paintSearchRing(colors: string[]): void
 }
 
 export function createHud(hooks: HudHooks): Hud {
@@ -102,7 +102,13 @@ export function createHud(hooks: HudHooks): Hud {
     </div>
     <div id="hudBody">
       <div class="hudTabs">
-        <button type="button" class="tab${on('rec')}" data-tab="rec">推荐课程<i>${nRec}</i></button>
+        <button type="button" class="search" title="搜索课程" aria-label="搜索课程">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+            <circle cx="10.5" cy="10.5" r="6.5" />
+            <path d="M15.6 15.6 21 21" />
+          </svg>
+        </button>
+        <button type="button" class="tab${on('rec')}" data-tab="rec">发现课程<i>${nRec}</i></button>
         <button type="button" class="tab${on('mine')}" data-tab="mine">我的课程<i>${mineCount()}</i></button>
       </div>
       <div class="hudScroll"></div>
@@ -116,6 +122,10 @@ export function createHud(hooks: HudHooks): Hud {
     // ★ 右上徽标（与左上角 Logo 同性质）：点它进/退「个人页面」大栏。
     //   只认 .ubadge（内容真实宽度）—— 徽标行本身是右对齐的整条，别把空白也算成可点区
     if (el.closest('.ubadge')) return hooks.onToggleUser()
+    if (el.closest('.search')) {
+      console.info('[课] 搜索（POC 未接后端）')
+      return
+    }
     const t = el.closest<HTMLElement>('.tab')
     if (t) {
       tab = t.dataset.tab === 'mine' ? 'mine' : 'rec'
@@ -167,8 +177,15 @@ export function createHud(hooks: HudHooks): Hud {
         el.classList.toggle('active', Number(el.dataset.mi) === mi)
       }
     },
-    setVisible(visible) {
-      hud.classList.toggle('hidden', !visible)
+    paintSearchRing(colors) {
+      const el = hud.querySelector<HTMLElement>('.search')
+      if (!el || !colors.length) return
+      // 七个**硬边**扇区（跟底盘一样是分块的，不是渐变）：`色 起点% 终点%` 逐段拼给 conic-gradient
+      const n = colors.length
+      const ring = colors
+        .map((c, i) => `${c} ${((i / n) * 100).toFixed(2)}% ${(((i + 1) / n) * 100).toFixed(2)}%`)
+        .join(', ')
+      el.style.setProperty('--ring', ring)
     },
   }
 }
