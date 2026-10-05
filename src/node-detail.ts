@@ -26,14 +26,14 @@ export function createNodeDetail(hooks: NodeDetailHooks): NodeDetail {
   const el = document.getElementById('nodeDetail')!
 
   /**
-   * ★ 左二的高度关系（对齐右二的做法）：**不要跟整栏一样高**，而是从属于左栏的列表 ——
-   *   上边缘对齐左栏的**内容区**（#navView 的顶），下边缘与左栏一致。
-   *   左栏有没有顶部状态条会差 25px，所以不写死，实测一次。
+   * ★ 左二的高度关系（用户要求）：**与左一那栏等高** —— 两者是并列的"同一级栏"，
+   *   所以在实测量到 #panelBody（左一那张毛玻璃卡）的上边缘后对齐它，下边缘本来就一致。
+   *   左一的头部（Logo）高度是变量，所以不写死。
    */
   function alignTop(): void {
-    const nv = document.getElementById('navView')
-    if (!nv) return
-    const r = nv.getBoundingClientRect()
+    const pb = document.getElementById('panelBody')
+    if (!pb) return
+    const r = pb.getBoundingClientRect()
     if (r.height > 0) el.style.top = `${Math.round(r.top)}px`
   }
   alignTop()

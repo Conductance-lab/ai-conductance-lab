@@ -153,11 +153,10 @@ body.is-right-out #hudBody {
   transition: transform var(--slide), opacity .2s ease, visibility 0s linear .34s;
 }
 
-/* 卡片：复用外层卡片底，这里只要排版（✕ 关闭需要定位上下文）。
+/* 卡片：复用外层卡片底，这里只要排版。
    ★ 右二 #detail（独立的课）与左二 #nodeDetail（知识点）都是**侧栏的第二级面板**，
-     装的是同一种"详情卡"排版，所以这些规则两个容器共用 —— 以后再加容器就一起加。 */
-#detail,
-#nodeDetail { position: relative; }
+     装的是同一种"详情卡"排版，所以这些规则两个容器共用 —— 以后再加容器就一起加。
+   （两个容器的定位/宽度/毛玻璃/滚动条在下面的"第二级面板"那一组里，别在这里重复） */
 #detail h2,
 #nodeDetail h2 { margin: 0 0 2px; font-size: 18px; }
 #detail .en,
@@ -193,7 +192,18 @@ body.is-right-out #hudBody {
 #detail .counts b,
 #nodeDetail .counts b { color: #e6ecf5; }
 #detail .close,
-#nodeDetail .close { position: absolute; top: 10px; right: 12px; cursor: pointer; color: #7d8ca3; }
+#nodeDetail .close {
+  /* ★ 面板内容一长就会滚，而 ✕ 必须随时能点到：
+     用 sticky 而不是 absolute —— absolute 会跟着内容一起滚出面板顶。 */
+  position: sticky;
+  top: 0;
+  float: right;
+  margin: -2px -2px 0 10px;
+  cursor: pointer;
+  color: #7d8ca3;
+}
+#detail .close:hover,
+#nodeDetail .close:hover { color: #fff; }
 #detail .ltitle,
 #nodeDetail .ltitle { margin-top: 14px; font-size: 11px; letter-spacing: .08em; opacity: .6; }
 #detail .note,
@@ -320,20 +330,40 @@ body.is-right-out #hudBody {
 #legend .chip.active { background: rgba(140, 180, 240, 0.3); color: #fff; box-shadow: inset 0 0 0 1px rgba(180, 210, 255, 0.5); }
 #legend .chip.active i { box-shadow: 0 0 8px currentColor; }
 
-/* ── 统一滚动条：细、半透明、与主题同色（WebKit 与 Firefox 都管）── */
-.screen { scrollbar-width: thin; scrollbar-color: rgba(120, 160, 220, 0.4) transparent; }
-.screen::-webkit-scrollbar { width: 8px; }
-.screen::-webkit-scrollbar-track { background: transparent; }
-.screen::-webkit-scrollbar-thumb {
+/* ── 统一滚动条：细、半透明、与主题同色（WebKit 与 Firefox 都管）──
+   ★★ 规矩：**凡是会纵向滚动的侧栏块，都必须进这一组**。
+   漏一个就会露出浏览器默认的宽滚动条（曾经漏掉 #detail / #nodeDetail）——
+   所以不要再各自写一份 "与左面板同一套"，全项目就这一处定义。 */
+.screen,
+#detail,
+#nodeDetail,
+#user { scrollbar-width: thin; scrollbar-color: rgba(120, 160, 220, 0.4) transparent; }
+.screen::-webkit-scrollbar,
+#detail::-webkit-scrollbar,
+#nodeDetail::-webkit-scrollbar,
+#user::-webkit-scrollbar { width: 8px; }
+.screen::-webkit-scrollbar-track,
+#detail::-webkit-scrollbar-track,
+#nodeDetail::-webkit-scrollbar-track,
+#user::-webkit-scrollbar-track { background: transparent; }
+.screen::-webkit-scrollbar-thumb,
+#detail::-webkit-scrollbar-thumb,
+#nodeDetail::-webkit-scrollbar-thumb,
+#user::-webkit-scrollbar-thumb {
   background: rgba(120, 160, 220, 0.3);
   background-clip: content-box;
   border: 2px solid transparent; /* 两侧留白，视觉上更细 */
   border-radius: 8px;
 }
-.screen::-webkit-scrollbar-thumb:hover {
+.screen::-webkit-scrollbar-thumb:hover,
+#detail::-webkit-scrollbar-thumb:hover,
+#nodeDetail::-webkit-scrollbar-thumb:hover,
+#user::-webkit-scrollbar-thumb:hover {
   background: rgba(150, 190, 240, 0.55);
   background-clip: content-box;
 }
+/* ⚠ 例外（有意为之，别顺手"统一"）：#hud .hudScroll（右一课程列表）用 scrollbar-width:none ——
+   那边要的是"虚拟滑动"的观感，卡片自己往上走，不留滚动条。 */
 
 #hint {
   position: fixed;
@@ -646,14 +676,16 @@ body.is-user #hudBody { transform: translateX(26px); }
    user  ：body.is-user —— 个人页面大栏（#user）出现，宽 630 = 320 + 10 + 300，
            正好盖住右一 + 右二 那块地方；左上 Logo 留下。 */
 
-/* ③ 右二：从右一底下向左滑出。
-   起点 translateX(330px) = 从 right:346 推到 right:16 —— 正好叠在右一的位置上；
-   z-index 9 < #hud 的 10 → 它真的在右一"底下"（不是浮在上面）。
-   ★ 节奏与左一退出**完全一致**（同 --slide、零延迟），两边同起同止。 */
-#detail {
+/* ① 右二 / ② 左二：**侧栏的第二级面板**，除了锚点方向不同，其余完全共用。
+   右二从右一底下向左滑出（body.is-docked），左二从左一底下向右滑出（body.is-node-detail）。
+   起点 translateX(±330px) 让它正好叠在相邻那一栏的位置上；
+   z-index 9 < #panel / #hud 的 10 → 它真的在"底下"（不是浮在上面）；
+   节奏与另一栏退出**完全一致**（同 --slide、零延迟），两边同起同止。
+   ★ 以前两块的宽高/毛玻璃/过渡是各写一份，结果左二漏了滚动条样式 —— 现在合并成一组，不再可能漂。 */
+#detail,
+#nodeDetail {
   position: fixed;
-  right: 346px; /* = 16 + 320 + 10：紧贴右一左边 */
-  top: 105px; /* ← 只是初始值，detail.ts 会实测课程列表顶部再对齐（不写死） */
+  top: 105px; /* ← 只是初始值，各自的 ts 会实测对齐（detail.ts / node-detail.ts 的 alignTop） */
   bottom: 16px;
   z-index: 9;
   width: 300px;
@@ -667,10 +699,11 @@ body.is-user #hudBody { transform: translateX(26px); }
   overflow-x: hidden;
   opacity: 0;
   visibility: hidden;
-  transform: translateX(330px) scale(.98);
   pointer-events: none;
   transition: transform var(--slide), opacity .2s ease, visibility 0s linear .34s;
 }
+/* 右二：紧贴右一左边，藏在右一底下 */
+#detail { right: 346px; transform: translateX(330px) scale(.98); }
 body.is-docked #detail {
   opacity: 1;
   visibility: visible;
@@ -678,31 +711,8 @@ body.is-docked #detail {
   pointer-events: auto;
   transition: transform var(--slide), opacity .2s ease, visibility 0s linear 0s;
 }
-
-/* ② 左二（#nodeDetail）：点知识点时，从**左一底下**向右滑出（与右二完全镜像）。
-   起点 translateX(-330px) = 从 left:326 推到 left:-4 —— 正好叠在左一的位置上；
-   z-index 9 < #panel 的 10 → 它真的在左一"底下"；节奏同 --slide、零延迟。 */
-#nodeDetail {
-  position: fixed;
-  left: 326px; /* = 16 + 300 + 10：紧贴左一右边 */
-  top: 105px; /* ← 只是初始值，node-detail.ts 会实测左栏内容区顶部再对齐（不写死） */
-  bottom: 16px;
-  z-index: 9;
-  width: 300px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(120, 160, 220, 0.28);
-  background: rgba(12, 18, 32, 0.44);
-  backdrop-filter: blur(10px) saturate(1.15);
-  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.45);
-  overflow-y: auto;
-  overflow-x: hidden;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateX(-330px) scale(.98);
-  pointer-events: none;
-  transition: transform var(--slide), opacity .2s ease, visibility 0s linear .34s;
-}
+/* 左二：紧贴左一右边，藏在左一底下 */
+#nodeDetail { left: 326px; transform: translateX(-330px) scale(.98); }
 body.is-node-detail #nodeDetail {
   opacity: 1;
   visibility: visible;
@@ -838,14 +848,3 @@ body.is-user #user {
 }
 #user .udanger:hover { background: rgba(220, 80, 80, 0.26); color: #fff; }
 #user .uver { font-size: 11px; color: #6f8098; }
-
-/* 滚动条：与左面板同一套 */
-#user { scrollbar-width: thin; scrollbar-color: rgba(120, 160, 220, 0.4) transparent; }
-#user::-webkit-scrollbar { width: 8px; }
-#user::-webkit-scrollbar-track { background: transparent; }
-#user::-webkit-scrollbar-thumb {
-  background: rgba(120, 160, 220, 0.3);
-  background-clip: content-box;
-  border: 2px solid transparent;
-  border-radius: 8px;
-}
