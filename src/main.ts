@@ -62,11 +62,9 @@ const panel = createPanel(g, {
   onSelectDisc: di => setMode('disc', di),
   onSelectCourse: ci => setMode('course', ci),
   onSelectNode: i => setMode('node', i),
-  // 点面板空白：与点画布空白同义 —— 有选中就取消（左栏随之退回整体图例）
-  onBlank: () => {
-    if (mode !== 'none') clearAll()
-  },
 })
+// ⚠ 侧栏里的空白点击**什么都不做**（详见 panel.ts 里事件委托那段的说明）：
+//   取消高亮请点三维视图的空白处 / Esc。
 panel.paintLogo(view.deckHex)
 
 // ── 右上角「用户 + 课」卡片（用户状态 / 推荐·我的 / 课程列表 全在 hud.ts 里）──

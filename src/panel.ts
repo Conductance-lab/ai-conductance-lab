@@ -45,11 +45,6 @@ export type PanelHooks = {
   onSelectCourse(ci: number): void
   /** 点知识点行 */
   onSelectNode(i: number): void
-  /**
-   * 点在面板的空白处（没命中任何可点元素）——
-   * 语义与"点画布空白"一致：调用方见到有选中就取消选中（左栏随之退回整体图例）。
-   */
-  onBlank(): void
 }
 
 export type Panel = {
@@ -263,7 +258,9 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
     return chips ? `<div class="g"><span class="gname">${grp.name}</span><span class="chips">${chips}</span></div>` : ''
   }).join('')
 
-  // 事件全部委托：图例 chip、面包屑、课程行、知识点行；都没命中 = 点空白
+  // 事件全部委托：图例 chip、面包屑、课程行、知识点行。
+  // ★ 点空白**什么都不做**（不回上一级、不清高亮）：侧栏是一片浮在地图上的卡片，
+  //   空白处占比很大，误点到就"退一级"体验很差。（要取消高亮请点三维视图的空白处或 Esc。）
   panelBody.addEventListener('click', e => {
     const el = e.target as HTMLElement
     const chip = el.closest<HTMLElement>('.chip[data-disc]')
@@ -281,8 +278,6 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
     if (rc) return hooks.onSelectCourse(Number(rc.dataset.course))
     const rn = el.closest<HTMLElement>('.row[data-node]')
     if (rn) return hooks.onSelectNode(Number(rn.dataset.node))
-    // 空白处（面包屑那条只是文字，不算）——与点画布空白同义
-    if (!el.closest('.crumbs')) hooks.onBlank()
   })
 
   return {
