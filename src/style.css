@@ -27,14 +27,14 @@ canvas { display: block; }
   color: #cfe0ff;
 }
 
-/* ── 左上角面板：卡片式浮层（模糊 + 略微变暗），头部 + 内容二选一 ── */
+/* ── 左上角面板：卡片外观 + **从顶到底**（top/bottom 都贴 16px），内部只有一个滚动容器 ── */
 #panel {
   position: fixed;
   left: 16px;
   top: 16px;
+  bottom: 16px; /* 高度撑满视口：内容多少都保持同一条整栏 */
   z-index: 10;
   width: 260px;
-  max-height: calc(100vh - 32px);
   display: flex;
   flex-direction: column;
   padding: 14px 14px 12px;
@@ -46,10 +46,10 @@ canvas { display: block; }
   box-shadow: 0 10px 34px rgba(0, 0, 0, 0.42);
   transition: width .18s ease;
 }
-/* 折叠：只收掉内容区，头部（Logo + 展开按钮）留在左上角 */
-#panel.collapsed { width: auto; }
+/* 折叠：放开 bottom（收缩成贴内容的小卡片），只留头部 */
+#panel.collapsed { width: auto; bottom: auto; }
 #panel.collapsed #panelBody { display: none; }
-/* 展开时头部与内容之间一条极淡的分隔线 */
+/* 头部与内容之间一条极淡的分隔线 */
 #panel:not(.collapsed) #panelTop { padding-bottom: 10px; border-bottom: 1px solid rgba(120, 160, 220, 0.14); }
 
 /* 头部：Logo + 折叠按钮 */
@@ -97,8 +97,15 @@ canvas { display: block; }
 }
 #panelToggle:hover { background: rgba(120, 160, 220, 0.26); color: #fff; }
 
-/* 内容区（图例 / 卡片二选一）：**唯一的滚动容器**，没有内层滚动 */
-#panelBody { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+/* 内容区（图例 / 卡片二选一）：**唯一**的滚动容器。
+   ⚠ overflow-x 必须显式 hidden —— 只写 overflow-y:auto 时 overflow-x 会被算成 auto，
+   任何 1px 溢出（滚动条自身、过渡中的亚像素）都会冒出一条横向滚动条。 */
+#panelBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
 
 /* 卡片：复用外层卡片底，这里只要排版（✕ 关闭需要定位上下文） */
 #card { position: relative; }
@@ -138,7 +145,7 @@ canvas { display: block; }
 #legend { font-size: 11px; line-height: 1.7; color: #b6c6dc; }
 #legend .g { display: flex; gap: 8px; align-items: baseline; margin-top: 4px; }
 #legend .gname { flex: 0 0 30px; opacity: .5; }
-#legend .chips { display: flex; flex-wrap: wrap; gap: 1px 10px; }
+#legend .chips { display: flex; flex-wrap: wrap; gap: 1px 10px; min-width: 0; }
 #legend .chip { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 #legend .chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 #legend .chip.clickable { cursor: pointer; border-radius: 4px; padding: 0 4px; margin: 0 -4px; transition: background .12s; }
