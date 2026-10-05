@@ -591,6 +591,13 @@ body.is-user #hudBody { transform: translateX(26px); }
   overscroll-behavior: contain;
   scroll-snap-type: y proximity;
   scrollbar-width: none;
+  /* ★ 接管指针（#hud 本身是 pointer-events:none）：这样**卡片之间的缝、列表下方的空白**
+     都不是空洞，滚轮凑到那里走的就是这套容器自己的**原生滚动**（带 snap 缓动），
+     与在卡片上滚完全一致；否则那几道缝里命中的是画布，原生滚动没有目标，
+     只能手动改 scrollTop —— 一帧到位，手感和卡片上明显不同（踩过）。
+     代价：缝里点击不再漏到画布，所以 main.ts 给这个容器补了一个空白点击的处理
+     （见 canvas 的 click 里 blankAction()）*/
+  pointer-events: auto;
 }
 #hud .hudScroll::-webkit-scrollbar { width: 0; height: 0; }
 #hud .hudEmpty {

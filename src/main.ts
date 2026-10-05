@@ -194,9 +194,18 @@ window.addEventListener(
     if (!sc) return // 命中就在滚动容器里：默认动作还在，原生滚动照旧
     e.preventDefault()
     // deltaMode=1 是按"行"给的自增量（Firefox），换算成像素
-    sc.scrollTop += e.deltaMode === 1 ? e.deltaY * 24 : e.deltaY
+    const d = e.deltaMode === 1 ? e.deltaY * 24 : e.deltaY
+    // ★ 手感必须与"在卡片/行上滚"一致，而原生行为分两种（实测）：
+    //   · 带 scroll-snap 的（右一课程列表 = 强制 snap）：**带动画** —— 0→120→119→117→115，约 150ms
+    //   · 不带 snap 的（左一三屏）：**直接到位** —— 0→180，一帧完成
+    //   所以这里按同一个判据分派，而不是一律 smooth（那样左一反而变慢、又和不带 snap 的原生不一样）
+    const snapping = getComputedStyle(sc).scrollSnapType !== 'none'
+    if (snapping) sc.scrollBy({ top: d, behavior: 'smooth' })
+    else sc.scrollTop += d
   },
-  { capture: true },
+  // ⚠ passive:false 必须显式写：window 上的 wheel 默认被当成 passive，
+  //   那样 preventDefault() 会被忽略并抛 "Unable to preventDefault inside passive event listener"
+  { capture: true, passive: false },
 )
 console.info(
   `[课] 示例课程 ${MINI_COURSES.length} 门：`,
@@ -293,10 +302,22 @@ canvas.addEventListener('click', e => {
   // ★ 穿透灰色节点：点到灰点等于点到空白
   const i = view.pick(e.clientX, e.clientY, true)
   if (i >= 0) return setMode('node', i)
-  // 空白处：有选中就取消选中（左栏随之退回整体图例）。
-  // 本来就什么都没选（默认态）→ 折叠 / 展开左右两栏（只留左上 Logo 与右上徽标）。
+  blankAction()
+})
+
+/** 点"空白"的统一动作：有选中就取消选中（左栏随之退回整体图例）；
+ *  本来就什么都没选（默认态）→ 折叠 / 展开左右两栏（只留左上 Logo 与右上徽标）。 */
+function blankAction(): void {
   if (mode !== 'none') clearAll()
   else setLayout(layoutMode === 'folded' ? 'split' : 'folded')
+}
+
+// ★ 右一课程列表的容器现在会接到指针（见 CSS 里 #hud .hudScroll 的 pointer-events:auto）——
+//   换来的好处是"卡片之间的缝"与"列表下方的空白"都走**原生滚动**，和卡片上手感一致。
+//   代价是那些地方不再漏到画布，所以在这里把空白点击的语义补回来。
+document.querySelector('#hud .hudScroll')?.addEventListener('click', e => {
+  if ((e.target as HTMLElement).closest('.course')) return // 点卡片是选课，不是空白
+  blankAction()
 })
 
 window.addEventListener('keydown', e => {
