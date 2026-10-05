@@ -106,12 +106,16 @@ canvas { display: block; }
   color: #fff;
 }
 
-/* 内容区（图例 / 卡片二选一）：**唯一**的滚动容器，也是左侧唯一的模糊框。
-   ⚠ overflow-x 必须显式 hidden —— 只写 overflow-y:auto 时 overflow-x 会被算成 auto，
-   任何 1px 溢出（滚动条自身、过渡中的亚像素）都会冒出一条横向滚动条。 */
+/* 内容区：左侧唯一的模糊框，也是三级导航的**裁剪窗口**。
+   ★ 三级（类别 / 课程 / 知识点）排成一条 300% 宽的 track 在 #navView 里平移，
+     所以这层必须 overflow:hidden；纵向滚动交给每一屏自己（.screen）。
+   ⚠ 内边距留在这里（而不是 .screen 上）：三屏共用同一圈边距，
+     滚动条就自然落在离面板右边 14px 的位置，与改造前一致。 */
 #panelBody {
   flex: 1 1 auto;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
   padding: 12px 14px;
   border-radius: 12px;
   border: 1px solid rgba(120, 160, 220, 0.28);
@@ -119,8 +123,7 @@ canvas { display: block; }
   background: rgba(12, 18, 32, 0.4);
   backdrop-filter: blur(10px) saturate(1.15);
   box-shadow: 0 10px 34px rgba(0, 0, 0, 0.42);
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: hidden;
   /* 图例/卡片要能点（#panel 自身是 pointer-events:none，不整体继承） */
   pointer-events: auto;
   /* 退场/入场：先滑出窗口（visibility 延后到滑动结束），
@@ -197,7 +200,98 @@ body.is-right-out #hudBody {
   vertical-align: baseline;
 }
 
-/* 图例：纯内容，没有折叠、没有内滚动（整块由 #panelBody 滚） */
+/* ── 三级导航：类别 / 课程 / 知识点 三屏排成一条 track，滑动只发生在面板内部 ──
+   track 宽 300%（= 三屏），平移 `-100%/3 * i` —— 这里的 100% 是 track 自身宽度，
+   除以 3 正好是一屏，于是 --i 就是"第几层"（0/1/2）。
+   #navView 是裁剪层：滑动时多出来的两屏被它切掉，绝不溢出面板、也不会带动页面。 */
+#navView {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+#navTrack {
+  --i: 0;
+  display: flex;
+  width: 300%;
+  height: 100%;
+  transform: translateX(calc(var(--i) * -100% / 3));
+  transition: transform var(--slide);
+}
+/* 每一屏自己纵向滚动（三层互不影响滚动位置）；overscroll 不往上传给三维视图 */
+.screen {
+  flex: 0 0 33.3333%;
+  width: 33.3333%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+
+/* ── 面包屑：固定三段 + 小箭头，过长用省略号 ── */
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 8px;
+  font-size: 11px;
+  line-height: 1.5;
+  min-width: 0;
+}
+/* 三段默认可收缩（超长截断）；箭头不参与伸缩，保证永远看得见 */
+.cb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
+.cb.ph { color: #8fa6c4; font-weight: 600; }
+.cb.dim { color: #55657d; }
+/* 最后一段是"当前位置"，给它剩下的全部宽度，长名才截得晚一点 */
+.cb.cur { flex: 1 1 auto; color: #e6ecf5; font-weight: 600; }
+.cb.link { color: #8fd0ff; cursor: pointer; border-bottom: 1px dotted rgba(143, 208, 255, 0.45); }
+.cb.link:hover { color: #fff; background: rgba(120, 160, 220, 0.26); border-bottom-color: transparent; }
+.cb.more { color: #9be7d8; cursor: pointer; border-bottom: 1px dotted rgba(155, 231, 216, 0.5); }
+.cb.more:hover { color: #fff; }
+.cb.more i {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 4px;
+  border-radius: 999px;
+  font-style: normal;
+  font-size: 10px;
+  background: rgba(155, 231, 216, 0.18);
+}
+/* 小箭头：一个 5×5 的方框只画上+右边框，转 45° 就成了「>」 */
+.arw {
+  flex: 0 0 auto;
+  width: 5px;
+  height: 5px;
+  border-top: 1.4px solid #55657d;
+  border-right: 1.4px solid #55657d;
+  transform: rotate(45deg);
+}
+/* 「专业类更多」展开后的全部专业类 */
+.moreList { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: -2px 0 8px; font-size: 11px; }
+
+/* ── 课程 / 知识点列表 ── */
+.stat { margin-bottom: 7px; font-size: 11px; color: #8fa6c4; }
+.stat b { color: #e6ecf5; }
+.selInfo { margin: -3px 0 7px; font-size: 11px; color: #9be7d8; }
+.selInfo b { color: #fff; }
+.rows { display: flex; flex-direction: column; gap: 3px; }
+.row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 7px;
+  border-radius: 7px;
+  font-size: 12px;
+  color: #c8d6ea;
+  cursor: pointer;
+  transition: background .12s, box-shadow .12s;
+}
+.row:hover { background: rgba(120, 160, 220, 0.22); color: #fff; }
+.row.active { background: rgba(120, 220, 210, 0.16); box-shadow: inset 0 0 0 1px rgba(140, 240, 225, 0.45); color: #fff; }
+.row .dotc { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; }
+.row .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .kn { flex: 0 0 auto; margin-left: auto; font-size: 10px; color: #7f92ab; }
+
+/* 图例：纯内容，没有折叠（整块由 .screen 滚） */
 #legend { font-size: 11px; line-height: 1.7; color: #b6c6dc; }
 #legend .g { display: flex; gap: 8px; align-items: baseline; margin-top: 4px; }
 /* 学科名（哲学 / 经济学 / 教育学 …）**不许折行**：
@@ -213,16 +307,16 @@ body.is-right-out #hudBody {
 #legend .chip.active i { box-shadow: 0 0 8px currentColor; }
 
 /* ── 统一滚动条：细、半透明、与主题同色（WebKit 与 Firefox 都管）── */
-#panelBody { scrollbar-width: thin; scrollbar-color: rgba(120, 160, 220, 0.4) transparent; }
-#panelBody::-webkit-scrollbar { width: 8px; }
-#panelBody::-webkit-scrollbar-track { background: transparent; }
-#panelBody::-webkit-scrollbar-thumb {
+.screen { scrollbar-width: thin; scrollbar-color: rgba(120, 160, 220, 0.4) transparent; }
+.screen::-webkit-scrollbar { width: 8px; }
+.screen::-webkit-scrollbar-track { background: transparent; }
+.screen::-webkit-scrollbar-thumb {
   background: rgba(120, 160, 220, 0.3);
   background-clip: content-box;
   border: 2px solid transparent; /* 两侧留白，视觉上更细 */
   border-radius: 8px;
 }
-#panelBody::-webkit-scrollbar-thumb:hover {
+.screen::-webkit-scrollbar-thumb:hover {
   background: rgba(150, 190, 240, 0.55);
   background-clip: content-box;
 }

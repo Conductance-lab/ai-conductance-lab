@@ -8,9 +8,9 @@
   <body>
     <div id="app"></div>
     <div id="tooltip" class="hidden"></div>
-    <!-- 左上角面板：头部（Logo）+ 内容（图例 / 卡片 二选一，由 setMode 控制）。
-         整块只有 #panelBody 一个滚动容器；图例自身没有折叠/滚动逻辑。
-         面板折叠逻辑保留在 panel.setCollapsed()，目前**没有 UI 触发**（将来由动画自动调用）。 -->
+    <!-- 左上角面板：头部（Logo）+ 三级导航（类别 → 课程 → 知识点）。
+         三块 .screen 排成一条横向 track，靠 --i 在**面板内部**左右滑动（#navView 负责裁剪）；
+         每一层自己是一个纵向滚动容器。折叠逻辑保留在 panel.setCollapsed()，目前没有 UI 触发。 -->
     <aside id="panel">
       <div id="panelTop">
         <h1 id="logo" title="AICLASS.CENTER">
@@ -19,8 +19,13 @@
         </h1>
       </div>
       <div id="panelBody">
-        <div id="legend"></div>
-        <aside id="card" class="hidden"></aside>
+        <div id="navView">
+          <div id="navTrack">
+            <section class="screen"><div id="legend"></div></section>
+            <section class="screen" id="scrCourses"></section>
+            <section class="screen" id="scrNodes"></section>
+          </div>
+        </div>
       </div>
     </aside>
     <div id="hint">左键拖拽旋转 · 右键拖拽平移 · 滚轮缩放 · 触控板双指滑动：二维平移 · 双指捏合缩放 · 悬停看名字 · <b>点图例可筛选专业类</b> · 点击知识点：<b>前置保持本学科色</b>，下游更淡且略偏白 · Esc 取消</div>

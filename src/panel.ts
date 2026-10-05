@@ -1,27 +1,33 @@
-// 左上角面板：Logo + 「图例 / 卡片」二选一 + 折叠。
-// ★ 这是**唯一**知道左侧 DOM 结构的地方：main.ts 不再拼任何 HTML，只通过 createPanel() 的 API 驱动。
-//   面板内部保证「同一时间只显示图例或卡片」，外部不需要（也不应该）去动 legend/card 的显隐。
+// 左上角面板：Logo + 三级导航（类别 → 课程 → 知识点）+ 折叠。
+// ★ 这是**唯一**知道左侧 DOM 结构的地方：main.ts 不拼任何 HTML，只通过 createPanel() 的 API 驱动。
+//
+// 三级导航怎么滑：
+//   三块 .screen 排成一条横向 track（宽 300%），靠 CSS 变量 `--i` 平移 `-100%/3 * i` ——
+//   100% 是 track 自己的宽度，除以 3 正好是一屏，于是 i=0/1/2 就是第 0/1/2 层。
+//   裁剪由 #navView（overflow:hidden）负责，所以**滑动只发生在面板内部**，不带动页面。
+//
+// 层级谁说了算：面板**不自己维护导航栈**，一律由 setMode 驱动（单一状态源）：
+//   mode='none'   → showLegend()       第 0 层：类别（图例）
+//   mode='disc'   → showDiscCourses()  第 1 层：该专业类的课程列表
+//   mode='course' → showCourseNodes()  第 2 层：该课程的知识点列表
+//   mode='node'   → showNode()         第 2 层 + 标出选中的知识点
+// 面板只额外记住 lastDisc（从哪个专业类进来的）/ curCourse（在看哪门课）/ curSel，
+// 用来拼面包屑、判断"要不要换一门课"。
 import {
-  COURSE_MEMBERS,
   COURSES,
+  COURSE_MEMBERS,
   DISC_HEX,
   DISCIPLINES,
   GROUPS,
-  NODE_COURSES,
-  NODE_DISCS,
   NODES,
-  disciplineNameOf,
+  NODE_COURSES,
+  NODE_DISC,
+  NODE_DISCS,
+  discIndex,
 } from './data'
 import type { Graph } from './graph'
 import { R_COURSE, R_DOWN, R_RELATED, R_SELF, R_UP } from './graph'
 import { formatPeople, MINI_COURSES, MINI_MEMBERS } from './mini-courses'
-
-const STAGE_CN: Record<string, string> = {
-  primary: '小学',
-  middle: '初中',
-  high_school: '高中',
-  undergrad: '本科',
-}
 
 /** 角色 → 悬停提示里的徽标文案（main.ts 的 tooltip 用） */
 export const ROLE_LABEL: Record<number, string> = {
@@ -33,34 +39,32 @@ export const ROLE_LABEL: Record<number, string> = {
 }
 
 export type PanelHooks = {
-  /** 点图例里的专业类 chip（"同一个再点一次 = 取消"由调用方判断） */
+  /** 点图例里的专业类 chip / 面包屑第一段 → 切到该专业类的课程列表 */
   onSelectDisc(di: number): void
-  /** 卡片里的课程 / 知识点链接 */
+  /** 点课程行 / 面包屑第二段 */
   onSelectCourse(ci: number): void
+  /** 点知识点行 */
   onSelectNode(i: number): void
-  /** 卡片右上角 ✕ */
-  onClose(): void
 }
 
 export type Panel = {
   /** Logo 七个字母上色；colors 顺序 = 底盘扇区顺序（View.deckHex） */
   paintLogo(colors: string[]): void
-  /** 全局默认态：显示图例、隐藏卡片 */
-  showLegend(): void
   /** 图例当前激活的 chip（-1 = 全不激活） */
   setActiveDisc(di: number): void
   /**
    * 折叠 / 展开面板。
-   * ★ 目前**没有任何 UI 触发**（原来的折叠按钮已移除）：这项动效将来由入场/退场动画
-   *   在时间轴上调用 setCollapsed(true/false) 自动完成。面板只负责挂 `.collapsed` 类，
-   *   宽度过渡写在 CSS（#panel 的 transition）里。
+   * ★ 目前**没有任何 UI 触发**：这项动效将来由入场/退场动画在时间轴上调用 setCollapsed()。
    */
   setCollapsed(collapsed: boolean): void
-  showNodeCard(i: number, roles: Uint8Array | null): void
-  showDiscCard(di: number): void
-  showCourseCard(ci: number): void
-  /** 右侧列表里「独立的课」被点中时的卡片（mi = MINI_COURSES 下标） */
-  showMiniCard(mi: number): void
+  /** 第 0 层：类别（图例） */
+  showLegend(): void
+  /** 第 1 层：某专业类的课程列表 */
+  showDiscCourses(di: number): void
+  /** 第 2 层：某课程的知识点列表（sel ≥ 0 时标出选中的知识点） */
+  showCourseNodes(ci: number, sel?: number): void
+  /** 第 2 层：按知识点反查它所在的课再展示（roles 用于算前置数） */
+  showNode(i: number, roles: Uint8Array | null): void
 }
 
 /** Logo 大字掺白比例：七个颜色不跟底盘抢眼 */
@@ -112,16 +116,120 @@ export function miniCourseCardHtml(mi: number): string {
 
 export function createPanel(g: Graph, hooks: PanelHooks): Panel {
   const panel = document.getElementById('panel')!
+  const panelBody = document.getElementById('panelBody')!
+  const track = document.getElementById('navTrack')!
   const legend = document.getElementById('legend')!
-  const card = document.getElementById('card')!
+  const s2 = document.getElementById('scrCourses')!
+  const s3 = document.getElementById('scrNodes')!
   const letters = document.querySelectorAll<HTMLElement>('#logo .l1 i')
+
+  // ── 导航状态（只放"拼面包屑 / 判断换课"用的最小信息）──
+  let level = 0 // 0 = 类别 · 1 = 课程 · 2 = 知识点
+  let lastDisc = 0 // 面包屑第一段：从哪个专业类进来的
+  let curCourse = -1 // 当前看的是哪门课
+  let curSel = -1 // 当前标出的知识点（-1 = 没选）
+  let curDiscs: number[] = [] // 当前课涉及的专业类（>1 时显示「专业类更多」）
+  let moreOpen = false // 「专业类更多」展开与否
+
+  /** 滑到第 k 层（CSS 里 --i 决定 track 的位移） */
+  function go(k: number): void {
+    level = k
+    track.style.setProperty('--i', String(k))
+  }
+
+  /**
+   * 面包屑：**固定三段 + 小箭头**（过长用省略号，见 CSS 的 .cb）。
+   *   ① 专业类（涉及多个则换成「专业类更多」，点开展开全部）
+   *   ② 课程名（还没选具体课程时是暗色的「课程」= 当前位置）
+   *   ③ 知识点名（同上）
+   */
+  function crumbBar(courseName: string | null, nodeName: string | null): string {
+    const multi = curDiscs.length > 1
+    const first = multi
+      ? `<span class="cb more" data-more="1">专业类更多<i>${curDiscs.length}</i></span>`
+      : `<span class="cb link" data-disc="${lastDisc}">${DISCIPLINES[lastDisc].name}</span>`
+    const second = courseName
+      ? `<span class="cb link" data-course="${curCourse}">${courseName}</span>`
+      : `<span class="cb ph">课程</span>`
+    const third = nodeName
+      ? `<span class="cb cur">${nodeName}</span>`
+      : level === 2
+        ? `<span class="cb ph">知识点</span>`
+        : `<span class="cb dim">知识点</span>`
+    const more =
+      multi && moreOpen
+        ? `<div class="moreList">${curDiscs
+            .map(d => `<span class="cb link" data-disc="${d}">${DISCIPLINES[d].name}</span>`)
+            .join('')}</div>`
+        : ''
+    return `<div class="crumbs">${first}<i class="arw"></i>${second}<i class="arw"></i>${third}</div>${more}`
+  }
+
+  /** 只重画面包屑（展开/收起「专业类更多」不重画整屏） */
+  function refreshCrumbs(): void {
+    const host = level === 2 ? s3 : s2
+    const old = host.querySelector('.crumbs')
+    if (!old) return
+    const courseName = level === 2 && curCourse >= 0 ? COURSES[curCourse].name : null
+    const nodeName = level === 2 && curSel >= 0 ? NODES[curSel].name : null
+    const oldMore = host.querySelector('.moreList') // 旧的展开列表要一起换掉，否则会残留/重复
+    const tmp = document.createElement('div')
+    tmp.innerHTML = crumbBar(courseName, nodeName)
+    const frag = document.createDocumentFragment()
+    while (tmp.firstChild) frag.appendChild(tmp.firstChild)
+    old.parentElement!.insertBefore(frag, old)
+    old.remove()
+    oldMore?.remove()
+  }
+
+  /** 记住这门课涉及的专业类；若之前进来的那个不属于它，就退回它的第一个 */
+  function setCourse(ci: number): void {
+    curCourse = ci
+    curDiscs = COURSES[ci].disciplines.map(discIndex)
+    if (!curDiscs.includes(lastDisc)) lastDisc = curDiscs[0] ?? 0
+    moreOpen = false
+  }
+
+  /** 第 2 层（知识点列表）的实际绘制 */
+  function renderNodes(ci: number, sel: number, roles: Uint8Array | null): void {
+    const members = COURSE_MEMBERS[ci]
+    let dmin = Infinity
+    let dmax = -1
+    for (const i of members) {
+      if (g.depth[i] < dmin) dmin = g.depth[i]
+      if (g.depth[i] > dmax) dmax = g.depth[i]
+    }
+    let up = -1
+    if (sel >= 0 && roles) {
+      up = 0
+      for (let k = 0; k < roles.length; k++) if (roles[k] === R_UP) up++
+    }
+    s3.innerHTML = `
+      ${crumbBar(COURSES[ci].name, sel >= 0 ? NODES[sel].name : null)}
+      <div class="stat">知识点 <b>${members.length}</b> 个 · 深度 <b>d${dmin} ~ d${dmax}</b></div>
+      ${
+        sel >= 0
+          ? `<div class="selInfo">前置 <b>${up >= 0 ? up : '—'}</b> · 下游 <b>${g.closure[sel]}</b> · 同课程 <b>${members.length - 1}</b></div>`
+          : ''
+      }
+      <div class="rows">${members
+        .map(
+          i =>
+            `<div class="row${i === sel ? ' active' : ''}" data-node="${i}"><i class="dotc" style="background:${DISC_HEX[NODE_DISC[i]]}"></i><span class="nm">${NODES[i].name}</span></div>`,
+        )
+        .join('')}</div>
+    `
+    // 选中的那行滚进视野（只滚这一屏，不动页面）
+    const on = s3.querySelector<HTMLElement>('.row.active')
+    if (on) on.scrollIntoView({ block: 'nearest' })
+  }
 
   // ── 折叠逻辑（保留，但没有 UI 触发）：将来由动画调用 setCollapsed() ──
   function setCollapsed(collapsed: boolean): void {
     panel.classList.toggle('collapsed', collapsed)
   }
 
-  // ── 图例：只列"实际用到的学科"（骨架有 92 个专业类，未收录的不占版面）──
+  // ── 第 0 层：图例。只列"实际用到的学科"（骨架有 92 个专业类，未收录的不占版面）──
   const used = new Set<number>()
   for (let i = 0; i < g.n; i++) for (const di of NODE_DISCS[i]) used.add(di)
   legend.innerHTML = GROUPS.map(grp => {
@@ -135,24 +243,24 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
     return chips ? `<div class="g"><span class="gname">${grp.name}</span><span class="chips">${chips}</span></div>` : ''
   }).join('')
 
-  /** 内容二选一 —— 显隐**只有这一处**，外面不碰 */
-  function showContent(which: 'legend' | 'card'): void {
-    legend.classList.toggle('hidden', which !== 'legend')
-    card.classList.toggle('hidden', which !== 'card')
-  }
-
-  // 事件全部委托：图例 chip、卡片里的链接、卡片 ✕
-  legend.addEventListener('click', e => {
-    const el = (e.target as HTMLElement).closest('.chip') as HTMLElement | null
-    if (el && el.dataset.disc !== undefined) hooks.onSelectDisc(Number(el.dataset.disc))
-  })
-  card.addEventListener('click', e => {
+  // 事件全部委托：图例 chip、面包屑、课程行、知识点行
+  panelBody.addEventListener('click', e => {
     const el = e.target as HTMLElement
-    if (el.closest('.close')) return hooks.onClose()
-    const link = el.closest('.link') as HTMLElement | null
-    if (!link) return
-    if (link.dataset.course !== undefined) hooks.onSelectCourse(Number(link.dataset.course))
-    else if (link.dataset.node !== undefined) hooks.onSelectNode(Number(link.dataset.node))
+    const chip = el.closest<HTMLElement>('.chip[data-disc]')
+    if (chip) return hooks.onSelectDisc(Number(chip.dataset.disc))
+    if (el.closest('.cb[data-more]')) {
+      moreOpen = !moreOpen
+      refreshCrumbs()
+      return
+    }
+    const cd = el.closest<HTMLElement>('.cb[data-disc]')
+    if (cd) return hooks.onSelectDisc(Number(cd.dataset.disc))
+    const cc = el.closest<HTMLElement>('.cb[data-course]')
+    if (cc) return hooks.onSelectCourse(Number(cc.dataset.course))
+    const rc = el.closest<HTMLElement>('.row[data-course]')
+    if (rc) return hooks.onSelectCourse(Number(rc.dataset.course))
+    const rn = el.closest<HTMLElement>('.row[data-node]')
+    if (rn) return hooks.onSelectNode(Number(rn.dataset.node))
   })
 
   return {
@@ -163,10 +271,6 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
       })
     },
 
-    showLegend() {
-      showContent('legend')
-    },
-
     setActiveDisc(di) {
       for (const el of legend.querySelectorAll<HTMLElement>('.chip')) {
         el.classList.toggle('active', di >= 0 && Number(el.dataset.disc) === di)
@@ -175,108 +279,53 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
 
     setCollapsed,
 
-    /** 知识点卡片 */
-    showNodeCard(i, roles) {
-      const n = NODES[i]
-      const discs = n.disciplines.map(disciplineNameOf).join(' / ')
-      const courses = NODE_COURSES[i]
-        .map(ci => `<span class="link" data-course="${ci}">${COURSES[ci].name}</span>`)
-        .join(' · ')
-      const members = new Set<number>()
-      for (const c of NODE_COURSES[i]) for (const m of COURSE_MEMBERS[c]) members.add(m)
-      members.delete(i)
-      let up = 0
-      if (roles) for (let k = 0; k < roles.length; k++) if (roles[k] === R_UP) up++
-
-      card.innerHTML = `
-        <span class="close">✕</span>
-        <h2>${n.name}</h2>
-        <div class="en">${n.nameEn}</div>
-        <div class="tags">${n.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
-        <div class="row">学科：${discs}</div>
-        <div class="row">所属课程：${courses}</div>
-        <div class="counts">
-          同课程知识点：<b>${members.size}</b> 个<br/>
-          前置：<b>${up}</b> 个<br/>
-          下游：<b>${g.closure[i]}</b> 个
-        </div>
-        <div class="note">点课程名可看该课程内部</div>
-      `
-      showContent('card')
+    showLegend() {
+      go(0)
     },
 
-    /** 专业类卡片（点图例 chip） */
-    showDiscCard(di) {
-      const d = DISCIPLINES[di]
-      const grp = GROUPS.find(x => x.code === d.group)
+    /** 第 1 层：该专业类的课程列表（按含多少个知识点降序） */
+    showDiscCourses(di) {
+      lastDisc = di
+      curCourse = -1
+      curSel = -1
+      curDiscs = [di]
+      moreOpen = false
       const members: number[] = []
-      // ★ 用**全部 disciplines**：66 个节点同时属于两个专业类（K12 艺术 = 音乐+美术）
       for (let i = 0; i < g.n; i++) if (NODE_DISCS[i].includes(di)) members.push(i)
-      // 该类落在哪些课程里，按点数降序
       const byCourse = new Map<number, number>()
       for (const i of members) for (const c of NODE_COURSES[i]) byCourse.set(c, (byCourse.get(c) ?? 0) + 1)
-      const top = [...byCourse.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12)
-      card.innerHTML = `
-        <span class="close">✕</span>
-        <h2><span class="swatch" style="background:${DISC_HEX[di]}"></span>${d.name}</h2>
-        <div class="en">${grp ? grp.name : ''}</div>
-        <div class="counts">
-          知识点：<b>${members.length}</b> 个<br/>
-          分布在 <b>${byCourse.size}</b> 门课程里
-        </div>
-        <div class="ltitle">主要课程（可点击）</div>
-        <div class="tags">${top
-          .map(([c, n]) => `<span class="tag link" data-course="${c}">${COURSES[c].name} · ${n}</span>`)
+      const list = [...byCourse.entries()].sort((a, b) => b[1] - a[1])
+      s2.innerHTML = `
+        ${crumbBar(null, null)}
+        <div class="stat">知识点 <b>${members.length}</b> 个 · 分布在 <b>${list.length}</b> 门课程</div>
+        <div class="rows">${list
+          .map(
+            ([ci, n]) =>
+              `<div class="row" data-course="${ci}"><i class="dotc" style="background:${DISC_HEX[di]}"></i><span class="nm">${COURSES[ci].name}</span><span class="kn">${n}</span></div>`,
+          )
           .join('')}</div>
-        <div class="note">点 ✕ 或 Esc 可取消高亮</div>
       `
-      showContent('card')
+      s2.scrollTop = 0
+      go(1)
     },
 
-    /** 课程卡片（点卡片里的课程名） */
-    showCourseCard(ci) {
-      const c = COURSES[ci]
-      const members = COURSE_MEMBERS[ci]
-      const byDisc = new Map<number, number>()
-      let dmin = Infinity
-      let dmax = -1
-      for (const i of members) {
-        for (const di of NODE_DISCS[i]) byDisc.set(di, (byDisc.get(di) ?? 0) + 1)
-        if (g.depth[i] < dmin) dmin = g.depth[i]
-        if (g.depth[i] > dmax) dmax = g.depth[i]
-      }
-      const topDisc = [...byDisc.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10)
-      card.innerHTML = `
-        <span class="close">✕</span>
-        <h2>${c.name}</h2>
-        <div class="en">${(STAGE_CN[c.stage] ?? c.stage) + ' · ' + c.id}</div>
-        <div class="counts">
-          知识点：<b>${members.length}</b> 个<br/>
-          深度范围：<b>d${dmin} ~ d${dmax}</b><br/>
-          跨越 <b>${byDisc.size}</b> 个专业类
-        </div>
-        <div class="ltitle">涉及的专业类</div>
-        <div class="tags">${topDisc
-          .map(([di, n]) => `<span class="tag"><i class="sw" style="background:${DISC_HEX[di]}"></i>${DISCIPLINES[di].name} · ${n}</span>`)
-          .join('')}</div>
-        <div class="ltitle">课程内知识点（可点击）</div>
-        <div class="tags">${members
-          .map(i => `<span class="tag link" data-node="${i}">${NODES[i].name}</span>`)
-          .join('')}</div>
-        <div class="note">已高亮本课程的节点与连线（显示逻辑同图例分类）</div>
-      `
-      showContent('card')
+    /** 第 2 层：该课程的知识点列表 */
+    showCourseNodes(ci, sel = -1) {
+      setCourse(ci)
+      curSel = sel
+      renderNodes(ci, sel, null)
+      s3.scrollTop = 0
+      go(2)
     },
 
-    /**
-     * 「独立的课」卡片（点右侧列表里的课）。
-     * ★ 与 showCourseCard 的区别：那门课是**骨架里的**大课程（几百个知识点、按教材编排）；
-     *   这里是内容产品，只挑了若干知识点讲 —— 所以直接列 MINI_MEMBERS 的成员。
-     * HTML 与右二面板（#detail）共用 miniCourseCardHtml()。
-     */
-    showMiniCard(mi) {
-      card.innerHTML = miniCourseCardHtml(mi)
-      showContent('card')
+    /** 第 2 层：从知识点反查它所在的课（当前这门课就含它则不换课） */
+    showNode(i, roles) {
+      const ci = curCourse >= 0 && NODE_COURSES[i].includes(curCourse) ? curCourse : (NODE_COURSES[i][0] ?? -1)
+      if (ci < 0) return
+      setCourse(ci)
+      curSel = i
+      renderNodes(ci, i, roles)
+      go(2)
     },
   }
 }

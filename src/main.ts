@@ -62,7 +62,6 @@ const panel = createPanel(g, {
   onSelectDisc: di => setMode('disc', di),
   onSelectCourse: ci => setMode('course', ci),
   onSelectNode: i => setMode('node', i),
-  onClose: () => clearAll(),
 })
 panel.paintLogo(view.deckHex)
 
@@ -175,13 +174,14 @@ function setMode(next: ViewMode, id: number, members: readonly number[] | null =
   view.setSelected(next === 'node' ? id : -1)
   view.setView(next, modeId, roles, members)
   panel.setActiveDisc(next === 'disc' ? id : -1)
-  if (next === 'node') panel.showNodeCard(id, roles)
-  else if (next === 'disc') panel.showDiscCard(id)
-  else if (next === 'course') panel.showCourseCard(id)
-  else if (next === 'set') {
-    panel.showMiniCard(id)
-    detail.showMini(id) // 右二装同一张卡（内容是同一段 HTML）
-  } else panel.showLegend()
+  // ★ 左栏是**三级导航**（类别 → 课程 → 知识点），每一级换一层；
+  //   滑到哪一层由这一句决定（面板内部平移，不带动页面）。'set' 时左栏已滑出窗口，
+  //   所以只把卡片放到右二（#detail）里。
+  if (next === 'node') panel.showNode(id, roles)
+  else if (next === 'disc') panel.showDiscCourses(id)
+  else if (next === 'course') panel.showCourseNodes(id)
+  else if (next === 'set') detail.showMini(id) // 右二装这张卡（与右一列表同一门课）
+  else panel.showLegend()
   hud.setActive(next === 'set' ? id : -1)
   // ★ 布局：在右一里点选课程 → 左一向左滑出（docked）；
   //   在左栏点类别 / 在图中点知识点 / 进标准课程态 → 右一向右滑出（rightout）；
