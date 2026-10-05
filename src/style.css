@@ -154,29 +154,32 @@ body.is-right-out #hudBody {
 }
 
 /* 卡片：复用外层卡片底，这里只要排版（✕ 关闭需要定位上下文）。
-   ★ #detail（右二）装的是**同一段卡片 HTML**（panel.ts 的 miniCourseCardHtml），
-     所以这些规则两个容器共用 —— 别只改 #card 那一半。 */
-#card,
-#detail { position: relative; }
-#card h2,
-#detail h2 { margin: 0 0 2px; font-size: 18px; }
-#card .en,
-#detail .en { color: #8fa6c4; font-size: 12px; }
-#card .row,
-#detail .row { margin-top: 10px; font-size: 12px; color: #a9bcd6; }
-#card .tags,
-#detail .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-#card .tag,
-#detail .tag { padding: 2px 8px; border-radius: 999px; font-size: 11px; background: rgba(120, 160, 220, 0.16); }
-#card .tag .sw,
-#detail .tag .sw { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+   ★ 右二 #detail（独立的课）与左二 #nodeDetail（知识点）都是**侧栏的第二级面板**，
+     装的是同一种"详情卡"排版，所以这些规则两个容器共用 —— 以后再加容器就一起加。 */
+#detail,
+#nodeDetail { position: relative; }
+#detail h2,
+#nodeDetail h2 { margin: 0 0 2px; font-size: 18px; }
+#detail .en,
+#nodeDetail .en { color: #8fa6c4; font-size: 12px; }
+#detail .row,
+#nodeDetail .row { margin-top: 10px; font-size: 12px; color: #a9bcd6; }
+#detail .tags,
+#nodeDetail .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+#detail .tag,
+#nodeDetail .tag { padding: 2px 8px; border-radius: 999px; font-size: 11px; background: rgba(120, 160, 220, 0.16); }
+#detail .tag .sw,
+#nodeDetail .tag .sw { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+/* 「…还有 N 个」这类占位：不可点，更淡一点 */
+#detail .tag.rest,
+#nodeDetail .tag.rest { color: #6f8098; background: transparent; border: 1px dashed rgba(140, 170, 210, 0.32); cursor: default; }
 /* 可点击的链接（卡片里的课程名 / 知识点） */
-#card .link,
-#detail .link { color: #8fd0ff; cursor: pointer; border-bottom: 1px dotted rgba(143, 208, 255, 0.45); transition: background .12s; }
-#card .link:hover,
-#detail .link:hover { color: #fff; background: rgba(120, 160, 220, 0.26); border-bottom-color: transparent; }
-#card .empty-card,
-#detail .empty-card {
+#detail .link,
+#nodeDetail .link { color: #8fd0ff; cursor: pointer; border-bottom: 1px dotted rgba(143, 208, 255, 0.45); transition: background .12s; }
+#detail .link:hover,
+#nodeDetail .link:hover { color: #fff; background: rgba(120, 160, 220, 0.26); border-bottom-color: transparent; }
+#detail .empty-card,
+#nodeDetail .empty-card {
   margin-top: 14px;
   padding: 18px 12px;
   border: 1px dashed rgba(140, 170, 210, 0.35);
@@ -185,18 +188,18 @@ body.is-right-out #hudBody {
   color: #6f8098;
   font-size: 12px;
 }
-#card .counts,
-#detail .counts { margin-top: 12px; font-size: 12px; color: #9fb4d0; line-height: 1.7; }
-#card .counts b,
-#detail .counts b { color: #e6ecf5; }
-#card .close,
-#detail .close { position: absolute; top: 10px; right: 12px; cursor: pointer; color: #7d8ca3; }
-#card .ltitle,
-#detail .ltitle { margin-top: 14px; font-size: 11px; letter-spacing: .08em; opacity: .6; }
-#card .note,
-#detail .note { margin-top: 12px; font-size: 11px; color: #6f8098; }
-#card .swatch,
-#detail .swatch {
+#detail .counts,
+#nodeDetail .counts { margin-top: 12px; font-size: 12px; color: #9fb4d0; line-height: 1.7; }
+#detail .counts b,
+#nodeDetail .counts b { color: #e6ecf5; }
+#detail .close,
+#nodeDetail .close { position: absolute; top: 10px; right: 12px; cursor: pointer; color: #7d8ca3; }
+#detail .ltitle,
+#nodeDetail .ltitle { margin-top: 14px; font-size: 11px; letter-spacing: .08em; opacity: .6; }
+#detail .note,
+#nodeDetail .note { margin-top: 12px; font-size: 11px; color: #6f8098; }
+#detail .swatch,
+#nodeDetail .swatch {
   display: inline-block;
   width: 12px;
   height: 12px;
@@ -284,8 +287,6 @@ body.is-right-out #hudBody {
 /* ── 课程 / 知识点列表 ── */
 .stat { margin-bottom: 7px; font-size: 11px; color: #8fa6c4; }
 .stat b { color: #e6ecf5; }
-.selInfo { margin: -3px 0 7px; font-size: 11px; color: #9be7d8; }
-.selInfo b { color: #fff; }
 .rows { display: flex; flex-direction: column; gap: 3px; }
 .row {
   display: flex;
@@ -354,6 +355,8 @@ body.is-docked #hint,
 body.is-user #hint { left: calc(50% - 323px); }
 /* 右一推出后：只剩左栏，中缝 = [左栏右边缘 316, 视口右侧] */
 body.is-right-out #hint { left: calc(50% + 158px); max-width: calc(100vw - 360px); }
+/* 左二也出来后：中缝 = [左二右边缘 626, 视口右侧]，中心再右移 155px */
+body.is-node-detail #hint { left: calc(50% + 313px); max-width: calc(100vw - 660px); }
 #panel.collapsed ~ #hint { left: 50%; }
 body.is-user #panel.collapsed ~ #hint { left: calc(50% - 323px); }
 
@@ -669,6 +672,38 @@ body.is-user #hudBody { transform: translateX(26px); }
   transition: transform var(--slide), opacity .2s ease, visibility 0s linear .34s;
 }
 body.is-docked #detail {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+  transition: transform var(--slide), opacity .2s ease, visibility 0s linear 0s;
+}
+
+/* ② 左二（#nodeDetail）：点知识点时，从**左一底下**向右滑出（与右二完全镜像）。
+   起点 translateX(-330px) = 从 left:326 推到 left:-4 —— 正好叠在左一的位置上；
+   z-index 9 < #panel 的 10 → 它真的在左一"底下"；节奏同 --slide、零延迟。 */
+#nodeDetail {
+  position: fixed;
+  left: 326px; /* = 16 + 300 + 10：紧贴左一右边 */
+  top: 105px; /* ← 只是初始值，node-detail.ts 会实测左栏内容区顶部再对齐（不写死） */
+  bottom: 16px;
+  z-index: 9;
+  width: 300px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(120, 160, 220, 0.28);
+  background: rgba(12, 18, 32, 0.44);
+  backdrop-filter: blur(10px) saturate(1.15);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.45);
+  overflow-y: auto;
+  overflow-x: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-330px) scale(.98);
+  pointer-events: none;
+  transition: transform var(--slide), opacity .2s ease, visibility 0s linear .34s;
+}
+body.is-node-detail #nodeDetail {
   opacity: 1;
   visibility: visible;
   transform: none;

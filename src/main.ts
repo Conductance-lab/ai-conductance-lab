@@ -5,6 +5,7 @@
 import './style.css'
 import { COURSE_MEMBERS, DATA_SIGNATURE, DISC_HEX, NODE_COURSES, NODES } from './data'
 import { createDetail } from './detail'
+import { createNodeDetail } from './node-detail'
 import { buildGraph, rolesOf, type Graph } from './graph'
 import { createHud } from './hud'
 import { layout, snapRootsToCircle, type LayoutMeta } from './layout'
@@ -100,6 +101,14 @@ const detail = createDetail({
   onClose: () => clearAll(),
 })
 
+// ── 左二（第二级）：点知识点时从左一底下向右滑出来的知识点详情 ──
+// 与右二同一套做法：滑动全在 CSS（body.is-node-detail），这里只接线。
+const nodeDetail = createNodeDetail({
+  onSelectNode: i => setMode('node', i),
+  onSelectCourse: ci => setMode('course', ci),
+  onClose: () => clearAll(),
+})
+
 /**
  * ★ 布局状态机（与高亮状态正交，只管"哪几栏显示、在哪里"）。
  *   split  ：默认 —— 左一（Logo 下的图例/卡片）+ 右一（课程列表）
@@ -125,8 +134,16 @@ function setLayout(next: 'split' | 'docked' | 'user' | 'folded' | 'rightout') {
   b.toggle('is-right-out', next === 'rightout')
   b.toggle('is-user', next === 'user')
   b.toggle('is-folded', next === 'folded')
+  // ★ 左二（知识点详情）与布局状态正交，但个人页面大栏开着时不该露出来，所以跟在这里同步
+  syncNodeDetail()
   // ★ 各个栏的显隐**全由 CSS 过渡驱动**（body 类 + #panelBody/#hudBody/#detail/#user 的
   //   opacity/visibility/transform），这里不再调 display 类的 API —— 否则会硬切、闪一下。
+}
+
+/** 左二（#nodeDetail）只在「选中某个知识点」且不是个人页面时出现。
+ *  它是靠在 body 上挂 `is-node-detail` 让 CSS 滑出来的（同右二的 body.is-docked）。 */
+function syncNodeDetail(): void {
+  document.body.classList.toggle('is-node-detail', mode === 'node' && layoutMode !== 'user')
 }
 
 /**
@@ -140,7 +157,7 @@ function setLayout(next: 'split' | 'docked' | 'user' | 'folded' | 'rightout') {
  *   ⚠ 判据用**内容块的矩形**（#panelBody/#hudBody/#detail/#user）而不是容器：折叠/隐藏时
  *     它们会瞬间失格，那块空出来的地方应该还给三维视图。
  */
-const BAND = ['#panelBody', '#hudBody', '#detail', '#user']
+const BAND = ['#panelBody', '#hudBody', '#detail', '#nodeDetail', '#user']
 function overSidebarBand(x: number, y: number): boolean {
   for (const sel of BAND) {
     const el = document.querySelector(sel)
@@ -181,11 +198,13 @@ function setMode(next: ViewMode, id: number, members: readonly number[] | null =
   // ★ 左栏是**三级导航**（类别 → 课程 → 知识点），每一级换一层；
   //   滑到哪一层由这一句决定（面板内部平移，不带动页面）。'set' 时左栏已滑出窗口，
   //   所以只把卡片放到右二（#detail）里。
-  if (next === 'node') panel.showNode(id, roles)
+  if (next === 'node') panel.showNode(id)
   else if (next === 'disc') panel.showDiscCourses(id)
   else if (next === 'course') panel.showCourseNodes(id)
   else if (next === 'set') detail.showMini(id) // 右二装这张卡（与右一列表同一门课）
   else panel.showLegend()
+  // 选中某个知识点 → 左二弹出，专门展示它的相关内容（学科 / 所属课程 / 前置 · 下游 · 同课程）
+  if (next === 'node') nodeDetail.showNode(id, roles)
   hud.setActive(next === 'set' ? id : -1)
   // ★ 布局：在右一里点选课程 → 左一向左滑出（docked）；
   //   在左栏点类别 / 在图中点知识点 / 进标准课程态 → 右一向右滑出（rightout）；
@@ -194,6 +213,7 @@ function setMode(next: ViewMode, id: number, members: readonly number[] | null =
   // 状态一变，指针下那个节点可能刚变成「不可交互」→ 先收掉 tooltip，等下一次 pointermove 再决定
   hovered = -1
   tooltip.classList.add('hidden')
+  syncNodeDetail()
 }
 
 /** 退回全局默认状态（所有节点恢复半透明、全部可交互） */

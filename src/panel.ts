@@ -65,8 +65,8 @@ export type Panel = {
   showDiscCourses(di: number): void
   /** 第 2 层：某课程的知识点列表（sel ≥ 0 时标出选中的知识点） */
   showCourseNodes(ci: number, sel?: number): void
-  /** 第 2 层：按知识点反查它所在的课再展示（roles 用于算前置数） */
-  showNode(i: number, roles: Uint8Array | null): void
+  /** 第 2 层：按知识点反查它所在的课再展示 */
+  showNode(i: number): void
 }
 
 /** Logo 大字掺白比例：七个颜色不跟底盘抢眼 */
@@ -194,7 +194,7 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
   }
 
   /** 第 2 层（知识点列表）的实际绘制 */
-  function renderNodes(ci: number, sel: number, roles: Uint8Array | null): void {
+  function renderNodes(ci: number, sel: number): void {
     const members = COURSE_MEMBERS[ci]
     let dmin = Infinity
     let dmax = -1
@@ -202,18 +202,9 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
       if (g.depth[i] < dmin) dmin = g.depth[i]
       if (g.depth[i] > dmax) dmax = g.depth[i]
     }
-    let up = -1
-    if (sel >= 0 && roles) {
-      up = 0
-      for (let k = 0; k < roles.length; k++) if (roles[k] === R_UP) up++
-    }
+    // 前置/下游/同课程这些数字现在归左二（#nodeDetail）了，这里只留列表本身
     s3.innerHTML = `
       <div class="stat">知识点 <b>${members.length}</b> 个 · 深度 <b>d${dmin} ~ d${dmax}</b></div>
-      ${
-        sel >= 0
-          ? `<div class="selInfo">前置 <b>${up >= 0 ? up : '—'}</b> · 下游 <b>${g.closure[sel]}</b> · 同课程 <b>${members.length - 1}</b></div>`
-          : ''
-      }
       <div class="rows">${members
         .map(
           i =>
@@ -329,18 +320,18 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
       setCourse(ci)
       curSel = sel
       go(2) // 先定层（renderCrumbs 要靠它判断画几格）
-      renderNodes(ci, sel, null)
+      renderNodes(ci, sel)
       s3.scrollTop = 0
     },
 
     /** 第 2 层：从知识点反查它所在的课（当前这门课就含它则不换课） */
-    showNode(i, roles) {
+    showNode(i) {
       const ci = curCourse >= 0 && NODE_COURSES[i].includes(curCourse) ? curCourse : (NODE_COURSES[i][0] ?? -1)
       if (ci < 0) return
       setCourse(ci)
       curSel = i
       go(2) // 同上：先定层再画（renderNodes 里会画状态条）
-      renderNodes(ci, i, roles)
+      renderNodes(ci, i)
     },
   }
 }
