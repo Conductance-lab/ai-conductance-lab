@@ -164,8 +164,8 @@ const A_EDGE_DIM = 0.24
 /** 滚轮/触控板的映射：auto = 按档位信息自动判；zoom / pan = 强制（换设备兜底，见 ?wheel=） */
 export type WheelMode = 'auto' | 'zoom' | 'pan'
 
-/** 三种高亮互斥：none = 全局默认；disc / course / node 各自按 id 高亮 */
-export type ViewMode = 'none' | 'disc' | 'course' | 'node'
+/** 高亮互斥：none = 全局默认；disc / course / set / node 各自按 id（或集合）高亮 */
+export type ViewMode = 'none' | 'disc' | 'course' | 'set' | 'node'
 
 export class View {
   readonly renderer: THREE.WebGLRenderer
@@ -208,7 +208,7 @@ export class View {
   private modeId = -1
   /** 当前 roles（仅 mode='node' 有值）；applyEdges 与卡片计数都用它 */
   private curRoles: Uint8Array | null = null
-  /** 当前课程的成员集合（仅 mode='course'）；applyEdges 判边用 */
+  /** 当前课程 / 自定义集合的成员（mode='course' 或 'set'）；applyEdges 判边用 */
   private courseSet: Set<number> | null = null
   /** 每个节点当前是否「被点亮」——同时也正是**可交互集合** */
   private lit: Uint8Array = new Uint8Array(0)
@@ -910,19 +910,27 @@ export class View {
   }
 
   /**
-   * ★ 三种高亮（专业类 / 课程 / 节点）**互斥**，统一从这里切换，同一时间只有一种生效。
+   * ★ 四种高亮（专业类 / 课程 / 自定义集合 / 节点）**互斥**，统一从这里切换，同一时间只有一种生效。
    * 这样就不存在"某个模式忘了清另一个模式"的 bug 面。
    *   mode='none'   → 全局默认（半透明、全部可交互）
    *   mode='disc'   → id = 专业类下标
    *   mode='course' → id = 课程下标
+   *   mode='set'    → id = 调用方自己的标识（View 不解释它），成员由 members 给出
+   *                   —— "独立的课"（hud 里那种）用它：只高亮点名的那些知识点，
+   *                      不走 COURSE_MEMBERS 的骨架归属
    *   mode='node'   → id = 节点下标，roles 由调用方传入（图例计数也要用）
    * 同时维护 `lit`：当前被点亮的节点 = 可交互集合（isInteractable）。
    */
-  setView(mode: ViewMode, id: number, roles: Uint8Array | null = null) {
+  setView(mode: ViewMode, id: number, roles: Uint8Array | null = null, members: readonly number[] | null = null) {
     this.mode = mode
     this.modeId = mode === 'none' ? -1 : id
     this.curRoles = mode === 'node' ? roles : null
-    this.courseSet = mode === 'course' ? new Set<number>(COURSE_MEMBERS[id] ?? []) : null
+    this.courseSet =
+      mode === 'course'
+        ? new Set<number>(COURSE_MEMBERS[id] ?? [])
+        : mode === 'set'
+          ? new Set<number>(members ?? [])
+          : null
     const g = this.g
     const n = g.n
     const na = this.nodeAlpha.array as Float32Array
@@ -940,7 +948,7 @@ export class View {
         const slot = this.rootSlotOf[i]
         on = this.discMask[id][i] === 1 || (slot >= 0 && this.rootHasDisc[slot][id] === 1)
         if (on) c.multiplyScalar(1.7)
-      } else if (mode === 'course') {
+      } else if (mode === 'course' || mode === 'set') {
         on = this.courseSet!.has(i)
       } else {
         const r = this.curRoles![i]
@@ -980,7 +988,7 @@ export class View {
     // ★ 参与度是连续量，不是开关 → 只被"顺带"牵动的方向自然很淡。
     let deck: number[] | null = null
     if (mode === 'disc') deck = this.weightsForDisc(id)
-    else if (mode === 'course') deck = this.weightsForNodes(hit)
+    else if (mode === 'course' || mode === 'set') deck = this.weightsForNodes(hit)
     else if (mode === 'node') deck = this.weightsForNodes([id])
     this.applyDeck(deck)
     this.applyEdges()
@@ -1008,7 +1016,7 @@ export class View {
   /**
    * 重写全部边的颜色与透明度。分支与 setView 的 mode 一一对应：
    *   node   → 前置链纯白不透明；下游 / 同课程子图内部渐变；其余中性灰且很透
-   *   course → 两端都在课程内的边高亮；否则中性灰且很透
+   *   course / set → 两端都在集合内的边高亮；否则中性灰且很透
    *   disc   → 两端都属于该专业类的边高亮；否则中性灰且很透
    *   none   → 全部默认半透明
    */

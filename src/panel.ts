@@ -14,6 +14,7 @@ import {
 } from './data'
 import type { Graph } from './graph'
 import { R_COURSE, R_DOWN, R_RELATED, R_SELF, R_UP } from './graph'
+import { formatPeople, MINI_COURSES, MINI_MEMBERS } from './mini-courses'
 
 const STAGE_CN: Record<string, string> = {
   primary: '小学',
@@ -58,6 +59,8 @@ export type Panel = {
   showNodeCard(i: number, roles: Uint8Array | null): void
   showDiscCard(di: number): void
   showCourseCard(ci: number): void
+  /** 右侧列表里「独立的课」被点中时的卡片（mi = MINI_COURSES 下标） */
+  showMiniCard(mi: number): void
 }
 
 /** Logo 大字掺白比例：七个颜色不跟底盘抢眼 */
@@ -223,6 +226,44 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
           .map(i => `<span class="tag link" data-node="${i}">${NODES[i].name}</span>`)
           .join('')}</div>
         <div class="note">已高亮本课程的节点与连线（显示逻辑同图例分类）</div>
+      `
+      showContent('card')
+    },
+
+    /**
+     * 「独立的课」卡片（点右侧列表里的课）。
+     * ★ 与 showCourseCard 的区别：那门课是**骨架里的**大课程（几百个知识点、按教材编排）；
+     *   这里是内容产品，只挑了若干知识点讲 —— 所以直接列 MINI_MEMBERS 的成员。
+     */
+    showMiniCard(mi) {
+      const c = MINI_COURSES[mi]
+      const members = MINI_MEMBERS[mi]
+      const byDisc = new Map<number, number>()
+      for (const i of members) for (const di of NODE_DISCS[i]) byDisc.set(di, (byDisc.get(di) ?? 0) + 1)
+      const topDisc = [...byDisc.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)
+      card.innerHTML = `
+        <span class="close">✕</span>
+        <h2>${c.name}</h2>
+        <div class="en">${c.nameEn}</div>
+        <div class="tags"><span class="tag">${c.badge}</span><span class="tag">${c.provider} 出品</span></div>
+        <div class="counts">
+          知识点：<b>${members.length}</b> 个<br/>
+          学过的人：<b>${formatPeople(c.learners)}</b><br/>
+          跨越 <b>${byDisc.size}</b> 个专业类
+        </div>
+        <div class="row">${c.blurb}</div>
+        <div class="ltitle">涉及的专业类</div>
+        <div class="tags">${topDisc
+          .map(
+            ([di, n]) =>
+              `<span class="tag"><i class="sw" style="background:${DISC_HEX[di]}"></i>${DISCIPLINES[di].name} · ${n}</span>`,
+          )
+          .join('')}</div>
+        <div class="ltitle">本课知识点（可点击）</div>
+        <div class="tags">${members
+          .map(i => `<span class="tag link" data-node="${i}">${NODES[i].name}</span>`)
+          .join('')}</div>
+        <div class="note">已在树中高亮这 ${members.length} 个知识点；点 ✕ 或 Esc 取消</div>
       `
       showContent('card')
     },

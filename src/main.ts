@@ -1,10 +1,13 @@
 // 装配层（组合根）：构图 → 布局 → 渲染，再把「视图 / 面板 / 交互」三者接起来。
 // 分工：scene.ts 管三维渲染与输入设备，panel.ts 管左上角面板（Logo/图例/卡片），
-//       graph|layout|relax 管数据与几何，本文件只做接线与全局交互状态（mode / modeId / roles）。
+//       hud.ts 管右上角「用户 + 课」卡片，graph|layout|relax 管数据与几何，
+//       本文件只做接线与全局交互状态（mode / modeId / roles）。
 import './style.css'
 import { COURSE_MEMBERS, DATA_SIGNATURE, DISC_HEX, NODE_COURSES, NODES } from './data'
 import { buildGraph, rolesOf, type Graph } from './graph'
+import { createHud } from './hud'
 import { layout, snapRootsToCircle, type LayoutMeta } from './layout'
+import { MINI_COURSES, MINI_MEMBERS } from './mini-courses'
 import { createPanel, ROLE_LABEL } from './panel'
 import { relax } from './relax'
 import { View, type ViewMode } from './scene'
@@ -61,23 +64,40 @@ const panel = createPanel(g, {
 })
 panel.paintLogo(view.deckHex)
 
+// ── 右上角「用户 + 课」卡片（用户状态 / 推荐·我的 / 课程列表 全在 hud.ts 里）──
+// 点一门课 → 用 'set' 模式把这门课点名的知识点在树里高亮（不走骨架里的大课程归属）；
+// 再点同一门 = 取消。
+const hud = createHud(g, {
+  onSelectMini: mi => {
+    if (mode === 'set' && modeId === mi) clearAll()
+    else setMode('set', mi, MINI_MEMBERS[mi])
+  },
+})
+console.info(
+  `[课] 示例课程 ${MINI_COURSES.length} 门：`,
+  MINI_COURSES.map(c => `${c.name}(${c.nodes.length} 知识点)`).join(' / '),
+)
+
 /**
- * ★ 唯一的状态切换入口。三种高亮（节点 / 图例分类 / 课程）**互斥**：
+ * ★ 唯一的状态切换入口。四种高亮（节点 / 图例分类 / 骨架课程 / 自定义课集合）**互斥**：
  * 高亮怎么画交给 View.setView（一个函数把节点色/透明、底盘、连线全定了），
- * 面板该显示什么交给 panel（图例与卡片同时只显示一个），这里只管「当前是谁在激活」。
- * 卡片链接、canvas 点击、图例点击、Esc 全部从这一个口子进出。
+ * 面板该显示什么交给 panel（图例与卡片同时只显示一个），
+ * 右侧卡片的高亮态交给 hud，这里只管「当前是谁在激活」。
+ * 卡片链接、canvas 点击、图例点击、右侧课程点击、Esc 全部从这一个口子进出。
  */
-function setMode(next: ViewMode, id: number) {
+function setMode(next: ViewMode, id: number, members: readonly number[] | null = null) {
   mode = next
   modeId = next === 'none' ? -1 : id
   roles = next === 'node' ? rolesOf(g, id, NODE_COURSES, COURSE_MEMBERS) : null
   view.setSelected(next === 'node' ? id : -1)
-  view.setView(next, modeId, roles)
+  view.setView(next, modeId, roles, members)
   panel.setActiveDisc(next === 'disc' ? id : -1)
   if (next === 'node') panel.showNodeCard(id, roles)
   else if (next === 'disc') panel.showDiscCard(id)
   else if (next === 'course') panel.showCourseCard(id)
+  else if (next === 'set') panel.showMiniCard(id)
   else panel.showLegend()
+  hud.setActive(next === 'set' ? id : -1)
   // 状态一变，指针下那个节点可能刚变成「不可交互」→ 先收掉 tooltip，等下一次 pointermove 再决定
   hovered = -1
   tooltip.classList.add('hidden')
@@ -175,5 +195,7 @@ console.log(
   setMode,
   clearAll,
   panel,
+  hud,
+  miniCourses: MINI_COURSES,
   getMode: () => ({ mode, modeId, lit: view.isInteractable }),
 }
