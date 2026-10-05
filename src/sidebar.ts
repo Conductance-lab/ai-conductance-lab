@@ -563,9 +563,6 @@ export function createSidebar(
     const cx = (bestL + bestR) / 2
     const offsetX = cx - vw / 2
     const spanW = Math.max(160, bestR - bestL)
-    // ★ 顺手把自由带喂给星辰模式的提问条 / 回复窗：它的宽度与水平位置就按这条带子摆，
-    //   于是**结构上不可能**压住任何一侧栏（最多开两列 ⇒ 自由带恒 ≥ 560px）。
-    ask.setBand(offsetX, spanW)
     return { offsetX, offsetY: 0, spanW, spanH: vh }
   }
 

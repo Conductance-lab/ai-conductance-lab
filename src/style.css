@@ -1,7 +1,18 @@
 * { box-sizing: border-box; }
 /* ★ 全局共享的"滑动"节奏：左一退出与右二滑出**必须用同一个值**，
    这样两段才会同时起步、同时到站（用户要求"直接同时出现、不延后"）。 */
-:root { --slide: .34s cubic-bezier(.33, 1, .68, 1); }
+:root {
+  /* ★ 拆成"纯时长"+ "时长+曲线"两份：--slide 里带曲线 ⇒ 不能再当 transition 的**延迟**用
+     （`visibility 0s linear var(--slide)` 会被解析成两个时间值 ⇒ 整条 transition 作废 ⇒
+      计算值变成 0s，收起时动画全没 —— 真实踩过）。
+     所以凡是需要"延迟到滑动结束再隐藏"的地方，一律用 --slide-dur。 */
+  --slide-dur: .34s;
+  --slide: var(--slide-dur) cubic-bezier(.33, 1, .68, 1);
+  /* ★ 进/出星辰模式这一段的总时长："两侧折叠"与"星芒→长条"都用它，
+     所以两者严格同起同止（见 body.is-ask 覆盖 --slide / --slide-dur）。0.52s 与缓出曲线搭配，
+     比侧栏常规的 .34s 更从容，但又远快于镜头那 3s，不会拖。 */
+  --ask-dur: .52s;
+}
 /* ★★ 开局"零过渡"：侧栏是 JS 插入 DOM 后再加 body 类（is-left / is-right…）的，
    浏览器把这次类变化当成了真正的变化 → 两栏会从屏幕外"入场滑进来"（实测 #hudBody
    的 left 1279→931 要走 ~300ms）。而取景锚点是按侧栏实时矩形算的 → 这段入场动画会
@@ -151,7 +162,7 @@ canvas { display: block; }
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: transform var(--slide), opacity .2s ease, visibility 0s linear .34s;
+  transition: transform var(--slide), opacity .2s ease, visibility 0s linear var(--slide-dur);
 }
 /* 展开左侧（body.is-left）：内容块滑回来 */
 body.is-left #panelBody {
@@ -604,7 +615,7 @@ body.is-right.is-detail:not(.is-left) #hint { left: calc(50% - 158px); }
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: transform var(--slide), opacity .2s ease, visibility 0s linear .34s;
+  transition: transform var(--slide), opacity .2s ease, visibility 0s linear var(--slide-dur);
 }
 body.is-right #hudBody {
   transform: none;
@@ -772,54 +783,94 @@ body.is-detail #hudBody { pointer-events: none; }
   .searchBtn:hover .ic { animation: none; }
 }
 
-/* ══ 星辰模式（由顶部星芒开启）：顶部提问条 + 回复窗 ══════════════════════════
-   ★★ 两者的宽度与水平位置直接取"自由带"：`--ask-w` = 自由带宽、`--ask-x` = 自由带
-   中心相对视口中心的偏移（sidebar.ts 的 anchor() 每帧喂进来，见 ask.setBand）。
-   项目最多同时开两列 ⇒ 自由带恒 ≥ 560px ⇒ 它**结构上不可能**压住任何一侧栏。
+/* ══ 星辰模式（由顶部星芒开启）：居中偏上的提问条 + 回复窗 ══════════════════════
+   ★★ 水平方向**永远视口居中**：两块只在星辰模式下出现，而那一刻两侧栏必然都是折起的，
+   自由带恒等于整个视口 ⇒ 居中就是"绝不压住侧栏"的那个解，也是用户要的"屏幕中间偏上"。
+   （曾经用自由带算 --ask-x/--ask-w，那份联动现在是死重量，而且会被每帧改写，
+     让"星芒→长条"的过渡目标反复重置 → 拖尾、收不住 = 顿挫。）
    ★ 显隐一律走 opacity/visibility/transform（项目铁律：不碰 display 硬切）。 */
 #askBar,
 #askPanel {
-  --ask-x: 0px;
-  --ask-w: 100vw;
+  /* ★ 「屏幕中间偏上」：提问条的**上边缘**落在 34vh，条高 46 ⇒ 中心约在 38% 视口高 */
+  --ask-top: 34vh;
   position: fixed;
   left: 50%;
   z-index: 11;
-  width: min(720px, var(--ask-w));
   opacity: 0;
   visibility: hidden;
   pointer-events: none; /* ⚠ 关着的时候绝不能吃点击（项目踩过"隐形盒子吃点击"） */
-  transform: translateX(calc(-50% + var(--ask-x))) translateY(-10px) scale(.98);
   transition:
-    opacity .24s ease,
-    transform .46s cubic-bezier(.33, 1, .68, 1),
-    visibility 0s linear .46s;
+    opacity .18s ease,
+    transform var(--slide),
+    width var(--slide),
+    visibility 0s linear var(--slide-dur);
 }
-#askBar { top: 16px; }
-#askPanel { top: 74px; transition-delay: .06s, .06s, .46s; }
+/* ⚠ 进/出星辰时，侧栏那套（面板 / 把手 / 卡片）全部读 --slide，
+   所以只在这里覆盖一次，就保证了"折叠"与"星芒过渡"时长完全一致（要求 3）。
+   退出时这一条不再匹配 ⇒ 自动回到 .34s，而提问条也回 .34s ⇒ 返程同样同步。 */
+body.is-ask {
+  --slide-dur: var(--ask-dur);
+  --slide: var(--ask-dur) cubic-bezier(.33, 1, .68, 1);
+}
+/* ★ 收起态 = **一颗星芒**：56×46 的小胶囊，星心正好落在顶部搜索钮那颗星上，
+   开启时一边下滑一边展宽成 min(720px, 自由带) 的长条。
+   用 transition 而不是 keyframes ⇒ "收回"就是同一段过渡倒着跑（缩回星芒），进出天然对称。
+   ⚠ 宽度是布局属性，但这个条只有一行、又完全不受侧栏影响（自由带恒 ≥560px），
+     每帧 reflow 的代价可忽略，换来的是"星芒展开成长条"这个形状变化本身。 */
+#askBar {
+  top: var(--ask-top);
+  width: 56px;
+  transform: translateX(-50%) translateY(calc(8.5px - var(--ask-top)));
+}
+/* 回复窗不参与形变：只在长条下方淡入一点点（延后一点，等条先滑到位） */
+#askPanel {
+  top: calc(var(--ask-top) + 58px);
+  width: min(720px, 100vw);
+  transform: translateX(-50%) translateY(-8px);
+  transition-delay: .14s, .14s, .14s, 0s;
+}
 body.is-ask #askBar,
 body.is-ask #askPanel {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transform: translateX(calc(-50% + var(--ask-x))) translateY(0) scale(1);
   transition:
-    opacity .24s ease,
-    transform .46s cubic-bezier(.33, 1, .68, 1),
+    opacity .18s ease,
+    transform var(--slide),
+    width var(--slide),
     visibility 0s linear 0s;
 }
-/* 星芒 → 提问条：同一个位置、同一颗星当图标，读起来是一次"展开" */
-#searchTop { transition: opacity .2s ease, transform .3s ease, visibility 0s linear 0s; }
+body.is-ask #askBar {
+  width: min(720px, 100vw);
+  transform: translateX(-50%) translateY(0);
+}
+body.is-ask #askPanel {
+  transform: translateX(-50%) translateY(0);
+  transition-delay: 0s, 0s, 0s, 0s;
+}
+/* 星芒 → 提问条：**同一颗星、同一个位置**，读起来是一次"星芒滑下来展开成条"。
+   ★ 交接要快：提问条收起态那颗星就压在搜索钮上（坐标对齐到星心），
+     搜索钮 .1s 内退场，避免两颗星同时存在。回程延后 .22s，等条缩回去再显形。 */
+#searchTop { transition: opacity .18s ease .22s, transform .24s ease, visibility 0s linear .22s; }
 body.is-ask #searchTop {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
   transform: translateX(-50%) scale(.45);
-  transition: opacity .2s ease, transform .3s ease, visibility 0s linear .3s;
+  transition: opacity .1s linear, transform .18s ease, visibility 0s linear .1s;
 }
-/* 星辰模式期间藏起两个折叠把手与底部提示（它们都属于"常规浏览"那套操作） */
+/* 星辰模式期间藏起两个折叠把手与底部提示（它们都属于"常规浏览"那套操作）。
+   ⚠ 把手是**常驻控件、不在滑动层里**：折叠时它们的 left/right 也在变，
+     所以这里必须把 left/right 的过渡补回来（否则这一条会覆盖掉 .rail 的 transition，
+     把手会"瞬移"到屏幕边缘 = 一眼可见的顿挫）。时长同样取 --slide ⇒ 与折叠同步。 */
 .rail { transition: left var(--slide), right var(--slide), opacity .24s ease, visibility 0s linear 0s; }
-body.is-ask .rail { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .24s ease, visibility 0s linear .24s; }
-body.is-ask #hint { opacity: 0; transition: opacity .24s ease; }
+body.is-ask .rail {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: left var(--slide), right var(--slide), opacity var(--slide) ease, visibility 0s linear var(--slide-dur);
+}
+body.is-ask #hint { opacity: 0; transition: opacity var(--slide) ease; }
 
 /* ── 提问条 ── */
 .askRow {
@@ -828,6 +879,10 @@ body.is-ask #hint { opacity: 0; transition: opacity .24s ease; }
   gap: 6px;
   height: 46px;
   padding: 0 6px 0 13px;
+  /* ★ 展开过程要把它"夹"住：宽度由 #askBar 从 56px 长到 720px，
+     这一行里的输入框会先被压到 0、右侧几个按钮溢出边界 —— 溢出的部分就在这里被裁掉。
+     （裁的是子元素，元素自己的圆角/描边/外发光照旧画在盒子外面，不会跟着被切） */
+  overflow: hidden;
   border-radius: 999px;
   background: rgba(12, 18, 32, 0.66);
   backdrop-filter: blur(16px) saturate(1.25);
@@ -1212,7 +1267,7 @@ body.is-ask #hint { opacity: 0; transition: opacity .24s ease; }
   visibility: hidden;
   transform: translateX(310px) scale(.98);
   pointer-events: none;
-  transition: transform var(--slide), opacity .2s ease, visibility 0s linear .34s;
+  transition: transform var(--slide), opacity .2s ease, visibility 0s linear var(--slide-dur);
 }
 /* 场景 A（body.is-pair）：从清单底下向左滑出来，停在清单左边。
    ⚠ 必须同时有 is-right —— 右栏收起（一键折叠 / 点右侧把手）时这两个排布类
@@ -1256,7 +1311,7 @@ body.is-detail:not(.is-right) #detail {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: transform var(--slide), opacity .2s ease, visibility 0s linear .34s;
+  transition: transform var(--slide), opacity .2s ease, visibility 0s linear var(--slide-dur);
 }
 
 /* 右上徽标里唯一可点的那块（点它进/退个人页面大栏） */
@@ -1288,7 +1343,7 @@ body.is-detail:not(.is-right) #detail {
   visibility: hidden;
   transform: translateX(14px) scale(.99);
   pointer-events: none;
-  transition: transform var(--slide), opacity .2s ease, visibility 0s linear .34s;
+  transition: transform var(--slide), opacity .2s ease, visibility 0s linear var(--slide-dur);
 }
 body.is-user #user {
   opacity: 1;

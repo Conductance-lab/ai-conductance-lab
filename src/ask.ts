@@ -5,8 +5,10 @@
  *   · 只拥有 `#askBar` / `#askPanel` 里的 DOM 和它们自己的小交互（输入、示例提示词、卡片点击）；
  *   · **不碰任何布局类**（body class 一律由 sidebar.ts 的 applyLayout 写）；
  *   · 所有"有副作用"的动作都从 hooks 回上层；
- *   · 宽度与水平位置由上层每帧喂进来的"自由带"决定（见 setBand）—— 于是它**结构上不可能**
- *     压住任何一侧栏：项目最多同时开两列，自由带恒 ≥ 560px。
+ *   · 间距/宽度/位置全部自足：提问条与回复窗**永远在视口中心**（就是用户要的
+ *     "屏幕中间偏上"）。曾经做过"宽度与水平位置跟着自由带走"的联动，迭代后已经多余：
+ *     这两块只在星辰模式下出现，而星辰模式**必然**把两侧栏都折起来 ⇒ 自由带恒等于整个视口。
+ *     更糟的是它每帧把目标宽度/位置写成内联变量，会让"星芒→长条"这段过渡反复重启（拖尾）。
  *
  * 后端还没接：`AskReply` 就是留给真接口的结构（intro + picks + tools），
  * sidebar.ts 里的 `replyFor()` 目前是本地假回答，将来换成一次请求即可。
@@ -49,8 +51,6 @@ export interface Ask {
   push(text: string, reply: AskReply): void
   /** 清空对话、回到初始的示例提示词态 */
   reset(): void
-  /** 每帧由上层喂自由带（CSS 变量驱动，改到值变了才写） */
-  setBand(offsetX: number, spanW: number): void
 }
 
 /** 与顶部搜索钮**同一颗**四角星芒（保持视觉一致；见 index.html 的 .searchBtn） */
@@ -161,10 +161,6 @@ export function createAsk(hooks: AskHooks): Ask {
     }
   })
 
-  // 自由带：只在值真的变了才写 CSS 变量（每帧调用）
-  let lastX = NaN
-  let lastW = NaN
-
   return {
     open(): void {
       if (!scroll.childElementCount) renderIntro()
@@ -205,17 +201,6 @@ export function createAsk(hooks: AskHooks): Ask {
     },
     reset(): void {
       renderIntro()
-    },
-    setBand(offsetX, spanW): void {
-      const x = Math.round(offsetX)
-      const w = Math.max(360, Math.round(spanW) - 32)
-      if (x === lastX && w === lastW) return
-      lastX = x
-      lastW = w
-      panel.style.setProperty('--ask-x', `${x}px`)
-      panel.style.setProperty('--ask-w', `${w}px`)
-      bar.style.setProperty('--ask-x', `${x}px`)
-      bar.style.setProperty('--ask-w', `${w}px`)
     },
   }
 }
