@@ -56,9 +56,19 @@ canvas { display: block; }
 
 /* 头部：只有 Logo（原来还有个折叠按钮，已移除 —— 折叠改由动画自动驱动） */
 #panelTop { display: flex; align-items: flex-start; }
-/* Logo：用 --logo-h 统一高度，保证「CEN/TER 两行合计」与「AICLASS.」严格等腰 */
+
+/* Logo = AICLASS. + 右侧两行小字 CEN/TER。
+   整个 Logo **只有一个尺寸旋钮 --logo-h**：大字直接用它，小字三项尺寸全部按它等比推导，
+   以后改大改小只动这一行。
+   小字的比例来自像素标定（Chrome 像素真值），保证两件事：
+     ① CEN/TER 两行的**墨迹**上沿 = AICLASS 大写顶、下沿 = 大写基线（不是行盒对齐！）
+     ② 两行之间留出可见间隙（≈0.079 × --logo-h，28px 时 2.2px），不会粘在一起
+   ⚠ 墨迹对齐无法用纯 CSS 表达，比例是按 "Segoe UI" 字形度量标定的；换字体族需重新标定。 */
 #logo {
-  --logo-h: 30px;
+  --logo-h: 28px;
+  --cen-fs: calc(var(--logo-h) * 0.4768); /* 小字字号 */
+  --cen-lh: calc(var(--logo-h) * 0.4032); /* 小字行高（小于字号 → 负行距，两行盒紧贴）*/
+  --cen-pt: calc(var(--logo-h) * 0.1464); /* 小字整体下移量（把墨迹顶推到与大写顶齐平）*/
   margin: 0;
   height: var(--logo-h);
   display: flex;
@@ -75,25 +85,19 @@ canvas { display: block; }
 }
 #logo i { font-style: normal; } /* 七个字母的 color 由 main.ts 注入（与底盘扇区同序 + 掺白） */
 #logo .dot { color: #7d8ca3; }
-/* CENTER：两行小字，对齐口径 = **字形墨迹**（不是行盒）与大写字母严丝合缝：
-   上沿 = AICLASS 大写顶，下沿 = 大写基线。
-   为什么会错位：行盒按字体 ascent/descent 居中，而大写字高比 em 盒矮得多，
-   所以「行盒对齐」≠「墨迹对齐」——之前用 line-height=--logo-h/2 让两行盒填满整个高度，
-   结果两行墨迹合计比大写高一截，上下各露出去。
-   现在改为「两行盒紧贴（负行距）+ 整体下移」：
-   实测口径（Chrome DPR 1.75 像素真值，logo 盒内）：--logo-h=30 → AICLASS 大写墨迹 6.11→27.22（高 21.11）；
-   font-size 14.3 + line-height 12.11 + padding-top 4.4 → CENTER 两行墨迹 6.11→27.22，顶差 0、底差 0，
-   行间墨迹间隙 2.22px（26px 时只有 1.1px，看着像连在一起，所以把字号整体抬到 30px）。
-   ⚠ 这三个数是按 "Segoe UI" 的字形度量标定的；换字体族必须重新标定（墨迹对齐无法用纯 CSS 表达）。 */
+/* CENTER 的坑：行盒按字体 ascent/descent 居中，而大写字高比 em 盒矮得多，
+   所以「行盒对齐」≠「墨迹对齐」——曾用 line-height = --logo-h/2 让两行盒填满整个高度，
+   结果两行墨迹合计比大写高一截，上下都露出去，看着就不在一条线上。
+   现在改成：两行盒紧贴（负行距）+ 整块下移一点，用墨迹去对齐。 */
 #logo .cen {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
   height: var(--logo-h);
-  padding-top: 4.4px;
-  font-size: 14.3px;
+  padding-top: var(--cen-pt);
+  font-size: var(--cen-fs);
   font-weight: 800;
-  line-height: 12.11px;
+  line-height: var(--cen-lh);
   letter-spacing: 1.5px;
   color: #fff;
 }
