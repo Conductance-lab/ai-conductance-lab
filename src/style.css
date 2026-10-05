@@ -47,7 +47,9 @@ canvas { display: block; }
   pointer-events: none; /* Logo 那一带是空的，不该挡住三维视图 */
   transition: width .18s ease;
 }
-#panel > * { pointer-events: auto; }
+/* ★ 只有 Logo **自身的实际范围**（169×28）接收指针事件 —— 之前是 `#panel > * { auto }`，
+   等于整条 300px 宽、整个顶部都是判定区（用户指出太宽了，跟右上徒标同理）。 */
+
 /* 折叠：只留 Logo（个人页面大栏打开时用它把左栏收起） */
 #panel.collapsed { width: auto; bottom: auto; }
 #panel.collapsed #panelBody { display: none; }
@@ -73,6 +75,8 @@ canvas { display: block; }
   align-items: stretch;
   gap: 5px;
   user-select: none;
+  /* 可交互范围 = Logo 自己的盒子（由内容撑开，不是整栏宽） */
+  pointer-events: auto;
   /* Logo 已经浮在框外了（背景透明）：给一点投影，免得在亮场景上看不清 */
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
 }
@@ -117,6 +121,8 @@ canvas { display: block; }
   box-shadow: 0 10px 34px rgba(0, 0, 0, 0.42);
   overflow-y: auto;
   overflow-x: hidden;
+  /* 图例/卡片要能点（#panel 自身是 pointer-events:none，不整体继承） */
+  pointer-events: auto;
   /* 退场/入场：先滑出窗口（visibility 延后到滑动结束），
      回来时立即可见、再滑回来。节奏用全局 --slide，与右二严格一致。 */
   transition: transform var(--slide), opacity .2s ease, visibility 0s linear 0s;
