@@ -463,16 +463,20 @@ body.is-user .rail { opacity: 0; pointer-events: none; }
    所以不要再各自写一份 "与左面板同一套"，全项目就这一处定义。 */
 .screen,
 #detail,
-#user { scrollbar-width: thin; scrollbar-color: rgba(120, 160, 220, 0.4) transparent; }
+#user,
+#askPanel .askScroll { scrollbar-width: thin; scrollbar-color: rgba(120, 160, 220, 0.4) transparent; }
 .screen::-webkit-scrollbar,
 #detail::-webkit-scrollbar,
-#user::-webkit-scrollbar { width: 8px; }
+#user::-webkit-scrollbar,
+#askPanel .askScroll::-webkit-scrollbar { width: 8px; }
 .screen::-webkit-scrollbar-track,
 #detail::-webkit-scrollbar-track,
-#user::-webkit-scrollbar-track { background: transparent; }
+#user::-webkit-scrollbar-track,
+#askPanel .askScroll::-webkit-scrollbar-track { background: transparent; }
 .screen::-webkit-scrollbar-thumb,
 #detail::-webkit-scrollbar-thumb,
-#user::-webkit-scrollbar-thumb {
+#user::-webkit-scrollbar-thumb,
+#askPanel .askScroll::-webkit-scrollbar-thumb {
   background: rgba(120, 160, 220, 0.3);
   background-clip: content-box;
   border: 2px solid transparent; /* 两侧留白，视觉上更细 */
@@ -480,7 +484,8 @@ body.is-user .rail { opacity: 0; pointer-events: none; }
 }
 .screen::-webkit-scrollbar-thumb:hover,
 #detail::-webkit-scrollbar-thumb:hover,
-#user::-webkit-scrollbar-thumb:hover {
+#user::-webkit-scrollbar-thumb:hover,
+#askPanel .askScroll::-webkit-scrollbar-thumb:hover {
   background: rgba(150, 190, 240, 0.55);
   background-clip: content-box;
 }
@@ -766,6 +771,210 @@ body.is-detail #hudBody { pointer-events: none; }
   .searchBtn:hover,
   .searchBtn:hover .ic { animation: none; }
 }
+
+/* ══ 星辰模式（由顶部星芒开启）：顶部提问条 + 回复窗 ══════════════════════════
+   ★★ 两者的宽度与水平位置直接取"自由带"：`--ask-w` = 自由带宽、`--ask-x` = 自由带
+   中心相对视口中心的偏移（sidebar.ts 的 anchor() 每帧喂进来，见 ask.setBand）。
+   项目最多同时开两列 ⇒ 自由带恒 ≥ 560px ⇒ 它**结构上不可能**压住任何一侧栏。
+   ★ 显隐一律走 opacity/visibility/transform（项目铁律：不碰 display 硬切）。 */
+#askBar,
+#askPanel {
+  --ask-x: 0px;
+  --ask-w: 100vw;
+  position: fixed;
+  left: 50%;
+  z-index: 11;
+  width: min(720px, var(--ask-w));
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none; /* ⚠ 关着的时候绝不能吃点击（项目踩过"隐形盒子吃点击"） */
+  transform: translateX(calc(-50% + var(--ask-x))) translateY(-10px) scale(.98);
+  transition:
+    opacity .24s ease,
+    transform .46s cubic-bezier(.33, 1, .68, 1),
+    visibility 0s linear .46s;
+}
+#askBar { top: 16px; }
+#askPanel { top: 74px; transition-delay: .06s, .06s, .46s; }
+body.is-ask #askBar,
+body.is-ask #askPanel {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(calc(-50% + var(--ask-x))) translateY(0) scale(1);
+  transition:
+    opacity .24s ease,
+    transform .46s cubic-bezier(.33, 1, .68, 1),
+    visibility 0s linear 0s;
+}
+/* 星芒 → 提问条：同一个位置、同一颗星当图标，读起来是一次"展开" */
+#searchTop { transition: opacity .2s ease, transform .3s ease, visibility 0s linear 0s; }
+body.is-ask #searchTop {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(-50%) scale(.45);
+  transition: opacity .2s ease, transform .3s ease, visibility 0s linear .3s;
+}
+/* 星辰模式期间藏起两个折叠把手与底部提示（它们都属于"常规浏览"那套操作） */
+.rail { transition: left var(--slide), right var(--slide), opacity .24s ease, visibility 0s linear 0s; }
+body.is-ask .rail { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .24s ease, visibility 0s linear .24s; }
+body.is-ask #hint { opacity: 0; transition: opacity .24s ease; }
+
+/* ── 提问条 ── */
+.askRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 46px;
+  padding: 0 6px 0 13px;
+  border-radius: 999px;
+  background: rgba(12, 18, 32, 0.66);
+  backdrop-filter: blur(16px) saturate(1.25);
+  border: 1px solid rgba(150, 210, 255, 0.22);
+  box-shadow:
+    0 0 0 1px rgba(120, 170, 255, 0.08),
+    0 10px 30px rgba(0, 0, 0, 0.45),
+    0 0 26px rgba(94, 234, 212, 0.14);
+}
+/* 与搜索钮同一颗四角星芒，闪烁节奏也复用同一个 keyframes（视觉延续） */
+.askSpark {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  color: #cfe6ff;
+  animation: sparkTwinkle 2.7s ease-in-out infinite;
+}
+.askSpark svg { display: block; width: 100%; height: 100%; }
+.askIn {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #eaf3ff;
+  font: inherit;
+  font-size: 14px;
+}
+.askIn::placeholder { color: rgba(200, 220, 245, 0.45); }
+.askMic,
+.askX {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(200, 225, 250, 0.75);
+  cursor: pointer;
+  transition: background .16s ease, color .16s ease;
+}
+.askMic svg { width: 16px; height: 16px; }
+.askMic:hover,
+.askX:hover { background: rgba(120, 200, 255, 0.16); color: #fff; }
+.askX { font-size: 13px; }
+.askGo {
+  flex: 0 0 auto;
+  height: 34px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(94, 234, 212, 0.95), rgba(56, 189, 248, 0.9));
+  color: #06202b;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
+  transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
+}
+.askGo:hover { transform: translateY(-1px); filter: brightness(1.06); }
+.askGo:active { transform: scale(.97); }
+
+/* ── 回复窗 ── */
+.askCard {
+  border-radius: 16px;
+  background: rgba(12, 18, 32, 0.58);
+  backdrop-filter: blur(18px) saturate(1.25);
+  border: 1px solid rgba(150, 210, 255, 0.16);
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+.askCard.busy { border-color: rgba(94, 234, 212, 0.35); }
+.askScroll {
+  max-height: min(48vh, 430px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 15px 17px 17px;
+}
+.askHello .askHi { font-size: 15px; font-weight: 600; color: #f1f6ff; }
+.askHello .askSub { margin-top: 5px; font-size: 12.5px; line-height: 1.6; color: rgba(200, 220, 245, 0.66); }
+.askEx { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; }
+.askChip {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(150, 210, 255, 0.22);
+  background: rgba(255, 255, 255, 0.04);
+  color: #dce9fb;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease;
+}
+.askChip:hover { background: rgba(120, 200, 255, 0.15); border-color: rgba(150, 225, 255, 0.5); }
+.askQ {
+  width: fit-content;
+  max-width: 80%;
+  margin: 12px 0 9px auto;
+  padding: 8px 12px;
+  border-radius: 12px 12px 3px 12px;
+  background: rgba(94, 234, 212, 0.14);
+  border: 1px solid rgba(94, 234, 212, 0.3);
+  color: #eafaf7;
+  font-size: 13px;
+}
+.askA { font-size: 13px; line-height: 1.68; color: #dfe9f7; }
+.askTools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.askTools .tl {
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(160, 200, 240, 0.78);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 10.5px;
+}
+.askPicks { display: flex; flex-direction: column; gap: 6px; margin-top: 11px; }
+.askPick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(150, 210, 255, 0.16);
+  background: rgba(255, 255, 255, 0.035);
+  color: #eaf3ff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, transform .16s ease;
+}
+.askPick:hover {
+  background: rgba(120, 200, 255, 0.14);
+  border-color: rgba(150, 225, 255, 0.45);
+  transform: translateX(2px);
+}
+.askPick .pkTitle { font-size: 13px; font-weight: 600; }
+.askPick .pkSub { margin-left: 2px; font-size: 11px; color: rgba(200, 220, 245, 0.6); }
+.askPick .pkGo { margin-left: auto; color: rgba(180, 220, 255, 0.7); }
+.askThink { padding: 6px 0 2px; font-size: 12px; color: rgba(200, 220, 245, 0.62); }
+
 #hud .tab {
   flex: 1 1 0;
   display: flex;

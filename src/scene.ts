@@ -67,6 +67,14 @@ const MOVE_DUR = 1.4
  */
 const CAM_AZIM = (36 * Math.PI) / 180
 const CAM_ELEV = (11 * Math.PI) / 180
+// ── 星辰模式（点顶部星芒）──
+/**
+ * 上升距离 = 全览距离 × 它。它只改**机位与 target 的 Y**，角度/距离/焦段一点不动 ——
+ * 所以看上去是"原地上上升"，树沉下去、人穿过星野往上去（用户要求）。
+ */
+const RISE_FACTOR = 0.55
+/** 升上去时两层星野的尺寸放大比例（"略微加一点"，0.18 = 18%） */
+const STAR_BOOST = 0.18
 /** 缓入缓出（三次）。侧栏那套 cubic-bezier(.33,1,.68,1) 起步太急，镜头要更柔和 */
 function easeInOut(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
@@ -278,6 +286,18 @@ export class View {
   private readonly tmpAxis = new THREE.Vector3()
   /** 上一帧的自由带标识（用来判断锚点是否已经停稳，见 applyMove） */
   private lastBandKey = -1
+  /** 两层星野（星辰模式会把它们略微放大一点，见 applyLift） */
+  private readonly starLayers: { pts: THREE.Points; baseSize: number }[] = []
+  /**
+   * 星辰模式：整个 rig（机位 + target）沿 +Y 的当前位移。
+   * ★ 只施加"两次位移之差"（applyLift），所以它不会和聚焦/缩放/平移抢相机 ——
+   *   那三个都只写绝对位置，而这里只补增量。
+   */
+  private liftNow = 0
+  private liftApplied = 0
+  private liftAnim = { t0: 0, dur: 0, from: 0, to: 0 }
+  /** 本次上升的目标距离（用来把 liftNow 归一化成 0~1，驱动星野放大） */
+  private riseDist = 0
   /** fitDistance 里的临时向量（每帧可能调，避免反复分配） */
   private readonly tmpFit = new THREE.Vector3()
   /**
@@ -688,6 +708,8 @@ export class View {
     for (const st of [buildStars(5200, 2.2, 11, 1.8, 0.85), buildStars(900, 1.6, 5, 2.6, 1)]) {
       st.renderOrder = -1
       this.scene.add(st)
+      // 记下基础尺寸：星辰模式会把星点"略微放大"一点，让上升更有穿梭感（用户要求）
+      this.starLayers.push({ pts: st, baseSize: (st.material as THREE.PointsMaterial).size })
     }
 
     // ── 大地：一个大圆盘，径向外淡出（合星级背景）──
@@ -1404,12 +1426,57 @@ export class View {
   }
 
   /**
+   * ★ 星辰模式（点顶部星芒）：**只把整个 rig 沿 +Y 平移** —— 机位与 target 同步位移，
+   *   角度、距离、焦段全不变，所以看上去就是"原地上上升、往星辰里穿过去"。
+   *   进来的话上升 RISE_FACTOR × 全览距离，出去回到 0（都是缓入缓出）。
+   */
+  setStars(on: boolean): void {
+    if (on) this.riseDist = (this.frameDist || 300) * RISE_FACTOR
+    this.move = null // 别和聚焦缓动抢相机
+    this.zoomTarget = 0
+    this.panPending.set(0, 0, 0)
+    this.liftAnim = {
+      t0: performance.now(),
+      dur: on ? 2.4 : 1.6,
+      from: this.liftNow,
+      to: on ? this.riseDist : 0,
+    }
+  }
+
+  /** 每帧推进 rig 抬升（在 controls.update() 之后、渲染之前调） */
+  private applyLift(): void {
+    const a = this.liftAnim
+    if (!a.dur) return
+    const p = (performance.now() - a.t0) / 1000 / a.dur
+    const e = easeInOut(p < 0 ? 0 : p > 1 ? 1 : p)
+    this.liftNow = a.from + (a.to - a.from) * e
+    if (p >= 1) {
+      this.liftNow = a.to
+      a.dur = 0
+    }
+    const d = this.liftNow - this.liftApplied
+    if (d === 0) return
+    this.camera.position.y += d
+    this.controls.target.y += d
+    this.liftApplied = this.liftNow
+    // 星野跟着略微放大（0 → STAR_BOOST）："穿梭"时星星看起来更近、更密
+    const nx = this.riseDist > 0 ? Math.min(1, Math.max(0, this.liftNow / this.riseDist)) : 0
+    for (const s of this.starLayers) {
+      ;(s.pts.material as THREE.PointsMaterial).size = s.baseSize * (1 + STAR_BOOST * nx)
+    }
+  }
+
+  /**
    * 按当前锚点重新全览（首屏用）。
    *   instant=true  瞬时到位（首屏 / 用户主动重取景）；
    *   instant=false 缓入缓出 —— 给"自由带还在变"的场合（例如布局入场动画期间）。
+   * ⚠ 它会写绝对机位，所以顺便把星辰模式的抬升归零（否则 liftApplied 与实际位置不一致）。
    */
   reframe(instant = true): void {
     this.cancelFocus()
+    this.liftNow = 0
+    this.liftApplied = 0
+    this.liftAnim.dur = 0
     this.frameCamera(instant)
   }
 
@@ -1627,6 +1694,7 @@ export class View {
     this.controls.update()
     this.applyDampedZoom()
     this.applyMove()
+    this.applyLift()
     this.applyDampedPan()
     this.applyPan()
     this.renderer.render(this.scene, this.camera)

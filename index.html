@@ -65,6 +65,11 @@
         </span>
       </button>
     </div>
+    <!-- 星辰模式（由顶部星芒开启）：顶部提问条 + 回复窗。
+         两者由 src/ask.ts 填充；宽度与水平位置由 sidebar.ts 每帧喂进来（--ask-x / --ask-w），
+         取的是"两侧栏之间的自由带" —— 项目最多同时开两列，所以它**结构上不可能**压住侧栏。 -->
+    <div id="askBar"></div>
+    <div id="askPanel"></div>
     <!-- 轻提示：给“点了但功能未接入”的控件（目前只有搜索钮）一个可见回应。
          纯装饰，所以 CSS 里是 pointer-events:none。 -->
     <div id="toast"></div>

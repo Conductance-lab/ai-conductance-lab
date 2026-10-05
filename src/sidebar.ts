@@ -61,7 +61,8 @@
 //   ⚠ 绝不要让任何"看起来是装饰"的大盒子默认 pointer-events:auto —— #hint 就这样静默
 //     吃掉过画布底部一整条（547×58）的点击，表现为"点空白不折叠、点有的东西没反应"。
 // ══════════════════════════════════════════════════════════════════════════
-import { COURSE_MEMBERS, NODE_COURSES } from './data'
+import { createAsk, type Ask, type AskPick, type AskReply } from './ask'
+import { COURSE_MEMBERS, COURSES, NODE_COURSES, NODES } from './data'
 import { createDetail, type DetailPanel } from './detail'
 import { rolesOf, type Graph } from './graph'
 import { createHud, type Hud } from './hud'
@@ -83,6 +84,11 @@ export type Sidebar = {
   /** 画布空白 / Esc / 右栏列表里的空白 */
   blank(): void
   /**
+   * ★ 星辰模式开合（顶部星芒钮）：两侧**所有**窗口折叠 + 镜头原地上升 + 顶部提问条展开。
+   *   与个人页同级，都是**独占**状态；退出时镜头落回、两侧恢复进入前的开合。
+   */
+  toggleAsk(): void
+  /**
    * ★ 侧栏感知的取景锚点（main 的渲染循环每帧取一次，见 createSidebar 里的 anchor()）：
    *   offsetX/Y = "视觉中心"相对画布中心的偏移（CSS 像素）；
    *   spanW/H   = 未被侧栏遮住的那条自由带的尺寸。View 用它平移画面 + 判定取景画幅。
@@ -99,29 +105,39 @@ export type Sidebar = {
     leftFocus: { mode: string; id: number } | null
     beforeAll: { left: boolean; right: boolean }
     bodyClass: string
+    /** 星辰模式（顶部提问条）是否展开 */
+    askOpen: boolean
   }
   /** 下面三个是给调试钩子 / 自检用的实例（业务代码一律走上面的高层入口） */
   readonly panel: Panel
   readonly hud: Hud
   readonly detail: DetailPanel
+  /** 提问条 / 回复窗实例（调试与自检用） */
+  readonly ask: Ask
 }
 
 /**
  * @param g        知识骨架（算 roles、取节点数）
  * @param view     三维视图（唯一改高亮的地方）
  * @param onFocusChanged 树上聚焦变化时回调（main 用它收掉悬停工具提示）
+ * @param notify   轻提示（语音未接入这类）；main 传进来的是页面顶部的 toast
  */
 export function createSidebar(
   g: Graph,
   view: View,
   onFocusChanged: () => void,
+  notify?: (msg: string) => void,
 ): Sidebar {
-  // ══ 1. 状态 ════════════════════════════════════════════════════════════
+  // ══ 1. 状态 ══════════════════════════════════════════════════════════
   let leftOpen = false
   let rightOpen = true
   let rightStack: RightStack = 'list'
   let cardMi = -1
   let userOpen = false
+  /** ★ 星辰模式（顶部星芒）：独占状态，进入期间两侧一律按"收起"算（见 applyLayout） */
+  let askOpen = false
+  /** 进入星辰模式之前两侧的开合（退出时恢复）—— 与 beforeAll 分开记，别互相覆盖 */
+  let beforeAsk = { left: false, right: true }
   /** 左栏最后聚焦（折叠后只展开左栏时，用它恢复高亮）；右栏的对应物就是 cardMi */
   let leftFocus: { mode: 'disc' | 'course' | 'node'; id: number } | null = null
   /** 最后一次"操作"落在哪一侧 —— 两侧都有内容时按它决定高亮谁（要求 4） */
@@ -191,6 +207,14 @@ export function createSidebar(
   // 个人页大栏：内容在 user.ts，这里只管开合
   createUserPage({ onClose: () => setUser(false) })
 
+  // 星辰模式的提问条 + 回复窗：DOM 与它自己的小交互在 ask.ts，状态与跳转全在本文件
+  const ask = createAsk({
+    onSend: text => askSend(text),
+    onVoice: () => notify?.('语音输入未接入（POC 演示）'),
+    onPick: p => askPick(p),
+    onClose: () => setAsk(false),
+  })
+
   // ══ 3. 布局写入（body 类）⭐ 三维高亮的唯一出口就在这里 ═══════════════
   const collapsed = (): boolean => !leftOpen && !rightOpen && !userOpen
 
@@ -227,9 +251,9 @@ export function createSidebar(
    */
   function applyLayout(): void {
     const c = document.body.classList
-    // 个人页大栏一开，两层栏就按"收起"算（不再单独用 is-user 去盖它们，省得优先级打架）
-    const l = leftOpen && !userOpen
-    const r = rightOpen && !userOpen
+    // 个人页与星辰模式一开，两层栏就按"收起"算（不再单独用 is-user 去盖它们，省得优先级打架）
+    const l = leftOpen && !userOpen && !askOpen
+    const r = rightOpen && !userOpen && !askOpen
     c.toggle('is-left', l)
     c.toggle('is-right', r)
     // ⚠ 排布类只由 rightStack 决定，**不随 rightOpen 一起消失**：
@@ -239,14 +263,19 @@ export function createSidebar(
     c.toggle('is-detail', rightStack === 'detail')
     c.toggle('is-folded', !l && !r && !userOpen)
     c.toggle('is-user', userOpen)
+    c.toggle('is-ask', askOpen)
     // 详情卡右上角：占着右 1 位（场景 B/C）时画 → ，其余画 ✕
     if (cardMi >= 0) detail.setBack(rightStack === 'detail')
     syncHighlight()
   }
 
   // ══ 4. 开合（只动开关，绝不动内容）════════════════════════════════════
-  /** 展开左栏；若右栏有详情卡且是并列排布 → 切成场景 B（卡占右 1 位） */
+  /**
+   * 展开左栏；若右栏有详情卡且是并列排布 → 切成场景 B（卡占右 1 位）
+   * ⚠ 星辰模式期间把两侧开合锁住（把手已藏，这里是防御性的）—— 进它之前先退出。
+   */
   function openLeft(): void {
+    if (askOpen) return
     leftOpen = true
     activeSide = 'left' // 手动展开左栏也算"一次左侧操作"（要求 3：展开哪侧就亮哪侧的内容）
     if (cardMi >= 0 && rightStack === 'pair') rightStack = 'detail'
@@ -262,15 +291,40 @@ export function createSidebar(
 
   /** 右栏整体开合（把手用） */
   function toggleRight(): void {
+    if (askOpen) return
     rightOpen = !rightOpen
     if (rightOpen) activeSide = 'right'
     applyLayout()
   }
 
-  /** 个人页大栏开合 */
+  /** 个人页大栏开合（进个人页先退出星辰模式，两者都是独占大屏） */
   function setUser(on: boolean): void {
+    if (on && askOpen) setAsk(false)
     userOpen = on
     applyLayout()
+  }
+
+  /**
+   * ★ 星辰模式（点顶部星芒）：两侧**所有**窗口折叠 + 镜头原地上升 + 顶部提问条展开。
+   *   · 与个人页同级：进入期间两侧一列按"收起"算（见 applyLayout），折叠把手也藏起来；
+   *   · 内容状态一个字都不动（铁则 ①）—— 退出时恢复进入前两侧各自的开合；
+   *   · 镜头只抬 rig（角度/距离/焦段全不变），见 View.setStars。
+   */
+  function setAsk(on: boolean): void {
+    if (on === askOpen) return
+    askOpen = on
+    if (on) {
+      beforeAsk = { left: leftOpen, right: rightOpen }
+      leftOpen = false
+      rightOpen = false
+    } else {
+      leftOpen = beforeAsk.left
+      rightOpen = beforeAsk.right
+    }
+    applyLayout()
+    view.setStars(on)
+    if (on) ask.open()
+    else ask.close()
   }
 
   /**
@@ -423,14 +477,17 @@ export function createSidebar(
    * 想回最外层根目录只有两个入口：状态条「类别」、以及左栏自己的三级导航。
    */
   function blank(): void {
+    if (askOpen) return setAsk(false) // ★ 星辰模式：第一下就是退出（镜头落回 + 两侧恢复）
     if (userOpen) return setUser(false)
     if (collapsed()) unfoldAll()
     else foldAll()
   }
 
   /** 3D 画布上点了节点（点 4：左栏要展开显示它；高亮当然也跟着切）
-   *  ⚠ 这里**不**调 focusCurrent()：镜头缩放只由"侧栏里明确点选"触发（要求 B/2）。 */
+   *  ⚠ 这里**不**调 focusCurrent()：镜头缩放只由"侧栏里明确点选"触发（要求 B/2）。
+   *  星辰模式下点树 = 先退出星辰，再照常选中。 */
   function nodeFromCanvas(i: number): void {
+    if (askOpen) setAsk(false)
     setMode('node', i)
     openLeft()
   }
@@ -504,10 +561,113 @@ export function createSidebar(
       bestR = vw // 画面全被遮住（理论上不会）：退回整幅
     }
     const cx = (bestL + bestR) / 2
-    return { offsetX: cx - vw / 2, offsetY: 0, spanW: Math.max(160, bestR - bestL), spanH: vh }
+    const offsetX = cx - vw / 2
+    const spanW = Math.max(160, bestR - bestL)
+    // ★ 顺手把自由带喂给星辰模式的提问条 / 回复窗：它的宽度与水平位置就按这条带子摆，
+    //   于是**结构上不可能**压住任何一侧栏（最多开两列 ⇒ 自由带恒 ≥ 560px）。
+    ask.setBand(offsetX, spanW)
+    return { offsetX, offsetY: 0, spanW, spanH: vh }
   }
 
-  // ══ 7. 常驻控件的监听（把手 / 右栏列表里的空白）═════════════════════
+  // ══ 6.5 星辰模式：提问 → 回复 → 跳转 ═══════════════════════════════════
+  /**
+   * ★ 提问 → 回复（**POC 的本地假实现**）。
+   *   真接口接进来时只要把这里换成"发请求 + 把响应映射成 AskReply"，其余（提问条、
+   *   思考中、卡片跳转）一个字都不用改 —— `AskReply.tools` 就是工具调用的展示位。
+   *   打分：查询的每个 2-gram 在名字里出现 +1，整串命中再 +6（够用、可预测、无依赖）。
+   */
+  function replyFor(q: string): AskReply {
+    const score = (name: string): number => {
+      let s = 0
+      for (let i = 0; i + 1 < q.length; i++) if (name.includes(q.slice(i, i + 2))) s++
+      if (name.includes(q)) s += 6
+      return s
+    }
+    const picks: AskPick[] = []
+    const tools: string[] = ['local.match(关键词)']
+    // ① 主题课（MINI_COURSES）：最像"我想学 X"的答案
+    const mins = MINI_COURSES.map((c, mi) => ({ c, mi, s: score(c.name) }))
+      .filter(x => x.s > 0)
+      .sort((a, b) => b.s - a.s)
+      .slice(0, 2)
+    for (const x of mins) {
+      picks.push({
+        kind: 'set',
+        id: x.mi,
+        title: x.c.name,
+        sub: `${x.c.provider} · ${MINI_MEMBERS[x.mi].length} 个知识点`,
+      })
+    }
+    if (mins.length) tools.push(`recommend.mini(${mins.length})`)
+    // ② 标准课程 / ③ 知识点：只在还没凑够三张时才扫（它们的量级大得多，别白算）
+    if (picks.length < 3) {
+      const cs = COURSES.map((c, ci) => ({ c, ci, s: score(c.name) }))
+        .filter(x => x.s > 0)
+        .sort((a, b) => b.s - a.s)
+        .slice(0, 3 - picks.length)
+      for (const x of cs) {
+        const n = COURSE_MEMBERS[x.ci] ? COURSE_MEMBERS[x.ci].length : 0
+        picks.push({ kind: 'course', id: x.ci, title: x.c.name, sub: `标准课程 · ${n} 个知识点` })
+      }
+      if (cs.length) tools.push(`recommend.course(${cs.length})`)
+    }
+    if (picks.length < 3) {
+      const ns = NODES.map((n, i) => ({ n, i, s: score(n.name) }))
+        .filter(x => x.s > 0)
+        .sort((a, b) => b.s - a.s)
+        .slice(0, 3 - picks.length)
+      for (const x of ns) picks.push({ kind: 'node', id: x.i, title: x.n.name, sub: '知识点' })
+      if (ns.length) tools.push(`recommend.node(${ns.length})`)
+    }
+    if (!picks.length) {
+      // 没命中：先给三门主题课（POC 阶段后端未接，得让演示有东西看）
+      const top = Math.min(3, MINI_COURSES.length)
+      for (let mi = 0; mi < top; mi++) {
+        picks.push({
+          kind: 'set',
+          id: mi,
+          title: MINI_COURSES[mi].name,
+          sub: `${MINI_COURSES[mi].provider} · ${MINI_MEMBERS[mi].length} 个知识点`,
+        })
+      }
+      tools.push('recommend.top(3)')
+      return {
+        intro: `「${q}」我暂时没对上具体内容（POC 阶段用的是本地关键词打分，真接口还没接）。\n先给你三门最受欢迎的课，或者换个说法再问我一次。`,
+        tools,
+        picks,
+      }
+    }
+    return { intro: `围绕「${q}」我找到这些，点一下直接跳到对应内容：`, tools, picks }
+  }
+
+  /** 发提问：先占位"思考中"，再把假回复追加进对话窗（真接口只需替换 replyFor） */
+  function askSend(text: string): void {
+    ask.setBusy(true)
+    window.setTimeout(() => {
+      ask.setBusy(false)
+      ask.push(text, replyFor(text))
+    }, 360)
+  }
+
+  /**
+   * ★ AI 推荐卡片的跳转：先退出星辰模式（镜头落回 + 两侧恢复），再走**现成**的入口 ——
+   *   不新写一套"跳转逻辑"，就是 openCourse / setMode，免得两个状态机打架。
+   */
+  function askPick(p: AskPick): void {
+    setAsk(false)
+    if (p.kind === 'set') openCourse(p.id)
+    else if (p.kind === 'course') {
+      setMode('course', p.id)
+      openLeft()
+      focusCurrent()
+    } else {
+      setMode('node', p.id)
+      openLeft()
+      focusCurrent()
+    }
+  }
+
+  // ══ 7. 常驻控件的监听（把手 / 右栏列表里的空白）══════════════════════
   // 两侧统一的折叠把手（index.html 的 #railL / #railR）：只开合，绝不动内容。
   document.getElementById('railL')?.addEventListener('click', () => (leftOpen ? closeLeft() : openLeft()))
   document.getElementById('railR')?.addEventListener('click', toggleRight)
@@ -540,6 +700,7 @@ export function createSidebar(
     },
     nodeFromCanvas,
     blank,
+    toggleAsk: () => setAsk(!askOpen),
     anchor,
     state: () => ({
       leftOpen,
@@ -547,6 +708,7 @@ export function createSidebar(
       rightStack,
       cardMi,
       userOpen,
+      askOpen,
       activeSide,
       leftFocus: leftFocus ? { ...leftFocus } : null,
       beforeAll: { ...beforeAll },
@@ -555,5 +717,6 @@ export function createSidebar(
     panel,
     hud,
     detail,
+    ask,
   }
 }

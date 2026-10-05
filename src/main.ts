@@ -56,10 +56,15 @@ let hovered = -1
 
 // ── 侧栏：左栏（panel）+ 右栏（hud）+ 详情卡 + 个人页 + 状态机，全在 sidebar.ts ──
 // 聚焦变化时收掉工具提示：指针下那个节点可能刚变成「不可交互」，等下次 pointermove 再决定。
-const sb = createSidebar(g, view, () => {
-  hovered = -1
-  tooltip.classList.add('hidden')
-})
+const sb = createSidebar(
+  g,
+  view,
+  () => {
+    hovered = -1
+    tooltip.classList.add('hidden')
+  },
+  toast, // 轻提示（语音未接入这类）—— 函数声明会提升，写在下面也能传
+)
 // ★ 取景锚点在渲染循环的首帧才定（见 tick 里的说明），这里不要提前 reframe：
 //   创建侧栏那一刻量到的自由带还不可靠。
 
@@ -136,7 +141,7 @@ window.addEventListener('resize', () => view.resize(app.clientWidth, app.clientH
  *   ⚠ 判据用**内容块**的矩形而不是容器：折叠/隐藏时它们会瞬间失格，
  *     那块让出来的地方应该还给三维视图。
  */
-const BAND = ['#panelBody', '#hudBody', '#detail', '#user', '#railL', '#railR']
+const BAND = ['#panelBody', '#hudBody', '#detail', '#user', '#railL', '#railR', '#askBar', '#askPanel']
 function overSidebarBand(x: number, y: number): boolean {
   for (const sel of BAND) {
     const el = document.querySelector(sel)
@@ -170,8 +175,8 @@ function toast(msg: string): void {
   toastTimer = window.setTimeout(() => toastEl.classList.remove('on'), 1800)
 }
 document.getElementById('searchTop')?.addEventListener('click', () => {
-  console.info('[课] 搜索（POC 未接后端）')
-  toast('搜索功能未接入（POC 演示）')
+  // ★ 星芒 = 星辰模式开关：两侧全部折叠 + 镜头原地上升 + 顶部提问条展开（全在 sidebar.ts）
+  sb.toggleAsk()
 })
 
 // ── 渲染循环 ──
