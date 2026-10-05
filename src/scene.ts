@@ -278,6 +278,17 @@ export class View {
   private panNow = { x: 0, y: 0 }
   /** 平移缓动段：起点值 / 起点时间 / 目标值 */
   private panAnim = { t0: 0, fromX: 0, fromY: 0, toX: 0, toY: 0 }
+  /** 当前这一段平移用的时长（秒）。默认 PAN_DUR 1.2s */
+  private panDur = PAN_DUR
+  /**
+   * ★ 下一段平移要用的时长（由 setStars 预置，段一开始就消耗掉并复位回 PAN_DUR）。
+   *   为什么需要它：星辰模式里侧栏折叠（.52s）与镜头上升（3s）是两个数量级的动作，
+   *   而画面平移是被折叠“推”出来的 —— 若仍用 1.2s，它会比镜头早 1.8s 跑完，
+   *   视觉上就是“先横着顿一下，再继续往上”（用户报的）。
+   *   置成与镜头同一段时长 + 同一个 easeInOut ⇒ 两者是**同一条曲线**（位移比例全程相等），
+   *   顿挫从原理上消失。用完即复位，不会干扰后续普通的侧栏折叠。
+   */
+  private panNextDur = PAN_DUR
   private panDone = true
   private panStarted = false
   /**
@@ -1192,10 +1203,13 @@ export class View {
    * 相机位置/朝向一点没动 —— 也就是"3D 渲染图的平移"，而不是摄像机的平移。
    *   offsetX > 0 → 画面整体右移（正好把原本在画布中心的点挪到"视觉中心"上）
    *   spanW/H     → 取景（fitDistance）用的自由区尺寸
-   * ★ 平移本身也是**缓入缓出**的（PAN_DUR，比侧栏那 .34s 更慢），由 applyPan 每帧推进：
+   * ★ 平移本身也是**缓入缓出**的（默认 PAN_DUR，比侧栏那 .34s 更慢），由 applyPan 每帧推进：
    *   侧栏滑动期间每一帧都会把目标往前推，但缓动段一旦开始就**不重启**（否则每帧只走
-   *   0.1%、变成蜗牛），只在段内改目标值 —— 于是它平滑地落后侧栏半拍，并在 PAN_DUR 时
+   *   0.1%、变成蜗牛），只在段内改目标值 —— 于是它平滑地落后侧栏半拍，并在该段时长时
    *   准确停在终点。段已跑完又来新目标 → 从现在的位置另起一段。
+   * ★ 段时长可**预置**（panNextDur，见字段注释）：星辰模式进出时设成镜头那段时长，
+   *   于是画面横向与镜头上升是**同一条缓入缓出曲线**（位移比例全程相等），不会出现
+   *   “横着先跑完、纵向还在升”的顿挫。
    * ✗ 首次调用直接落位（不缓动）：刷新/首屏画面就该在原地，绝不能"滑进来一下"。
    */
   setFrameAnchor(a: { offsetX: number; offsetY: number; spanW: number; spanH: number }): void {
@@ -1212,6 +1226,9 @@ export class View {
     }
     if (Math.abs(tx - this.panAnim.toX) < 0.01 && Math.abs(ty - this.panAnim.toY) < 0.01) return
     if (this.panDone) {
+      // 新起一段：消耗预置时长（星辰进出时是镜头那段），然后复位回默认
+      this.panDur = this.panNextDur
+      this.panNextDur = PAN_DUR
       this.panAnim = { t0: performance.now(), fromX: this.panNow.x, fromY: this.panNow.y, toX: tx, toY: ty }
       this.panDone = false
     } else {
@@ -1224,7 +1241,7 @@ export class View {
   private applyPan(): void {
     if (this.panDone) return
     const a = this.panAnim
-    const p = (performance.now() - a.t0) / 1000 / PAN_DUR
+    const p = (performance.now() - a.t0) / 1000 / this.panDur
     const e = easeInOut(p < 0 ? 0 : p > 1 ? 1 : p)
     this.panNow.x = a.fromX + (a.toX - a.fromX) * e
     this.panNow.y = a.fromY + (a.toY - a.fromY) * e
@@ -1465,6 +1482,10 @@ export class View {
    */
   setStars(on: boolean): void {
     const c = this.controls
+    // ★ 画面平移与镜头**同一段时长**（进 3s / 出 1.8s）：侧栏折叠会把内容挤出画面中心，
+    //   这段横向回正必须和纵向上升同起同止，否则就是“先横着顿一下再往上”。
+    //   在这里预置，只为紧跟着的那一段平移生效；普通侧栏折叠仍是 PAN_DUR。
+    this.panNextDur = on ? STAR_DUR : STAR_BACK_DUR
     if (on) {
       const cur = this.tmpA.copy(this.camera.position).sub(c.target)
       this.starHome = {
