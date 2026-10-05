@@ -13,24 +13,25 @@ import { formatPeople, formatTokens, MINI_COURSES, MINI_MEMBERS, coverSvg } from
 import { AVATAR, DEMO_USER } from './user'
 
 export type HudHooks = {
-  /** 点课程卡本体：**只高亮** + 把这张卡放到右栏（进双状态），由调用方决定布局 */
+  /** 点课卡本体（场景 A：详情卡从清单底下滑出 + 折叠左栏，具体布局由 sidebar.ts 决定） */
   onSelectMini(mi: number): void
   /** 点封面上的「立即开始学习」 */
   onStart(mi: number): void
-  /** 点右上角徒标（头像 / 昵称 / 点·元）→ 切「个人页面」大栏 */
+  /** 点右上徽标（头像 / 昵称 / 点·元）→ 切「个人页大栏」 */
   onToggleUser(): void
-  /** 手动切了页签（发现课程 / 我的课程）—— 调用方借此退出双状态、把清单收回来 */
+  /** 手动切了页签（发现课程 / 我的课程）—— 调用方据此把滑出去的清单叫回来 */
   onTabChange(): void
 }
 
 export type Hud = {
-  /** 同步高亮态：mi = 当前在树里高亮的课（-1 = 无）。只改 class，不重建 DOM（否则列表滚动位置会丢） */
+  /** 同步列表里"当前选中"的那张卡（-1 = 无）。★ 只切 class 不重建 DOM，否则滚动位置会丢 */
   setActive(mi: number): void
-  /** 切到某一批课程（'rec' = 发现课程 / 'mine' = 我的课程）—— 进入双状态时要把它切成「发现课程」 */
+  /** 切到某一批课程（'rec' = 发现课程 / 'mine' = 我的课程）—— 选中一门课时要用它把卡露出来 */
   setTab(t: 'rec' | 'mine'): void
   /**
-   * 最左侧搜索圆钮的**色环**：传入底盘七个根色（View.deckHex，顺序 = 底盘扇区顺序），
+   * 页面顶部正中搜索圆钮的**色环**：传入底盘七个根色（View.deckHex，顺序 = 底盘扇区顺序），
    * 圆钮就围成一圈**七段分明的色环** —— 与 Logo 字母用同一套颜色、同一个顺序。
+   * ⚠ 钮在 #searchTop（不属于任何一栏），但颜色与 Logo 同源，所以照样由这里注入。
    */
   paintSearchRing(colors: string[]): void
 }
@@ -79,27 +80,9 @@ export function createHud(hooks: HudHooks): Hud {
   /** 页签上的数字（加入课程后要跟着变） */
   const mineCount = () => enrolled.size
 
-  const paintList = () => {
-    const items = MINI_COURSES.map((c, mi) => ({ c, mi })).filter(({ mi }) =>
-      tab === 'rec' ? MINI_COURSES[mi].recommended : enrolled.has(mi),
-    )
-    listEl.innerHTML = items.length
-      ? items.map(({ c, mi }) => card(c, mi)).join('')
-      : `<div class="hudEmpty">这一批还没有课</div>`
-    listEl.scrollTop = 0 // 换了一批课，回到开头再滑
-  }
-
   // ⚠ 用函数包一层：直接在模板里写 `tab === 'mine'` 会被 TS 的控制流收窄判成"恒假"
   //   （声明后到此处还没有赋值，它认为 tab 一直是初始值 'rec'）
   const on = (t: 'rec' | 'mine') => (tab === t ? ' active' : '')
-
-  /** 切到某一批课程（页签点击、以及 main 进入双状态时切换都用它） */
-  const setTab = (t: 'rec' | 'mine'): void => {
-    if (t === tab) return
-    tab = t
-    for (const b of hud.querySelectorAll<HTMLElement>('.tab')) b.classList.toggle('active', b.dataset.tab === t)
-    paintList()
-  }
 
   hud.innerHTML = `
     <div id="hudTop">
@@ -119,7 +102,28 @@ export function createHud(hooks: HudHooks): Hud {
       <div class="hudScroll"></div>
     </div>
   `
+  // ⚠ 列表容器必须在 paintList 之前取到（下面第一件事就是它）
   const listEl = hud.querySelector<HTMLElement>('.hudScroll')!
+
+  /** 按当前页签重画整列课卡（切页签 / 加入课程后调） */
+  const paintList = () => {
+    const items = MINI_COURSES.map((c, mi) => ({ c, mi })).filter(({ mi }) =>
+      tab === 'rec' ? MINI_COURSES[mi].recommended : enrolled.has(mi),
+    )
+    listEl.innerHTML = items.length
+      ? items.map(({ c, mi }) => card(c, mi)).join('')
+      : `<div class="hudEmpty">这一批还没有课</div>`
+    listEl.scrollTop = 0 // 换了一批课，回到开头再滑
+  }
+
+  /** 切到某一批课程（页签点击、以及 sidebar.ts 选中一门课时要用它把卡露出来） */
+  const setTab = (t: 'rec' | 'mine'): void => {
+    if (t === tab) return
+    tab = t
+    for (const b of hud.querySelectorAll<HTMLElement>('.tab')) b.classList.toggle('active', b.dataset.tab === t)
+    paintList()
+  }
+
   paintList()
 
   hud.addEventListener('click', e => {

@@ -1,26 +1,26 @@
-// 课程详情卡（#detail）：
-//   · body.is-pair   → 它从课程清单底下向左滑出来，停在清单左边（场景 A）
-//   · body.is-detail → 它滑到**右 1 的位置**、真实课程清单向右滑出（场景 B / C 的双状态）
-// 显隐/滑动**全在 CSS 里**，这里只负责填内容与转发点击，
-// 所以 main.ts 不需要管"什么时候动、动多久"。
-// ★ 卡片内容用的是 panel.ts 那个共用函数 miniCourseCardHtml(mi, back)：
-//   唯一区别就是右上角图标 —— back=false 是 ✕（关掉详情）、back=true 是 →（回到右 1 / 右 2）。
+// 课程详情卡（右栏的第二级面板 #detail）。
+//   · body.is-pair   → 从课程清单底下向左滑出，停在清单左边（场景 A）
+//   · body.is-detail → 滑到**右 1 的位置**、真实课程清单向右滑出（场景 B / C 的双状态）
+// 显隐/位移**全在 CSS**（靠 body 类），本模块只负责：填内容 + 转发两个点击 +
+// 实测顶部对齐。所以 sidebar.ts 不需要管"什么时候动、动多久"。
+// ★ 内容用的是 panel.ts 的 miniCourseCardHtml(mi, back)（全项目一份）：
+//   唯一区别是右上角图标 —— back=false 是 ✕（关掉详情）、back=true 是 →（回到右 1 右 2）。
 import { miniCourseCardHtml } from './panel'
 
 export type DetailHooks = {
-  /** 点卡片里的知识点（左栏会随之展开显示这个知识点，见 main.ts 的 detail.onSelectNode） */
+  /** 点卡里的知识点 —— sidebar.ts 会切到该知识点并展开左栏（场景 B） */
   onSelectNode(i: number): void
-  /** 点右上角图标（✕ 关掉详情 / → 回到右 1 右 2，两种含义由 main.ts 按当前排布定） */
+  /** 点右上角图标（✕ 关掉卡 / → 回到右 1 右 2，具体含义由 sidebar.ts 按当前排布决定） */
   onClose(): void
 }
 
 export type DetailPanel = {
   /**
-   * 换一门课的内容（状态没变时也调用 —— 没有重建动画，只是换文字）。
-   * back = true 时右上角是**向右箭头**（双状态里代表"折起左侧、回到纯右1/右2"）。
+   * 换一门课的内容（同一排布下换课只是换文字，没有重建动画）。
+   * back = true 时右上角画成 →（占着右 1 位、可以"返回"回并列排布）。
    */
   showMini(mi: number, back?: boolean): void
-  /** 只换右上角的 ✕ / →（布局切换时用，**不重画整张卡**，否则滚动位置会丢） */
+  /** 只换右上角的 ✕ / →（布局变化时用，**不重画整张卡**，否则滚动位置与选中都丢了） */
   setBack(back: boolean): void
 }
 
@@ -28,10 +28,10 @@ export function createDetail(hooks: DetailHooks): DetailPanel {
   const el = document.getElementById('detail')!
 
   /**
-   * ★ 右二的高度关系（用户要求）：**不要跟整栏一样高**，而是从属于课程列表 ——
-   *   上边缘对齐「课程列表的第一张卡」（即两个胶囊的下边缘再往下一条缝），
-   *   下边缘与右栏一致。这样一眼就能看出它是列表的第二级，而不是与右一平级的整栏。
-   *   右侧栏内部尺寸会随内容变（徽标高度、胶囊高度），所以不写死 105px，实测一次对齐。
+   * ★ 高度关系（用户要求）：**不与右栏等高**，而是从属于课程清单 ——
+   *   上边缘对齐「课程列表的第一张卡」，下边缘与右栏一致。
+   *   这样一眼就能看出它是列表的第二级，而不是与清单平级的整栏。
+   *   右栏内部尺寸会随内容变（徽标 / 页签高度），所以不写死 top，实测一次对齐。
    */
   function alignTop(): void {
     const list = document.querySelector<HTMLElement>('#hud .hudScroll')

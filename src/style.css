@@ -7,7 +7,8 @@ body { font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; color:
 #app { position: fixed; inset: 0; }
 canvas { display: block; }
 
-.hidden { display: none !important; }
+/* 唯一一处"隐藏"工具类：#tooltip 的隐藏态（由 main.ts 切 .hidden） */
+#tooltip.hidden { display: none !important; }
 
 #tooltip {
   position: fixed;
@@ -45,7 +46,6 @@ canvas { display: block; }
   flex-direction: column;
   gap: 10px;
   pointer-events: none; /* Logo 那一带是空的，不该挡住三维视图 */
-  transition: width .18s ease;
 }
 /* ★ 只有 Logo **自身的实际范围**（169×28）接收指针事件 —— 之前是 `#panel > * { auto }`，
    等于整条 300px 宽、整个顶部都是判定区（用户指出太宽了，跟右上徒标同理）。 */
@@ -86,7 +86,7 @@ canvas { display: block; }
   letter-spacing: 1.5px;
   white-space: nowrap;
 }
-#logo i { font-style: normal; } /* 七个字母的 color 由 main.ts 注入（与底盘扇区同序 + 掺白） */
+#logo i { font-style: normal; } /* 七个字母的 color 由 panel.paintLogo（sidebar.ts 传入底盘七色）注入 */
 #logo .dot { color: #7d8ca3; }
 /* CENTER 的坑：行盒按字体 ascent/descent 居中，而大写字高比 em 盒矮得多，
    所以「行盒对齐」≠「墨迹对齐」——曾用 line-height = --logo-h/2 让两行盒填满整个高度，
@@ -428,10 +428,20 @@ body.is-user .rail { opacity: 0; pointer-events: none; }
    改成按内容占宽（min-width 保证两字/三字名左边界对齐）。 */
 #legend .gname { flex: 0 0 auto; min-width: 34px; white-space: nowrap; opacity: .5; }
 #legend .chips { display: flex; flex-wrap: wrap; gap: 1px 10px; min-width: 0; }
-#legend .chip { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+/* 第 0 层（图例）里的专业类 chip：点它 = 筛这个专业类（也可以点状态条里的专业类回到它） */
+#legend .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 0 4px;
+  margin: 0 -4px; /* 负外边距：让 hover 底色溢到相邻间距里，看着更像一整块可点区域 */
+  transition: background .12s;
+}
 #legend .chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-#legend .chip.clickable { cursor: pointer; border-radius: 4px; padding: 0 4px; margin: 0 -4px; transition: background .12s; }
-#legend .chip.clickable:hover { background: rgba(120, 160, 220, 0.22); }
+#legend .chip:hover { background: rgba(120, 160, 220, 0.22); }
 #legend .chip.active { background: rgba(140, 180, 240, 0.3); color: #fff; box-shadow: inset 0 0 0 1px rgba(180, 210, 255, 0.5); }
 #legend .chip.active i { box-shadow: 0 0 8px currentColor; }
 
@@ -834,7 +844,8 @@ body.is-detail #hudBody { pointer-events: none; }
    简介仍然存在于数据里，只在右侧详情面板/左栏卡片那些“看详情”的地方出现。 */
 
 /* ══════════════════════════════════════════════════════════════════════════
-   布局状态机 —— 全项目**唯一**决定"哪一栏在哪儿"的地方（由 main.ts 的 applyLayout 写类）
+   布局状态机 —— 全项目**唯一**决定"哪一栏在哪儿"的地方
+   （由 sidebar.ts 的 applyLayout() 写类，本文件只管样式 + 过渡）
 
    ★ 总原则（用户要求）
      ① 两侧的显示状态**各自独立、持久保存**：收起只是把内容块滑出窗口，
@@ -842,12 +853,12 @@ body.is-detail #hudBody { pointer-events: none; }
      ② 只动一侧时另一侧不动
      ③ 折叠**不碰 display / 不碰内容 DOM**，只改 body 类 + transform/opacity/visibility
 
-   ★ body 上的四个类（applyLayout 唯一的输出）
+   ★ body 上的类（applyLayout 唯一的输出）
      is-left   ：左栏展开。没有它 = 左栏收起（**默认**，内容块滑到窗口左侧外 -100%-48px）
      is-right  ：右栏展示。没有它 = 右栏收起（滑到窗口右侧外 +100%+48px）
      is-pair   ：右栏排布 = 清单 + 详情卡并列（场景 A：点课 → 卡从清单底下滑出）
      is-detail ：右栏排布 = 详情卡占**右 1 的位置**、真实清单向右滑出（场景 B/C 双状态）
-     is-folded ：两侧都收起（只给提示条居中用；把手会同时贴到屏幕两侧边缘）
+     is-folded ：两侧都收起（只给提示条居中用；两个把手此时都贴到屏幕边缘）
      is-user   ：个人页大栏（此时 is-left/is-right 都不会写，两层栏按"收起"渲染）
 
    ★ pointer-events 契约（本文件里踩过大坑，务必守住）
@@ -856,7 +867,8 @@ body.is-detail #hudBody { pointer-events: none; }
        #panelBody、#hud .tab、#hud .course、.ubadge、#detail、#user、#railL/#railR、
        以及状态条里的 .cb.link / .cb.more
      · #hudBody / #hud .hudScroll 是个例外：它们故意接管指针，好让"卡片之间的缝、
-       列表下方空白"走原生滚动 + 空白点击（见 main.ts 里挂在 #hudBody 上的处理器）
+       列表下方空白"走原生滚动 + 空白点击
+       （见 sidebar.ts 里挂在 #hudBody 上的那个 click 处理器）
      · 隐藏态必须显式 pointer-events:none（否则滑出窗口的栏会在屏外继续吃点击）
      · ★ 反转状态要一起反转 pointer-events：is-detail 下 #hudBody 必须 none
        （它 z-index 更高、盖在详情卡上面，会把卡片的点击吃掉 —— 真实踩过）
@@ -895,7 +907,7 @@ body.is-detail #hudBody { pointer-events: none; }
 }
 /* 场景 A（body.is-pair）：从清单底下向左滑出来，停在清单左边。
    ⚠ 必须同时有 is-right —— 右栏收起（一键折叠 / 点右侧把手）时这两个排布类
-     是**留着**的（见 main.ts 的 applyLayout），但卡片得跟着一起消失，
+     是**留着**的（见 sidebar.ts 的 applyLayout），但卡片得跟着一起消失，
      否则右栏收起后它会孤零零留在原地。 */
 body.is-right.is-pair #detail {
   opacity: 1;

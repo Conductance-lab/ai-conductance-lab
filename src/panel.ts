@@ -1,18 +1,22 @@
-// 左上角面板：Logo + 三级导航（类别 → 课程 → 知识点）+ 折叠。
-// ★ 这是**唯一**知道左侧 DOM 结构的地方：main.ts 不拼任何 HTML，只通过 createPanel() 的 API 驱动。
+// 左上角面板（左栏）：Logo + 三级导航（类别 → 课程 → 知识点）+ 知识点就地展开。
+//
+// ★ 这是**唯一**知道左侧 DOM 结构的地方：其它模块不拼任何左栏 HTML，
+//   只通过 createPanel() 的 API 驱动（谁在什么时候调它 → 见 sidebar.ts 的交互全景）。
+//   ★ 本模块**没有**开合/折叠 API —— 收起展开是布局的事，由 sidebar.ts 写 body 类、
+//     style.css 做 transform 过渡；这里只管"内容画成什么样"。
 //
 // 三级导航怎么滑：
 //   三块 .screen 排成一条横向 track（宽 300%），靠 CSS 变量 `--i` 平移 `-100%/3 * i` ——
 //   100% 是 track 自己的宽度，除以 3 正好是一屏，于是 i=0/1/2 就是第 0/1/2 层。
-//   裁剪由 #navView（overflow:hidden）负责，所以**滑动只发生在面板内部**，不带动页面。
+//   裁剪由 #navView（overflow:hidden/clip）负责，所以**滑动只发生在面板内部**，不带动页面。
 //
-// 层级谁说了算：面板**不自己维护导航栈**，一律由 setMode 驱动（单一状态源）：
+// 层级谁说了算：面板**不自己维护导航栈**，一律由 sidebar.ts 的 setMode 驱动（单一状态源）：
 //   mode='none'   → showLegend()       第 0 层：类别（图例）
 //   mode='disc'   → showDiscCourses()  第 1 层：该专业类的课程列表
 //   mode='course' → showCourseNodes()  第 2 层：该课程的知识点列表
-//   mode='node'   → showNode()         第 2 层 + 标出选中的知识点
-// 面板只额外记住 lastDisc（从哪个专业类进来的）/ curCourse（在看哪门课）/ curSel，
-// 用来拼面包屑、判断"要不要换一门课"。
+//   mode='node'   → showNode()         第 2 层 + 标出选中的知识点（就地展开详情块）
+// 面板只额外记住 lastDisc（从哪个专业类进来的）/ curCourse（在看哪门课）/ curDiscs，
+// 用来拼顶部状态条、判断"要不要换一门课"。
 import {
   COURSES,
   COURSE_MEMBERS,
@@ -55,27 +59,17 @@ export type PanelHooks = {
 export type Panel = {
   /** Logo 七个字母上色；colors 顺序 = 底盘扇区顺序（View.deckHex） */
   paintLogo(colors: string[]): void
-  /** 图例当前激活的 chip（-1 = 全不激活） */
+  /** 顶部状态条里"当前选中的专业类"（-1 = 全不选中） */
   setActiveDisc(di: number): void
-  /**
-   * ★ 这一栏**没有**开合 API —— 折叠/展开完全由 main.ts 的布局状态机负责
-   *  （body.is-left + #panelBody 的 transform 过渡）。本模块只管内容。
-   */
   /** 第 0 层：类别（图例） */
   showLegend(): void
   /** 第 1 层：某专业类的课程列表 */
   showDiscCourses(di: number): void
-  /** 第 2 层：某课程的知识点列表（sel ≥ 0 时标出该知识点并在它下面展开详情） */
-  showCourseNodes(ci: number, sel?: number): void
-  /** 第 2 层：按知识点反查它所在的课再展示（roles 用来分前置/下游/同课程/关联） */
+  /** 第 2 层：某标准课程的知识点列表（含顶部的「推荐课程」框） */
+  showCourseNodes(ci: number): void
+  /** 第 2 层：按知识点反查它所在的课再展示，并就地展开该知识点的详情块
+   *  （roles 用来分前置 / 下游 / 同课程 / 关联，由 sidebar.ts 用 rolesOf 算好传入） */
   showNode(i: number, roles: Uint8Array | null): void
-  /**
-   * 这一栏现在是不是停在**最外层（第 0 层：类别图例）**。
-   * ★ main.ts 的"点空白"阶梯靠它判断第一步该不该走：
-   *   左栏不在顶层 → 只把它退回顶层；已经在顶层 → 才是"一键全部折叠 / 全部展开"。
-   *   （不能用 main 的 mode 代替：mode === 'set' 时左栏可能停在任意一级）
-   */
-  atRoot(): boolean
 }
 
 /** Logo 大字掺白比例：七个颜色不跟底盘抢眼 */
@@ -93,10 +87,11 @@ function lighten(hex: string): string {
 }
 
 /**
- * 「独立的课」详情卡的 HTML。
- * ★ 右二面板 #detail 与双状态里的右一'装的都是它（CSS 那组卡片规则也是两个容器共用的）。
- * 可选操作：`.close`（✕ 关闭 / → 返回）、`.link[data-node]`（点知识点）。
- * back = true 时右上角画成**向右箭头**（双状态里点它 = 折起左侧、回到「纯右1/右2」）。
+ * 「独立的课」详情卡的 HTML（= 右栏那个 #detail 面板的内容）。
+ * ★ 卡片内容只有这一个来源：detail.ts 每次 showMini 都调它；
+ *   CSS 里的卡片排版规则也是写在这个容器上的（别再复制第二份样式）。
+ * 可点元素：`.close`（右上角 ✕ / →）、`.link[data-node]`（本课知识点 → 切到该知识点）。
+ * back = true 时右上角画成**向右箭头**（场景 B/C 里点它 = 折起左侧、回到「右 1 右 2」）。
  */
 export function miniCourseCardHtml(mi: number, back = false): string {
   const c = MINI_COURSES[mi]
@@ -169,7 +164,6 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
   let level = 0 // 0 = 类别 · 1 = 课程 · 2 = 知识点
   let lastDisc = 0 // 状态条第①格：从哪个专业类进来的
   let curCourse = -1 // 当前看的是哪门课
-  let curSel = -1 // 当前标出的知识点（-1 = 没选）
   let curDiscs: number[] = [] // 当前课涉及的专业类（>1 时显示「专业类更多」）
   let moreOpen = false // 「专业类更多」展开与否
   /**
@@ -396,15 +390,9 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
     renderCrumbs(COURSES[ci].name)
   }
 
-  /** 面板是不是停在第 0 层（图例） */
-  function atRoot(): boolean {
-    return level === 0
-  }
-
-  // ── 折叠逻辑：已彻底删除 ──
-  // 原来这里有个 setCollapsed() 挂 #panel.collapsed（用 display:none 硬切），
-  // 与现在"只改 body 类 + transform 过渡"的开合机制冲突，而且没有任何 UI 用它 → 删掉。
-  // 开合现在**只**由 main.ts 的 applyLayout() 控制（见 style.css 的布局状态机那段）。
+  // 开合（折叠/展开）**不在这里** —— 由 sidebar.ts 写 body 类、style.css 做过渡。
+  // （早期这里有个 setCollapsed() 挂 #panel.collapsed（display:none 硬切），
+  //   与过渡式开合冲突且无人使用，已删；别再把它加回来。）
 
   // ── 第 0 层：图例。只列"实际用到的学科"（骨架有 92 个专业类，未收录的不占版面）──
   const used = new Set<number>()
@@ -414,7 +402,7 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
       .filter(({ d, i }) => d.group === grp.code && used.has(i))
       .map(
         ({ d, i }) =>
-          `<span class="chip clickable" data-disc="${i}"><i style="background:${DISC_HEX[i]}"></i>${d.name}</span>`,
+          `<span class="chip" data-disc="${i}"><i style="background:${DISC_HEX[i]}"></i>${d.name}</span>`,
       )
       .join('')
     return chips ? `<div class="g"><span class="gname">${grp.name}</span><span class="chips">${chips}</span></div>` : ''
@@ -474,8 +462,6 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
       }
     },
 
-    atRoot,
-
     showLegend() {
       go(0)
       renderCrumbs(null)
@@ -485,7 +471,6 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
     showDiscCourses(di) {
       lastDisc = di
       curCourse = -1
-      curSel = -1
       curDiscs = [di]
       moreOpen = false
       const members: number[] = []
@@ -507,13 +492,12 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
       renderCrumbs(null) // 第 1 层只到「专业类」为止（课程还没选）
     },
 
-    /** 第 2 层：该课程的知识点列表 */
-    showCourseNodes(ci, sel = -1) {
+    /** 第 2 层：该标准课程的知识点列表 */
+    showCourseNodes(ci) {
       setCourse(ci)
-      curSel = sel
       anchorTop = -1 // 整个列表都换了，没有可锚的位置
       go(2) // 先定层（renderCrumbs 要靠它判断画几格）
-      renderNodes(ci, sel, null)
+      renderNodes(ci, -1, null)
       s3.scrollTop = 0
     },
 
@@ -523,7 +507,6 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
       const ci = same ? curCourse : (NODE_COURSES[i][0] ?? -1)
       if (ci < 0) return
       setCourse(ci)
-      curSel = i
       // 换了课就等于换了整个列表，锚点没意义（否则会把无关的行摆到刚才的位置上）
       if (!same) anchorTop = -1
       go(2) // 同上：先定层再画（renderNodes 里会画状态条）
