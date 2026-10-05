@@ -245,7 +245,7 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
         <span class="close">✕</span>
         <h2>${c.name}</h2>
         <div class="en">${c.nameEn}</div>
-        <div class="tags"><span class="tag">${c.badge}</span><span class="tag">${c.provider} 出品</span></div>
+        <div class="tags"><span class="tag">${c.provider}</span></div>
         <div class="counts">
           知识点：<b>${members.length}</b> 个<br/>
           学过的人：<b>${formatPeople(c.learners)}</b><br/>

@@ -68,11 +68,19 @@ panel.paintLogo(view.deckHex)
 // 点一门课 → 用 'set' 模式把这门课点名的知识点在树里高亮（不走骨架里的大课程归属）；
 // 再点同一门 = 取消。
 const hud = createHud({
-  onSelectMini: mi => {
-    if (mode === 'set' && modeId === mi) clearAll()
-    else setMode('set', mi, MINI_MEMBERS[mi])
+  onSelectMini: mi => selectMini(mi),
+  // 「立即开始学习」：POC 里最接近"开始学"的动作就是把该课的知识点在树里点亮
+  // （真接上学习页时，把这里换成跳转即可）
+  onStart: mi => {
+    console.info(`[课] 开始学习：${MINI_COURSES[mi].name}`)
+    selectMini(mi)
   },
 })
+/** 选中一门课：已经在高亮同一门时再点 = 取消 */
+function selectMini(mi: number) {
+  if (mode === 'set' && modeId === mi) clearAll()
+  else setMode('set', mi, MINI_MEMBERS[mi])
+}
 console.info(
   `[课] 示例课程 ${MINI_COURSES.length} 门：`,
   MINI_COURSES.map(c => `${c.name}(${c.nodes.length} 知识点)`).join(' / '),

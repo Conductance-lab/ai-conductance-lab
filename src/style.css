@@ -27,7 +27,8 @@ canvas { display: block; }
   color: #cfe0ff;
 }
 
-/* ── 左上角面板：卡片外观 + **从顶到底**（top/bottom 都贴 16px），内部只有一个滚动容器 ── */
+/* ── 左上角：Logo **浮在框外面**（背景全透明），它下方才是模糊的内容框 ──
+   所以 #panel 只是定位容器（透明 + 不吃指针），玻璃外观搬到了 #panelBody。 */
 #panel {
   position: fixed;
   left: 16px;
@@ -37,22 +38,15 @@ canvas { display: block; }
   width: 300px;
   display: flex;
   flex-direction: column;
-  padding: 14px 14px 12px;
-  border-radius: 12px;
-  border: 1px solid rgba(120, 160, 220, 0.28);
-  /* 只要"模糊 + 略微变暗"，不铺深色底 */
-  background: rgba(12, 18, 32, 0.4);
-  backdrop-filter: blur(10px) saturate(1.15);
-  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.42);
-  overflow: hidden; /* 将来做「高度/宽度」折叠动画时，内容不会溢出卡片圆角 */
+  gap: 10px;
+  pointer-events: none; /* Logo 那一带是空的，不该挡住三维视图 */
   transition: width .18s ease;
 }
-/* 折叠：放开 bottom（收缩成贴内容的小卡片）。
+#panel > * { pointer-events: auto; }
+/* 折叠：放开 bottom（收缩成贴内容的小块）。
    没有 UI 触发 —— 将来由入场/退场动画直接调 panel.setCollapsed() */
 #panel.collapsed { width: auto; bottom: auto; }
 #panel.collapsed #panelBody { display: none; }
-/* 头部与内容之间一条极淡的分隔线 */
-#panel:not(.collapsed) #panelTop { padding-bottom: 10px; border-bottom: 1px solid rgba(120, 160, 220, 0.14); }
 
 /* 头部：只有 Logo（原来还有个折叠按钮，已移除 —— 折叠改由动画自动驱动） */
 #panelTop { display: flex; align-items: flex-start; }
@@ -75,6 +69,8 @@ canvas { display: block; }
   align-items: stretch;
   gap: 5px;
   user-select: none;
+  /* Logo 已经浮在框外了（背景透明）：给一点投影，免得在亮场景上看不清 */
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
 }
 #logo .l1 {
   font-size: var(--logo-h);
@@ -102,12 +98,19 @@ canvas { display: block; }
   color: #fff;
 }
 
-/* 内容区（图例 / 卡片二选一）：**唯一**的滚动容器。
+/* 内容区（图例 / 卡片二选一）：**唯一**的滚动容器，也是左侧唯一的模糊框。
    ⚠ overflow-x 必须显式 hidden —— 只写 overflow-y:auto 时 overflow-x 会被算成 auto，
    任何 1px 溢出（滚动条自身、过渡中的亚像素）都会冒出一条横向滚动条。 */
 #panelBody {
   flex: 1 1 auto;
   min-height: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(120, 160, 220, 0.28);
+  /* 只要"模糊 + 略微变暗"，不铺深色底 */
+  background: rgba(12, 18, 32, 0.4);
+  backdrop-filter: blur(10px) saturate(1.15);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.42);
   overflow-y: auto;
   overflow-x: hidden;
 }
@@ -211,8 +214,7 @@ canvas { display: block; }
   font-size: 12px;
 }
 
-/* 玻璃外观：这三类**各自一块**，不共用背板 */
-#hud .hudUser,
+/* 玻璃外观：**右上的用户区故意不在这里** —— 它是全透明的，只有下面这些才是模糊框 */
 #hud .tab,
 #hud .course {
   pointer-events: auto;
@@ -223,8 +225,9 @@ canvas { display: block; }
   box-shadow: 0 8px 26px rgba(0, 0, 0, 0.38);
 }
 
-/* ① 用户卡：头像 / 名字 / 计数都收在这一张里 */
-#hud .hudUser { flex: 0 0 auto; padding: 12px 14px 11px; }
+/* ① 用户区：头像 / 昵称 / 等级 / 计数 —— **全透明**（不铺底、不描边、无模糊）。
+   text-shadow 只是让文字在亮场景上读得清，不是背景。 */
+#hud .hudUser { flex: 0 0 auto; padding: 2px 2px 0; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
 #hud .urow { display: flex; align-items: center; gap: 10px; }
 #hud .avatar { flex: 0 0 auto; width: 36px; height: 36px; }
 #hud .avatar svg { display: block; width: 100%; height: 100%; }
@@ -297,55 +300,101 @@ canvas { display: block; }
   border-radius: 12px;
 }
 
-/* 课卡：**一张张独立的小卡片**（各有自己的玻璃底与边框），不是左侧那种整块大面板 */
+/* 课卡：横向小卡 —— 左 4:3 封面 + 右文字，选中时**下方展开简介**（卡片变高）。
+   ★ 没有「速通」这类角标，也不写"已高亮"；选中用左侧渐变竖条 + 青色描边 + 外发光做强标识。 */
 #hud .course {
   position: relative;
   flex: 0 0 auto;
   overflow: hidden;
   cursor: pointer;
   scroll-snap-align: start;
-  transition: background .14s, border-color .14s, box-shadow .14s;
+  transition: background .16s, border-color .16s, box-shadow .16s;
 }
-#hud .course:hover { border-color: rgba(150, 190, 240, 0.5); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
+#hud .course:hover { border-color: rgba(150, 190, 240, 0.55); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
 #hud .course:focus-visible { outline: 2px solid rgba(120, 200, 255, 0.7); outline-offset: 2px; }
 #hud .course.active {
-  background: rgba(14, 32, 38, 0.5);
-  border-color: rgba(94, 234, 212, 0.6);
-  box-shadow: 0 0 0 1px rgba(94, 234, 212, 0.35), 0 8px 26px rgba(0, 0, 0, 0.45);
+  background: rgba(14, 36, 44, 0.55);
+  border-color: rgba(94, 234, 212, 0.8);
+  box-shadow: 0 0 0 2px rgba(94, 234, 212, 0.35), 0 10px 28px rgba(0, 0, 0, 0.5);
 }
-/* 封面：hover 时轻微推近，卡片显得“活着” */
-#hud .coverWrap { position: relative; height: 90px; overflow: hidden; }
-#hud svg.cover { display: block; width: 100%; height: 100%; transition: transform .25s ease; }
-#hud .course:hover svg.cover { transform: scale(1.05); }
-#hud .badge {
+#hud .course::before {
+  content: '';
   position: absolute;
-  left: 9px;
-  top: 9px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: 10px;
-  color: #e6ecf5;
-  background: rgba(6, 12, 24, 0.55);
-}
-#hud .hi {
-  position: absolute;
-  right: 9px;
-  top: 9px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 700;
-  color: #062018;
-  background: rgba(94, 234, 212, 0.92);
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, #5eead4, #38bdf8);
   opacity: 0;
-  transition: opacity .12s;
+  transition: opacity .16s;
 }
-#hud .course.active .hi { opacity: 1; }
-#hud .cbody { padding: 10px 12px 11px; }
-#hud .cbody h4 { margin: 0; font-size: 13px; font-weight: 600; }
-#hud .prov { margin-top: 3px; font-size: 11px; color: #8fa6c4; }
-#hud .nums { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; font-size: 11px; color: #a9bcd6; }
+#hud .course.active::before { opacity: 1; }
+
+#hud .crow { display: flex; gap: 10px; padding: 10px; }
+/* 封面固定 4:3（宽 112 → 高 84） */
+#hud .coverWrap {
+  position: relative;
+  flex: 0 0 auto;
+  width: 112px;
+  aspect-ratio: 4 / 3;
+  border-radius: 8px;
+  overflow: hidden;
+}
+#hud svg.cover { display: block; width: 100%; height: 100%; }
+
+/* 悬浮 / 选中才浮出的两个按钮（铺在封面上，不做成常驻按钮） */
+#hud .cbtns {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px;
+  background: rgba(6, 12, 24, 0.66);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .16s;
+}
+#hud .course:hover .cbtns,
+#hud .course.active .cbtns { opacity: 1; pointer-events: auto; }
+#hud .cbtn {
+  font: inherit;
+  font-size: 11px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: #dbe8ff;
+  background: rgba(20, 32, 54, 0.8);
+  border: 1px solid rgba(150, 190, 240, 0.45);
+  transition: background .12s, color .12s, filter .12s;
+}
+#hud .cbtn:hover { background: rgba(40, 70, 110, 0.95); color: #fff; }
+#hud .cbtn.go {
+  color: #04212a;
+  font-weight: 600;
+  border-color: transparent;
+  background: linear-gradient(135deg, #38bdf8, #5eead4);
+}
+#hud .cbtn.go:hover { filter: brightness(1.1); }
+#hud .cbtn[disabled] { opacity: 0.5; cursor: default; }
+#hud .cbtn[disabled]:hover { background: rgba(20, 32, 54, 0.8); color: #dbe8ff; }
+
+#hud .cbody { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+#hud .cbody h4 { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.35; }
+#hud .prov { margin-top: 4px; font-size: 11px; color: #8fa6c4; }
+#hud .nums { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px; margin-top: 6px; font-size: 11px; color: #a9bcd6; }
 #hud .nums b { color: #e6ecf5; font-variant-numeric: tabular-nums; }
 #hud .nums .dot { color: #55657d; }
-#hud .blurb { margin-top: 6px; font-size: 11px; line-height: 1.5; color: #7f92ab; }
-#hud .course.active .blurb { color: #9dc9c0; }
+
+/* 简介：默认收起（max-height 0），选中才展开 —— 卡片随之变高，取消选中变回原样 */
+#hud .cblurb { max-height: 0; overflow: hidden; transition: max-height .26s ease; }
+#hud .course.active .cblurb { max-height: 120px; }
+#hud .cblurbIn {
+  padding: 9px 10px 11px;
+  border-top: 1px solid rgba(120, 160, 220, 0.16);
+  font-size: 11px;
+  line-height: 1.55;
+  color: #93a8c4;
+}
+#hud .course.active .cblurbIn { color: #9dc9c0; }

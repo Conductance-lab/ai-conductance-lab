@@ -12,10 +12,8 @@ export interface MiniCourse {
   id: string
   name: string
   nameEn: string
-  /** 出品方 */
+  /** 出品方（直接就是昵称，卡片上不写"出品"二字） */
   provider: string
-  /** 短标签（难度 / 形式），显示在卡片上 */
-  badge: string
   /** 涵盖的知识点（nodes.json 里的 id）。示例数据，故意与大课程 mcu 有交叠。 */
   nodes: string[]
   /** 浏览数据：多少人学过 */
@@ -36,7 +34,6 @@ export const MINI_COURSES: MiniCourse[] = [
     name: '嵌入式单片机速通手册',
     nameEn: 'Embedded MCU in One Sitting',
     provider: 'AICLASS 实验室',
-    badge: '速通',
     // 从 0 到能点亮一颗 LED：只挑"数字世界的地基"，不含总线与高级外设
     nodes: [
       'logic_level',
@@ -62,7 +59,6 @@ export const MINI_COURSES: MiniCourse[] = [
     name: '一个项目学完单片机',
     nameEn: 'Learn MCU by Shipping a Project',
     provider: 'AICLASS × 芯火工坊',
-    badge: '项目课',
     // 以"做一个能跑的装置"为主线：电源/驱动/人机接口/通信/可靠性
     nodes: [
       'voltage_reference',
@@ -91,7 +87,6 @@ export const MINI_COURSES: MiniCourse[] = [
     name: '模拟电路先修：从电势到 ADC',
     nameEn: 'Analog Warm-up: Potential to ADC',
     provider: '开物学堂',
-    badge: '先修',
     nodes: ['voltage_reference', 'dc_power', 'mosfet', 'logic_level', 'pull_resistor', 'adc'],
     learners: 5286,
     hue: 168,
@@ -104,13 +99,48 @@ export const MINI_COURSES: MiniCourse[] = [
     name: '通信三件套：UART · I²C · SPI',
     nameEn: 'Serial Buses: UART, I2C, SPI',
     provider: '芯火工坊',
-    badge: '外设',
     nodes: ['serial_basics', 'uart_frame', 'uart', 'uart_dma', 'i2c', 'spi'],
     learners: 15360,
     hue: 28,
     recommended: true,
     enrolled: false,
     blurb: '三种总线的差别用一张时序图讲完；之后再看到"总线"两个字就不慌。',
+  },
+  {
+    id: 'irq-timer',
+    name: '中断与定时器进阶',
+    nameEn: 'Interrupts & Timers, In Depth',
+    provider: '开物学堂',
+    nodes: ['irq_concept', 'nvic', 'isr', 'timer_base', 'timer_irq', 'pwm', 'input_capture', 'qei'],
+    learners: 9130,
+    hue: 260,
+    recommended: true,
+    enrolled: true,
+    blurb: '优先级、嵌套、抢占与尾链：中断没搞懂时遇到的所有怪现象都在这里。',
+  },
+  {
+    id: 'lowpower',
+    name: '低功耗与可靠性实战',
+    nameEn: 'Low Power & Reliability',
+    provider: 'AICLASS × 芯火工坊',
+    nodes: ['low_power', 'wdt', 'reset', 'clock_tree', 'dma'],
+    learners: 4720,
+    hue: 118,
+    recommended: true,
+    enrolled: false,
+    blurb: '电池要用一年、现场不能死机：休眠策略、看门狗与复位来源排查。',
+  },
+  {
+    id: 'min-board',
+    name: '从零搭一块最小系统板',
+    nameEn: 'Build a Minimal System Board',
+    provider: '芯火工坊',
+    nodes: ['dc_power', 'voltage_reference', 'mosfet', 'clock_tree', 'pull_resistor', 'logic_level', 'gpio_pushpull'],
+    learners: 22480,
+    hue: 340,
+    recommended: true,
+    enrolled: false,
+    blurb: '供电、复位、时钟、下载口 —— 一块能跑起来的最小系统到底需要什么。',
   },
 ]
 
