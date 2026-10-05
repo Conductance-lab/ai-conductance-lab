@@ -31,6 +31,14 @@ const ROOT_DOMAIN: Record<string, { name: string; color: string }> = {
 const R_BASE = 1.5
 const R_SELECTED = 3
 
+/**
+ * ★ 摄像机**焦段（视场角）全程固定**——这是有意的设计约定：
+ *   滚轮 / 双指捏合 带来的"放大缩小"一律表现为**相机沿视线前进 / 后退（dolly）**，
+ *   任何时候都不要去改 `camera.fov` 或 `camera.zoom`（本文件里 fov 只在下面这一处定义）。
+ *   ⇒ 画面里"近大远小"的透视关系只随**站位**变化，镜头本身不变（不是变焦镜头）。
+ */
+const FOV = 50
+
 // 边的方向渐变：父端（前序）冷色 → 子端（延伸）暖色
 const DIR_PARENT = [0.34, 0.56, 0.98]
 const DIR_CHILD = [0.98, 0.72, 0.32]
@@ -267,7 +275,7 @@ export class View {
 
     this.scene = new THREE.Scene()
     this.scene.background = new THREE.Color('#0b0f1a')
-    this.camera = new THREE.PerspectiveCamera(50, w / h, 1, 5000)
+    this.camera = new THREE.PerspectiveCamera(FOV, w / h, 1, 5000)
     this.controls = new OrbitControls(this.camera, this.renderer.domElement)
     this.controls.enableDamping = true
     this.controls.dampingFactor = 0.08
@@ -851,7 +859,7 @@ export class View {
     }
     const center = box.getCenter(new THREE.Vector3())
     const radius = box.getBoundingSphere(new THREE.Sphere()).radius
-    const dist = (radius / Math.sin(THREE.MathUtils.degToRad(this.camera.fov) / 2)) * 1.08
+    const dist = (radius / Math.sin(THREE.MathUtils.degToRad(FOV) / 2)) * 1.08
     this.camera.position
       .copy(center)
       .addScaledVector(new THREE.Vector3(0.55, 0.4, 0.73).normalize(), dist)
@@ -1064,8 +1072,10 @@ export class View {
   }
 
   /**
-   * 滚轮缩放：只把「目标距离」记下来，每帧向它逼近 dampingFactor 的比例
+   * 滚轮 / 双指捏合的"缩放"：只把「目标距离」记下来，每帧向它逼近 dampingFactor 的比例
    * （与旋转/平移同一个系数，所以手感一致）。
+   * ★ 这里**只改相机与 target 的距离**，也就是「相机沿视线前进 / 后退」（dolly）；
+   *   全程不碰 `fov` / `camera.zoom` —— 焦段恒为 FOV，见文件顶部常量处的说明。
    * 必须在 `controls.update()` **之后**改 camera.position ——
    * OrbitControls 每次 update 会先从当前相机位置反推球坐标，所以改动会被它接住。
    */
@@ -1083,7 +1093,7 @@ export class View {
     if (near) this.zoomTarget = 0
   }
 
-  /** 把一次缩放意图乘进目标距离（含 min/maxDistance 夹取） */
+  /** 把一次缩放意图乘进目标距离（dolly 前进/后退；含 min/maxDistance 夹取，不改焦段） */
   private zoomBy(f: number) {
     const c = this.controls
     if (!c.enabled || !Number.isFinite(f) || f <= 0) return
