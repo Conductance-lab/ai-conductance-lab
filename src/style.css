@@ -28,10 +28,12 @@ canvas { display: block; }
 }
 
 /* ── 左上角：Logo **浮在框外面**（背景全透明），它下方才是模糊的内容框 ──
-   所以 #panel 只是定位容器（透明 + 不吃指针），玻璃外观搬到了 #panelBody。 */
+   所以 #panel 只是定位容器（透明 + 不吃指针），玻璃外观搬到了 #panelBody。
+   ★ 定位用 **right 而不是 left**：右锚定的数值是连续量，才能让「贴到右栏旁边」这一下平滑滑过去
+     （默认态 right = 视口宽 - 16 - 300；docked 态 right = 16 + 320 + 10 = 346）。 */
 #panel {
   position: fixed;
-  left: 16px;
+  right: calc(100vw - 316px); /* = 贴左边 16px（300 是宽度，见下）*/
   top: 16px;
   bottom: 16px; /* 高度撑满视口：内容多少都保持同一条整栏 */
   z-index: 10;
@@ -40,12 +42,14 @@ canvas { display: block; }
   flex-direction: column;
   gap: 10px;
   pointer-events: none; /* Logo 那一带是空的，不该挡住三维视图 */
-  transition: width .18s ease;
+  transition: right .32s cubic-bezier(.4, 0, .2, 1), width .18s ease;
 }
 #panel > * { pointer-events: auto; }
-/* 折叠：放开 bottom（收缩成贴内容的小块）。
-   没有 UI 触发 —— 将来由入场/退场动画直接调 panel.setCollapsed() */
-#panel.collapsed { width: auto; bottom: auto; }
+/* 右置两级栏：左栏滑到右栏左边紧贴着它（见 main.ts 的 setLayout('docked')） */
+body.is-docked #panel { right: 346px; }
+/* 折叠：只留 Logo（个人页面大栏打开时用它把左栏收起）。
+   ⚠ 折叠后宽高都变内容尺寸，得改回左锚定，否则会以右边缘为基准反向长出 */
+#panel.collapsed { width: auto; bottom: auto; left: 16px; right: auto; }
 #panel.collapsed #panelBody { display: none; }
 
 /* 头部：只有 Logo（原来还有个折叠按钮，已移除 —— 折叠改由动画自动驱动） */
@@ -181,8 +185,8 @@ canvas { display: block; }
 
 #hint {
   position: fixed;
-  /* 居中在"左右两块卡片之间的剩余区域"，避免压到任何一块；面板折叠后回到视口正中。
-     左卡片占 16+300+? ，右卡片占 16+320：中缝中心 ≈ 视口中心 - 10px */
+  /* 居中在"左右两块卡片之间的剩余区域"，避免压到任何一块；
+     两级栏（左栏贴到右侧）与个人大栏下，中缝只剩左边那一段，所以中心要再左移。 */
   left: calc(50% - 10px);
   bottom: 14px;
   transform: translateX(-50%);
@@ -194,7 +198,11 @@ canvas { display: block; }
   text-align: center;
   line-height: 1.6;
 }
+/* 两级栏 / 大栏：右侧整块（630 + 边距）都占掉了，中缝只剩 [0, 视口-646] */
+body.is-docked #hint,
+body.is-user #hint { left: calc(50% - 323px); }
 #panel.collapsed ~ #hint { left: 50%; }
+body.is-user #panel.collapsed ~ #hint { left: calc(50% - 323px); }
 
 /* ── 右上角悬浮卡片：用户状态 + 课列表 ──
    ★ 这里**没有整块大面板**：容器完全透明、不吃指针事件，
@@ -406,3 +414,141 @@ canvas { display: block; }
   color: #93a8c4;
 }
 #hud .course.active .cblurbIn { color: #9dc9c0; }
+
+/* ══ 布局状态机（见 main.ts 的 setLayout）════════════════════════════════════
+   split ：默认。#panel 贴左（right = 100vw - 316）、#hud 贴右。
+   docked：body.is-docked —— 左栏滑到右栏左边紧贴（right: 346 = 16 + 320 + 10），
+           与右栏拼成"右置两级栏"；这一下是有动画的（#panel 的 transition）。
+   user  ：body.is-user —— 个人页面大栏（#user）出现，宽 630 = 320 + 10 + 300，
+           正好盖住两级栏那块地方；左上 Logo 与右上徽标照旧保留。 */
+
+/* 右上徽标的可点区（点它进/退个人页面大栏） */
+#hudTop { pointer-events: auto; cursor: pointer; }
+#hudTop:hover .name { color: #fff; }
+#hudTop:focus-visible { outline: 2px solid rgba(120, 200, 255, 0.7); outline-offset: 4px; border-radius: 8px; }
+
+/* ── 个人页面「大栏」（user.ts 生成内容）──
+   宽度 = 右一栏(320) + 间距(10) + 右二栏(300) = 630，右边缘与右一栏对齐：
+   它正好盖在"两级栏"那块地方上，开/关时看不到错位的卡片。 */
+#user {
+  position: fixed;
+  right: 16px;
+  top: 16px;
+  bottom: 16px;
+  z-index: 11; /* 盖过 #panel / #hud */
+  width: min(630px, calc(100vw - 32px));
+  padding: 16px 18px 18px;
+  border-radius: 12px;
+  border: 1px solid rgba(120, 160, 220, 0.28);
+  background: rgba(12, 18, 32, 0.5);
+  backdrop-filter: blur(12px) saturate(1.15);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.45);
+  overflow-y: auto;
+  overflow-x: hidden;
+  animation: userIn .24s ease both;
+}
+@keyframes userIn {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 页头 */
+#user .uhead { display: flex; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid rgba(120, 160, 220, 0.16); }
+#user .uavatar { flex: 0 0 auto; width: 54px; height: 54px; }
+#user .uavatar svg { display: block; width: 100%; height: 100%; }
+#user .uwho { flex: 1 1 auto; min-width: 0; }
+#user .uwho h2 { margin: 0; font-size: 18px; }
+#user .usub { margin-top: 3px; font-size: 12px; color: #9fb2cb; }
+#user .usub b { color: #e6ecf5; font-variant-numeric: tabular-nums; }
+#user .uedit {
+  flex: 0 0 auto;
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  color: #dbe8ff;
+  background: rgba(120, 160, 220, 0.14);
+  border: 1px solid rgba(150, 190, 240, 0.4);
+}
+#user .uedit:hover { background: rgba(120, 160, 220, 0.26); color: #fff; }
+#user .uclose { flex: 0 0 auto; padding: 0 4px; cursor: pointer; color: #7d8ca3; font-size: 14px; }
+#user .uclose:hover { color: #fff; }
+
+/* 设置分区：两列网格，用上 630 的宽度 */
+#user .ugrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 26px; margin-top: 14px; }
+#user .ublock h3 { margin: 0 0 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #7f92ab; }
+#user .urow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  font-size: 12px;
+  border-top: 1px solid rgba(120, 160, 220, 0.1);
+}
+#user .uk { flex: 0 0 auto; color: #a9bcd6; }
+#user .uv { flex: 1 1 auto; min-width: 0; text-align: right; color: #7f92ab; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#user .ubtn {
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  color: #8fd0ff;
+  background: rgba(120, 160, 220, 0.12);
+  border: 1px solid rgba(120, 160, 220, 0.28);
+}
+#user .ubtn:hover { background: rgba(120, 160, 220, 0.26); color: #fff; }
+/* 开关：真的能拨（纯前端状态） */
+#user .uswitch {
+  flex: 0 0 auto;
+  margin-left: auto;
+  position: relative;
+  width: 34px;
+  height: 18px;
+  border-radius: 999px;
+  cursor: pointer;
+  background: rgba(120, 160, 220, 0.22);
+  border: 1px solid rgba(120, 160, 220, 0.3);
+  transition: background .16s, border-color .16s;
+}
+#user .uswitch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #b6c6dc;
+  transition: transform .16s, background .16s;
+}
+#user .uswitch.on { background: linear-gradient(135deg, rgba(56, 189, 248, 0.75), rgba(94, 234, 212, 0.75)); border-color: rgba(94, 234, 212, 0.6); }
+#user .uswitch.on::after { transform: translateX(16px); background: #04212a; }
+#user .uswitch:focus-visible { outline: 2px solid rgba(120, 200, 255, 0.7); outline-offset: 2px; }
+
+#user .ufoot { display: flex; align-items: center; gap: 12px; margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(120, 160, 220, 0.16); }
+#user .udanger {
+  padding: 5px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  color: #ffb4b4;
+  background: rgba(220, 80, 80, 0.14);
+  border: 1px solid rgba(220, 120, 120, 0.4);
+}
+#user .udanger:hover { background: rgba(220, 80, 80, 0.26); color: #fff; }
+#user .uver { font-size: 11px; color: #6f8098; }
+
+/* 滚动条：与左面板同一套 */
+#user { scrollbar-width: thin; scrollbar-color: rgba(120, 160, 220, 0.4) transparent; }
+#user::-webkit-scrollbar { width: 8px; }
+#user::-webkit-scrollbar-track { background: transparent; }
+#user::-webkit-scrollbar-thumb {
+  background: rgba(120, 160, 220, 0.3);
+  background-clip: content-box;
+  border: 2px solid transparent;
+  border-radius: 8px;
+}

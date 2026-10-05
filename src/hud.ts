@@ -10,44 +10,27 @@
 //      再往下是课卡列表（封面 4:3 / 名称 / 出品方 / 知识点数 / 多少人学过），
 //      列表容器不可见且没有滚动条，卡片自己上下“虚滑”（scroll-snap 落位）
 import { formatPeople, formatTokens, MINI_COURSES, MINI_MEMBERS, coverSvg } from './mini-courses'
+import { AVATAR, DEMO_USER } from './user'
 
 export type HudHooks = {
   /** 点课程卡本体：**只高亮**（不做"加入/开始"那种动作；"同一门再点一次 = 取消"由调用方判断） */
   onSelectMini(mi: number): void
   /** 点封面上的「立即开始学习」 */
   onStart(mi: number): void
+  /** 点右上角徒标（头像 / 昵称 / 点·元）→ 切「个人页面」大栏 */
+  onToggleUser(): void
 }
 
 export type Hud = {
   /** 同步高亮态：mi = 当前在树里高亮的课（-1 = 无）。只改 class，不重建 DOM（否则列表滚动位置会丢） */
   setActive(mi: number): void
+  /**
+   * 整块右栏（徽标 + 侧边栏）的显隐。
+   * ★ 进入「个人页面」大栏时整块收起：大栏自带页头（大头像/名字/✕），
+   *   不清掉的话徽标（及其 ✕ 位置）会被大栏盖住，看着就是重复的一小块。
+   */
+  setVisible(visible: boolean): void
 }
-
-// ── 演示账号数据（纯前端 mock，没有后端）──
-// ★ 已经不显示等级文字与连续天数：右上徽标只通报两个数 —— 「点」（已学知识点）与「元」（已消耗词元）。
-//   也不配知识点总数：人类学不完 2949 个知识点，报总数只会让人放弃。
-const DEMO_USER = {
-  name: '陈知行',
-  /** 已学知识点 → 显示成「N 点」 */
-  learned: 486,
-  /** 已消耗词元 → 显示成「N 元」（formatTokens 自动选 K/M/G/T/P） */
-  tokens: 12_800_000,
-}
-
-/** 头像：渐变底 + AI 感的四角星芒（内联 SVG，不引资源） */
-const AVATAR = `<svg viewBox="0 0 44 44" aria-hidden="true">
-  <defs>
-    <linearGradient id="hudAv" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#5eead4"/>
-      <stop offset=".55" stop-color="#60a5fa"/>
-      <stop offset="1" stop-color="#a78bfa"/>
-    </linearGradient>
-  </defs>
-  <circle cx="22" cy="22" r="21" fill="none" stroke="url(#hudAv)" stroke-width="2"/>
-  <circle cx="22" cy="22" r="16.5" fill="rgba(10,16,30,.85)"/>
-  <path d="M22 11.5c.9 4.6 2.9 6.6 7.5 7.5-4.6.9-6.6 2.9-7.5 7.5-.9-4.6-2.9-6.6-7.5-7.5 4.6-.9 6.6-2.9 7.5-7.5z" fill="url(#hudAv)"/>
-  <circle cx="30.5" cy="31" r="2.1" fill="#5eead4"/>
-</svg>`
 
 export function createHud(hooks: HudHooks): Hud {
   const hud = document.getElementById('hud')!
@@ -108,7 +91,7 @@ export function createHud(hooks: HudHooks): Hud {
   const on = (t: 'rec' | 'mine') => (tab === t ? ' active' : '')
 
   hud.innerHTML = `
-    <div id="hudTop">
+    <div id="hudTop" role="button" tabindex="0" title="个人主页">
       <div class="who">
         <div class="name">${DEMO_USER.name}</div>
         <div class="stat"><b>${DEMO_USER.learned}</b> 点<span class="sep">·</span><b>${tk.v}${tk.u}</b> 元</div>
@@ -128,6 +111,8 @@ export function createHud(hooks: HudHooks): Hud {
 
   hud.addEventListener('click', e => {
     const el = e.target as HTMLElement
+    // ★ 右上徒标（与左上角 Logo 同性质）：点它进/退「个人页面」大栏
+    if (el.closest('#hudTop')) return hooks.onToggleUser()
     const t = el.closest<HTMLElement>('.tab')
     if (t) {
       tab = t.dataset.tab === 'mine' ? 'mine' : 'rec'
@@ -160,7 +145,12 @@ export function createHud(hooks: HudHooks): Hud {
   // 卡片是 div[role=button]：回车 / 空格也要能激活
   hud.addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.key !== ' ') return
-    const c = (e.target as HTMLElement).closest<HTMLElement>('.course')
+    const t = e.target as HTMLElement
+    if (t.closest('#hudTop')) {
+      e.preventDefault()
+      return hooks.onToggleUser()
+    }
+    const c = t.closest<HTMLElement>('.course')
     if (!c) return
     e.preventDefault()
     hooks.onSelectMini(Number(c.dataset.mi))
@@ -173,6 +163,9 @@ export function createHud(hooks: HudHooks): Hud {
       for (const el of hud.querySelectorAll<HTMLElement>('.course')) {
         el.classList.toggle('active', Number(el.dataset.mi) === mi)
       }
+    },
+    setVisible(visible) {
+      hud.classList.toggle('hidden', !visible)
     },
   }
 }

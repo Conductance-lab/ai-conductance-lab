@@ -11,6 +11,7 @@ import { MINI_COURSES, MINI_MEMBERS } from './mini-courses'
 import { createPanel, ROLE_LABEL } from './panel'
 import { relax } from './relax'
 import { View, type ViewMode } from './scene'
+import { createUserPage } from './user'
 
 // ── 构图 → 取坐标 ──
 // 坐标优先取自构建期烘好的 public/layout.json（`npm run precompute`）：
@@ -75,11 +76,41 @@ const hud = createHud({
     console.info(`[课] 开始学习：${MINI_COURSES[mi].name}`)
     selectMini(mi)
   },
+  // 点右上角徒标（头像 / 昵称 / 点·元）→ 进/退「个人页面」大栏
+  onToggleUser: () => setLayout(layoutMode === 'user' ? layoutBeforeUser : 'user'),
 })
 /** 选中一门课：已经在高亮同一门时再点 = 取消 */
 function selectMini(mi: number) {
   if (mode === 'set' && modeId === mi) clearAll()
   else setMode('set', mi, MINI_MEMBERS[mi])
+}
+
+// ── 个人页面（大栏）：内容在 user.ts 里 ──
+const user = createUserPage({ onClose: () => setLayout(layoutBeforeUser) })
+
+/**
+ * ★ 布局状态机（与高亮状态正交，只管"哪几栏显示、在哪里"）。
+ *   split  ：默认 —— 左栏（Logo 下的图例/卡片）+ 右栏（课程列表）
+ *   docked ：**只在右栏点选课程**时进入 —— 左栏向右滑动、紧贴右栏，形成"右置两级栏"
+ *            （左栏此时显示的就是该课详情，天然就是第二级）
+ *   user   ：点右上角徒标 —— 右大栏展开（宽度 = 右一栏 + 右二栏），里面是个人页面；
+ *            左上角 Logo 与右上角徒标照旧留料（它们不属于侧边栏）
+ *   ★ 规则：再点其它课程不变布局（也没有动画）；点空白 / Esc / 取消选中 → 回 split。
+ */
+let layoutMode: 'split' | 'docked' | 'user' = 'split'
+/** 进"个人页面"前是哪一种，退出来回到它 */
+let layoutBeforeUser: 'split' | 'docked' = 'split'
+
+function setLayout(next: 'split' | 'docked' | 'user') {
+  if (next === layoutMode) return // 同一种就不做事 —— 也就不会重复触发滑动动画
+  if (next === 'user') layoutBeforeUser = layoutMode === 'docked' ? 'docked' : 'split'
+  layoutMode = next
+  document.body.classList.toggle('is-docked', next === 'docked')
+  document.body.classList.toggle('is-user', next === 'user')
+  // 大栏模式下：左栏收起（只留 Logo）、右栏（徽标 + 课程列表）整块收起
+  panel.setCollapsed(next === 'user')
+  hud.setVisible(next !== 'user')
+  user.setVisible(next === 'user')
 }
 console.info(
   `[课] 示例课程 ${MINI_COURSES.length} 门：`,
@@ -106,6 +137,9 @@ function setMode(next: ViewMode, id: number, members: readonly number[] | null =
   else if (next === 'set') panel.showMiniCard(id)
   else panel.showLegend()
   hud.setActive(next === 'set' ? id : -1)
+  // ★ 布局：只有"在右栏点选课程"才切到右置两级栏；其它选择（图例 / 卡片链接 / 树节点）
+  //   一律回到双栏。在个人页面里不改布局（退出来的时候再回到进去前的样子）。
+  if (layoutMode !== 'user') setLayout(next === 'set' ? 'docked' : 'split')
   // 状态一变，指针下那个节点可能刚变成「不可交互」→ 先收掉 tooltip，等下一次 pointermove 再决定
   hovered = -1
   tooltip.classList.add('hidden')
@@ -164,6 +198,8 @@ canvas.addEventListener('pointerdown', e => {
 canvas.addEventListener('click', e => {
   if (downBtn !== 0) return
   if (Math.hypot(e.clientX - downX, e.clientY - downY) > 5) return
+  // 个人页面是"盖在侧栏之上"的面板：点空白处等于关掉它（与 Esc 一致）
+  if (layoutMode === 'user') return setLayout(layoutBeforeUser)
   // ★ 穿透灰色节点：点到灰点等于点到空白，直接退回全局默认状态
   const i = view.pick(e.clientX, e.clientY, true)
   if (i >= 0) setMode('node', i)
@@ -171,7 +207,10 @@ canvas.addEventListener('click', e => {
 })
 
 window.addEventListener('keydown', e => {
-  if (e.key === 'Escape') clearAll()
+  if (e.key !== 'Escape') return
+  // 个人页面优先关掉（它盖在侧栏之上），否则再取消高亮
+  if (layoutMode === 'user') setLayout(layoutBeforeUser)
+  else clearAll()
 })
 
 window.addEventListener('resize', () => view.resize(app.clientWidth, app.clientHeight))
@@ -204,6 +243,9 @@ console.log(
   clearAll,
   panel,
   hud,
+  user,
   miniCourses: MINI_COURSES,
+  getLayout: () => ({ layout: layoutMode, layoutBeforeUser, bodyClass: document.body.className }),
+  setLayout,
   getMode: () => ({ mode, modeId, lit: view.isInteractable }),
 }
