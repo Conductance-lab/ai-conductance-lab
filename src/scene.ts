@@ -31,6 +31,11 @@ const ROOT_DOMAIN: Record<string, { name: string; color: string }> = {
 const R_BASE = 1.5
 const R_SELECTED = 3
 
+// ── 默认取景口径（实现在 frameCamera）──
+const FIT_NODE_P95 = 0.82 // 95% 的节点要落在 |NDC| ≤ 它 之内（最外侧的尖端允许贴边）
+const FIT_LABEL = 0.95 // 七个方位标签（底盘上的方向名）不许出画
+const FIT_DECK = 0.95 // 底盘外圈不许出画
+
 // 边的方向渐变：父端（前序）冷色 → 子端（延伸）暖色
 const DIR_PARENT = [0.34, 0.56, 0.98]
 const DIR_CHILD = [0.98, 0.72, 0.32]
@@ -842,23 +847,82 @@ export class View {
     for (let j = 4; j < 8; j++) a[o + j] = j === 7 ? alpha : 1
   }
 
+  /**
+   * 默认取景。★ 用**屏幕投影的分位数**解相机距离，而不是"包围球内切视锥"：
+   *   包围球把 Z 向厚度也算进半径、又完全不管画幅比，实测那样树只占画面中央 ~31%（p50），
+   *   看着就是"相机离得太远、树太小"。
+   * 现在的口径（三个常数都在文件顶部）：
+   *   · 95% 的节点落在 |NDC| ≤ FIT_NODE_P95 内（最外侧的尖端允许贴边）
+   *   · 方位标签 ≤ FIT_LABEL、底盘外圈 ≤ FIT_DECK 作为**硬约束**（它们是信息，不许出画）
+   *   · 俯角约 34° 的 3/4 视角（原来是 24°）：更贴宽画幅，同样的填满感下相机可以更近。
+   * 距离用不动点迭代解（投影尺寸与距离非正比，迭代 6 次就收敛）。
+   */
   private frameCamera() {
     const box = new THREE.Box3()
     const p = new THREE.Vector3()
+    const nodes: number[] = [] // 取景点：全部节点（x,y,z 平铺）
     for (let i = 0; i < this.g.n; i++) {
-      p.set(this.pos[i * 3], this.pos[i * 3 + 1], this.pos[i * 3 + 2])
-      box.expandByPoint(p)
+      const x = this.pos[i * 3]
+      const y = this.pos[i * 3 + 1]
+      const z = this.pos[i * 3 + 2]
+      box.expandByPoint(p.set(x, y, z))
+      nodes.push(x, y, z)
     }
     const center = box.getCenter(new THREE.Vector3())
     const radius = box.getBoundingSphere(new THREE.Sphere()).radius
-    const dist = (radius / Math.sin(THREE.MathUtils.degToRad(this.camera.fov) / 2)) * 1.08
-    this.camera.position
-      .copy(center)
-      .addScaledVector(new THREE.Vector3(0.55, 0.4, 0.73).normalize(), dist)
+    const dir = new THREE.Vector3(0.5, 0.55, 0.66).normalize()
+
+    // 硬约束点集（装饰件已在 buildDecor 里建好）
+    const labels: number[] = []
+    for (const s of this.rootLabels) labels.push(s.position.x, s.position.y, s.position.z)
+    const deck: number[] = []
+    if (this.sectorMesh) {
+      const a = this.sectorMesh.geometry.attributes.position
+      for (let i = 0; i < a.count; i++) deck.push(a.getX(i), a.getY(i), a.getZ(i))
+    }
+
+    const place = (d: number) => {
+      this.camera.position.copy(center).addScaledVector(dir, d)
+      this.camera.lookAt(center)
+      this.camera.updateMatrixWorld(true)
+    }
+    /** 平铺点集投影后的 |NDC| 分位数（q=1 取最大值）；project 需要 matrixWorld 已更新 */
+    const pctOf = (flat: number[], q: number) => {
+      const vals: number[] = []
+      for (let i = 0; i < flat.length; i += 3) {
+        p.set(flat[i], flat[i + 1], flat[i + 2]).project(this.camera)
+        vals.push(Math.max(Math.abs(p.x), Math.abs(p.y)))
+      }
+      if (!vals.length) return 0
+      vals.sort((a, b) => a - b)
+      return vals[Math.min(vals.length - 1, Math.floor(vals.length * q))]
+    }
+
+    // 初值：把整个包围球装进竖直视锥（保证从足够远处开始收敛）
+    let dist = (radius / Math.sin(THREE.MathUtils.degToRad(this.camera.fov) / 2)) * 1.08
+    for (let it = 0; it < 6; it++) {
+      place(dist)
+      const need = Math.max(
+        pctOf(nodes, 0.95) / FIT_NODE_P95,
+        labels.length ? pctOf(labels, 1) / FIT_LABEL : 0,
+        deck.length ? pctOf(deck, 1) / FIT_DECK : 0,
+      )
+      const next = dist * need
+      if (!Number.isFinite(next) || next < 1) break
+      if (Math.abs(next - dist) < dist * 1e-3) {
+        dist = next
+        break
+      }
+      dist = next
+    }
+    place(dist)
     this.camera.near = Math.max(1, dist * 0.02)
     this.camera.far = dist * 4 + 500
     this.camera.updateProjectionMatrix()
     this.controls.target.copy(center)
+    // 缩放范围：别推穿到树心（距离 0），也别退到什么都看不见
+    this.controls.minDistance = dist * 0.15
+    this.controls.maxDistance = dist * 8
     this.controls.update()
   }
 
