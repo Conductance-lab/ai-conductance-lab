@@ -71,7 +71,8 @@ const CAM_ELEV = (11 * Math.PI) / 180
 /**
  * ★ 星辰机位三件套（用户要求："摄像机上升 / 与 target 距离变小 / 视角向上看（平视偏上）"）：
  *   进入时把 rig 整体放到
- *     · target 沿 +Y 抬 **解出来的** 抬升量（见 solveStarRise）—— 保证整棵树完全出画
+ *     · target 沿 +Y 抬 **解出来的** 最低抬升量（见 solveStarRise）+ 一段 STAR_CLIMB 富余
+ *       —— 前者保证整棵树完全出画，后者把这个上升动作做大（用户要求"大幅上升"）
  *     · 相机退到**固定的** STAR_DIST 世界单位（**距离变小 = 拉近**）
  *       用户明确：不是"原距离的几成"，就是个固定的、比较近的值，≈100
  *     · STAR_ELEV 取**负值** → 相机落在 target 下方 → 视线朝上（平视偏上）
@@ -83,9 +84,19 @@ const STAR_DIST = 100
 const STAR_ELEV = (-7 * Math.PI) / 180
 /** 抬升量求解的余量（NDC；1.0 = 画面边缘，0.05 ≈ 1.3°）：让树不仅出画，还离下边缘有余量 */
 const STAR_MARGIN = 0.05
-/** 秒：进 / 出星辰模式的缓动时长 */
-const STAR_DUR = 2.4
-const STAR_BACK_DUR = 1.6
+/**
+ * ★ 在"解出来的最低抬升"之上**再多抬这么多**（单位 = 全览距离 frameDist）。
+ *   为什么用 frameDist（而不是固定世界单位）：整棵树的大小≈frameDist，用它的比例
+ *   表达"抬多远"，才能让不同窗口/数据下的**观感一致**。
+ *   为什么要有它：最低抬升只解决"看不见树"，而相机 Y = target Y − sin(7°)×100，
+ *   抬 200 时相机只升 100 多 —— 动势太小。加上 0.55×frameDist 后上升幅度≈4 倍，
+ *   近处的星点会明显向下奔流（星点是固定像素大小，所以"上升"主要靠这层视差）。
+ *   上限：星壳半径到 maxR×11（≈ 2000+），0.55×frameDist 时相机只到几百，稳稳在壳内。
+ */
+const STAR_CLIMB = 0.55
+/** 秒：进 / 出星辰模式的缓动时长（抬高后运动量变大，时长相应放长，否则太急） */
+const STAR_DUR = 3
+const STAR_BACK_DUR = 1.8
 /** 星野在星辰模式里放大多少（0.18 = 18%，"略微加一点"） */
 const STAR_BOOST = 0.18
 /** 缓入缓出（三次）。侧栏那套 cubic-bezier(.33,1,.68,1) 起步太急，镜头要更柔和 */
@@ -1467,9 +1478,10 @@ export class View {
       // ★ 固定距离（不是原距离的比例）：与全览距离、窗口大小、进之前手动拉多远都无关
       const dist = STAR_DIST
       const to = this.starHome.target.clone()
-      // ★ 抬升量不是拍脑袋的常数：**解到"整棵树（含地面/底盘/文字）刚好沉出画面下方"**，
-      //   所以不管什么数据/机位/窗口，进星辰后画面里都只剩星野（用户要求）。
-      to.y += this.solveStarRise(to, dir, dist)
+      // ★ 抬升量 = 两段相加：
+      //   ① 解出来的**最低**抬升（树刚好全部沉出画面下方 → 画面里只剩星野）；
+      //   ② STAR_CLIMB × 全览距离（超出最低量的一段富余 = 用户要的"大幅上升运动"）。
+      to.y += this.solveStarRise(to, dir, dist) + (this.frameDist || 300) * STAR_CLIMB
       this.startMove(to, dir, dist, null, FIT_NODE_MAX, STAR_DUR)
     } else if (this.starHome) {
       this.startMove(
