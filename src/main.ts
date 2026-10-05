@@ -67,7 +67,7 @@ panel.paintLogo(view.deckHex)
 // ── 右上角「用户 + 课」卡片（用户状态 / 推荐·我的 / 课程列表 全在 hud.ts 里）──
 // 点一门课 → 用 'set' 模式把这门课点名的知识点在树里高亮（不走骨架里的大课程归属）；
 // 再点同一门 = 取消。
-const hud = createHud(g, {
+const hud = createHud({
   onSelectMini: mi => {
     if (mode === 'set' && modeId === mi) clearAll()
     else setMode('set', mi, MINI_MEMBERS[mi])

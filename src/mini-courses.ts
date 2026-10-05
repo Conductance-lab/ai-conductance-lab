@@ -86,6 +86,32 @@ export const MINI_COURSES: MiniCourse[] = [
     enrolled: false,
     blurb: '手里的板子不点亮不算学会：电源、驱动、编码器、通信一次串起来。',
   },
+  {
+    id: 'analog-prereq',
+    name: '模拟电路先修：从电势到 ADC',
+    nameEn: 'Analog Warm-up: Potential to ADC',
+    provider: '开物学堂',
+    badge: '先修',
+    nodes: ['voltage_reference', 'dc_power', 'mosfet', 'logic_level', 'pull_resistor', 'adc'],
+    learners: 5286,
+    hue: 168,
+    recommended: true,
+    enrolled: true,
+    blurb: '先把"电压到底是什么"讲清楚，再进 ADC —— 给模电恐惧症的止血包。',
+  },
+  {
+    id: 'comm-kit',
+    name: '通信三件套：UART · I²C · SPI',
+    nameEn: 'Serial Buses: UART, I2C, SPI',
+    provider: '芯火工坊',
+    badge: '外设',
+    nodes: ['serial_basics', 'uart_frame', 'uart', 'uart_dma', 'i2c', 'spi'],
+    learners: 15360,
+    hue: 28,
+    recommended: true,
+    enrolled: false,
+    blurb: '三种总线的差别用一张时序图讲完；之后再看到"总线"两个字就不慌。',
+  },
 ]
 
 /** 课程 → 节点下标（过滤掉数据里不存在的 id，避免一行数据打错就整页崩） */
