@@ -153,59 +153,16 @@ function overSidebarBand(x: number, y: number): boolean {
   return false
 }
 
-/** 点是否落在某元素的矩形内（与 overSidebarBand 同一口径） */
-function inRect(el: Element | null, x: number, y: number): boolean {
-  if (!el) return false
-  const r = el.getBoundingClientRect()
-  return r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
-}
-
-/**
- * ★ 卡片之间的**缝隙**是 pointer-events:none 的空洞：滚轮落进去时命中的是 canvas，
- *   浏览器的原生滚动找不到可滚元素 → 列表滚不动（三维视图虽然被上面的守卫挡住了，
- *   但用户看到的就是"这一栏滚不了"）。
- *   这里返回这一栏**应该滚动**的那个容器，由调用方把滚动量手动转交给它。
- *   返回 null = 命中元素本身就在滚动容器里（原生滚动会正常生效，不用管）。
- */
-function gapScrollerAt(x: number, y: number): HTMLElement | null {
-  const hit = document.elementFromPoint(x, y)
-  // 左一：三屏里当前可见的那一屏（--i 就是当前层），顶部状态条那条窄带也算左一
-  if (inRect(document.getElementById('panelBody'), x, y) && !hit?.closest('.screen')) {
-    const track = document.getElementById('navTrack')
-    const screens = [...document.querySelectorAll<HTMLElement>('#navTrack .screen')]
-    const k = Number(track ? getComputedStyle(track).getPropertyValue('--i') : 0) || 0
-    return screens[k] ?? screens[0] ?? null
-  }
-  // 右一：课程列表（卡片之间、胶囊上、列表现方以外的空白都转给它）
-  if (inRect(document.getElementById('hudBody'), x, y) && !hit?.closest('.hudScroll')) {
-    return document.querySelector<HTMLElement>('#hud .hudScroll')
-  }
-  return null
-}
-
 window.addEventListener(
   'wheel',
   e => {
-    if (!overSidebarBand(e.clientX, e.clientY)) return
-    // 捕获阶段拦在 scene 的监听之前：侧栏那条带上的滚轮一律不缩三维视图
-    e.stopPropagation()
-    // 缝隙里没有可滚的原生目标 → 手动把这一滚转交给列表
-    const sc = gapScrollerAt(e.clientX, e.clientY)
-    if (!sc) return // 命中就在滚动容器里：默认动作还在，原生滚动照旧
-    e.preventDefault()
-    // deltaMode=1 是按"行"给的自增量（Firefox），换算成像素
-    const d = e.deltaMode === 1 ? e.deltaY * 24 : e.deltaY
-    // ★ 手感必须与"在卡片/行上滚"一致，而原生行为分两种（实测）：
-    //   · 带 scroll-snap 的（右一课程列表 = 强制 snap）：**带动画** —— 0→120→119→117→115，约 150ms
-    //   · 不带 snap 的（左一三屏）：**直接到位** —— 0→180，一帧完成
-    //   所以这里按同一个判据分派，而不是一律 smooth（那样左一反而变慢、又和不带 snap 的原生不一样）
-    const snapping = getComputedStyle(sc).scrollSnapType !== 'none'
-    if (snapping) sc.scrollBy({ top: d, behavior: 'smooth' })
-    else sc.scrollTop += d
+    // 捕获阶段拦在 scene 的监听之前：侧栏那条带上的滚轮一律不缩三维视图。
+    // ★ 只 stopPropagation（不 preventDefault）：默认动作还在，所以那一栏自己的原生滚动照旧。
+    //   侧栏里已经**没有"空洞"**了（右一让 .hudScroll 接管指针、左一让状态条对鼠标透明），
+    //   所以不需要任何"手动把滚动转交给列表"的代码。
+    if (overSidebarBand(e.clientX, e.clientY)) e.stopPropagation()
   },
-  // ⚠ passive:false 必须显式写：window 上的 wheel 默认被当成 passive，
-  //   那样 preventDefault() 会被忽略并抛 "Unable to preventDefault inside passive event listener"
-  { capture: true, passive: false },
+  { capture: true },
 )
 console.info(
   `[课] 示例课程 ${MINI_COURSES.length} 门：`,

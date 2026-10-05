@@ -193,6 +193,11 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
         : ''
     // 第 0 层（什么都没选）**整条不占位**：不留空白高，列表直接顶到面板内边
     crumbsEl.innerHTML = segs.length ? `<div class="crumbs">${segs.join('<i class="arw"></i>')}</div>${more}` : ''
+    // ★ 状态条是**绝对定位覆盖**在列表上方的（不占流），所以把它那层高度实测出来写成 --barh，
+    //   由 .screen 的等高雄上边框把列表内容顶下去 —— 视觉上与"占位"时完全一样，
+    //   而滚轮/点击落在它那条带子上时命中的是列表自己（原生滚动直接生效）。
+    //   ⚠ 必须在写完 innerHTML 后量（会强制一次 reflow），否则“专业类更多”展开时高度是旧的。
+    panelBody.style.setProperty('--barh', `${crumbsEl.offsetHeight}px`)
   }
 
   /** 只重画状态条（展开/收起「专业类更多」不重画整屏） */
@@ -377,6 +382,11 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
     }
     const cd = el.closest<HTMLElement>('.cb[data-disc]')
     if (cd) return hooks.onSelectDisc(Number(cd.dataset.disc))
+    // ★ 状态条是绝对定位盖在列表上方的，且对鼠标透明（好让滚轮穿到列表上）——
+    //   所以它那条带子里的点击会落到**被盖住的行**上（那是看不见的东西，不能算数）。
+    //   它自己可点的格子带了 pointer-events:auto，点它们时早已在上面返回，不会走到这里。
+    const br = crumbsEl.getBoundingClientRect()
+    if (br.height > 0 && e.clientY >= br.top && e.clientY <= br.bottom) return
     // 列表行和展开块里的 chip 都带 data-node / data-course（closest 会先命中里面的 chip）
     const rn = el.closest<HTMLElement>('[data-node]')
     if (rn) {

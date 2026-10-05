@@ -116,6 +116,8 @@ canvas { display: block; }
   min-height: 0;
   display: flex;
   flex-direction: column;
+  /* 顶部状态条绝对定位要在它里面定位 */
+  position: relative;
   padding: 12px 14px;
   border-radius: 12px;
   border: 1px solid rgba(120, 160, 220, 0.28);
@@ -279,12 +281,35 @@ body.is-right-out #hudBody {
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
+  /* ★ 顶部状态条是绝对定位盖在列表上方的（见 #crumbsBar）：用等高的内边距把内容顶下来，
+     高度由 panel.ts 实测状态条后写进 --barh。
+     为什么是 padding：滚轮只认**滚动区（= 内边距盒）**，用 border 的话它那条带子不算滚动区，
+     滚轮凑上去依然没有可滚目标（踩过）；而 padding 能保证内容在滚动区里，滚轮落地就是这一屏。 */
+  padding-top: var(--barh, 0px);
 }
 
-/* 顶部状态条：**常驻在滑动 track 之外**（#navView 的兄弟），所以它自己永远不滑。
-   内容为空时（第 0 层）整条不占位：不留空白高，列表直接顶到面板内边。 */
+/* 顶部状态条：
+   · 位置：绝对定位覆盖在列表上方 —— 它在 DOM 上是 #navView 的兄弟，却**伸进列表那条带子**，
+     所以滚轮/点击凑到那里时的命中元素是列表（它是滚动元素自己的子区域），
+     浏览器原生滚动直接就生效了，**不需要任何手动转发滚动的代码**（曾经写过，手感与原生的不一样）。
+   · pointer-events:none：整条对鼠标透明，里间可点的格子（类别 / 专业类 / 专业类更多）自己开 auto，
+     这和本项目其它侧栏小块的做法一致。
+   · 不占流：它那层高度用 --barh 还给列表（.screen 的透明上边框），所以视觉上与“占位”时完全一样。 */
 #crumbsBar {
-  flex: 0 0 auto;
+  position: absolute;
+  inset: 12px 14px auto; /* = #panelBody 的内边距，正好贴在列外顶端 */
+  /* ★ 对鼠标透明：滚轮要能穿到它下面的列表上（命中列表 = 原生滚动直接生效）。
+     里间可点的格子（类别 / 专业类 / 专业类更多）自己开 auto —— 和本项目其它侧栏小块一致。
+     ⚠ 带子里的空白点击不会再落到"被它盖住的行"上（那行是看不见的），见 panel.ts 的点击委托。 */
+  pointer-events: none;
+  /* 内容会从它下面滑过，所以得像玻璃一样盖住：与 #panelBody 同色 + 更重的模糊
+     （重模糊把穿过来的文字抹成一团，否则会跟面包屑叠字） */
+  background: rgba(12, 18, 32, 0.5);
+  backdrop-filter: blur(16px) saturate(1.1);
+}
+#crumbsBar .cb.link,
+#crumbsBar .cb.more {
+  pointer-events: auto;
 }
 
 /* ── 状态条里的一格一格（类别 ▸ 专业类 ▸ 课程）+ 小箭头，过长用省略号 ── */
