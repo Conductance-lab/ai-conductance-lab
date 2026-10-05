@@ -72,12 +72,14 @@ const CAM_ELEV = (11 * Math.PI) / 180
  * ★ 星辰机位三件套（用户要求："摄像机上升 / 与 target 距离变小 / 视角向上看（平视偏上）"）：
  *   进入时把 rig 整体放到
  *     · target 沿 +Y 抬 **解出来的** 抬升量（见 solveStarRise）—— 保证整棵树完全出画
- *     · 相机沿 STAR_ELEV 退到 STAR_DIST_FACTOR × 原距离（**距离变小 = 拉近**）
+ *     · 相机退到**固定的** STAR_DIST 世界单位（**距离变小 = 拉近**）
+ *       用户明确：不是"原距离的几成"，就是个固定的、比较近的值，≈100
  *     · STAR_ELEV 取**负值** → 相机落在 target 下方 → 视线朝上（平视偏上）
  *   三件事同时动，画面里只剩星野 —— "向上穿梭"的观感就在这。
  *   ★ 退出同一条缓动反向跑回 `starHome`（进之前记下的机位），所以是**逐项复原**，不是近似。
  */
-const STAR_DIST_FACTOR = 0.55
+/** 星辰模式下相机与 target 的**固定**距离（世界单位；越近越有"钻进星野"的感觉） */
+const STAR_DIST = 100
 const STAR_ELEV = (-7 * Math.PI) / 180
 /** 抬升量求解的余量（NDC；1.0 = 画面边缘，0.05 ≈ 1.3°）：让树不仅出画，还离下边缘有余量 */
 const STAR_MARGIN = 0.05
@@ -1462,7 +1464,8 @@ export class View {
       // 方位角不变，只把俯角翻到 STAR_ELEV（负值 = 相机在 target 下方 = 抬头看）
       const azimuth = Math.atan2(this.starHome.dir.x, this.starHome.dir.z)
       const dir = this.dirFrom(azimuth, STAR_ELEV, this.tmpB)
-      const dist = this.starHome.dist * STAR_DIST_FACTOR
+      // ★ 固定距离（不是原距离的比例）：与全览距离、窗口大小、进之前手动拉多远都无关
+      const dist = STAR_DIST
       const to = this.starHome.target.clone()
       // ★ 抬升量不是拍脑袋的常数：**解到"整棵树（含地面/底盘/文字）刚好沉出画面下方"**，
       //   所以不管什么数据/机位/窗口，进星辰后画面里都只剩星野（用户要求）。
