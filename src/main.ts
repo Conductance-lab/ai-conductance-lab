@@ -255,9 +255,9 @@ canvas.addEventListener('click', e => {
   const i = view.pick(e.clientX, e.clientY, true)
   if (i >= 0) return setMode('node', i)
   // 空白处：有选中就取消选中（左栏随之退回整体图例）。
-  // ⚠ 默认态（本来就没选）**什么都不做** —— 曾经是"点空白收起两栏"，但那会让左栏整块
-  //   变空白（没有可见的恢复入口），用户明确反馈不合理，已去掉（state/CSS 保留，可一行加回）。
+  // 本来就什么都没选（默认态）→ 折叠 / 展开左右两栏（只留左上 Logo 与右上徽标）。
   if (mode !== 'none') clearAll()
+  else setLayout(layoutMode === 'folded' ? 'split' : 'folded')
 })
 
 window.addEventListener('keydown', e => {

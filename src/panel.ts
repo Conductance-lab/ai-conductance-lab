@@ -176,7 +176,8 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
             .map(d => `<span class="cb link" data-disc="${d}">${DISCIPLINES[d].name}</span>`)
             .join('')}</div>`
         : ''
-    crumbsEl.innerHTML = `<div class="crumbs">${segs.join('<i class="arw"></i>')}</div>${more}`
+    // 第 0 层（什么都没选）**整条不占位**：不留空白高，列表直接顶到面板内边
+    crumbsEl.innerHTML = segs.length ? `<div class="crumbs">${segs.join('<i class="arw"></i>')}</div>${more}` : ''
   }
 
   /** 只重画状态条（展开/收起「专业类更多」不重画整屏） */
