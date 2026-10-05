@@ -270,6 +270,18 @@ body.is-user #panel.collapsed ~ #hint { left: calc(50% - 323px); }
   gap: 10px;
   padding: 0 2px;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  pointer-events: none; /* 整条空白不吃事件（也就能把滚轮漏给三维视图） */
+}
+/* ★ 真正可点的只有包住「昵称 + 点元 + 头像」的这一块 = 它的真实宽度 */
+#hudTop .ubadge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border-radius: 10px;
+  pointer-events: auto;
+  cursor: pointer;
 }
 #hudTop .who { min-width: 0; text-align: right; }
 #hudTop .name { font-size: 14px; font-weight: 600; line-height: 1.3; }
@@ -288,7 +300,20 @@ body.is-user #panel.collapsed ~ #hint { left: calc(50% - 323px); }
   display: flex;
   flex-direction: column;
   gap: 10px;
+  transition: transform .26s cubic-bezier(.4, 0, .2, 1), opacity .2s ease, visibility 0s linear 0s;
 }
+
+/* ── 折叠态（body.is-folded）：在默认态下点空白，左右两栏一起收起，只留两个角标 ──
+   左一向左缩、右一向右缩，都用 visibility 延时在动完之后才隐藏。 */
+body.is-folded #panelBody,
+body.is-folded #hudBody {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform .26s cubic-bezier(.4, 0, .2, 1), opacity .2s ease, visibility 0s linear .26s;
+}
+body.is-folded #panelBody { transform: translateX(-26px); }
+body.is-folded #hudBody { transform: translateX(26px); }
 
 /* ② 两个入口胶囊（也是独立小块，不做成一整条 tab 栏） */
 #hud .hudTabs { flex: 0 0 auto; display: flex; gap: 8px; }
@@ -482,10 +507,9 @@ body.is-docked #detail {
   transition: transform .36s cubic-bezier(.34, 1.08, .36, 1) .16s, opacity .22s ease .16s, visibility 0s linear 0s;
 }
 
-/* 右上徽标的可点区（点它进/退个人页面大栏） */
-#hudTop { pointer-events: auto; cursor: pointer; }
-#hudTop:hover .name { color: #fff; }
-#hudTop:focus-visible { outline: 2px solid rgba(120, 200, 255, 0.7); outline-offset: 4px; border-radius: 8px; }
+/* 右上徽标里唯一可点的那块（点它进/退个人页面大栏） */
+#hudTop .ubadge:hover .name { color: #fff; }
+#hudTop .ubadge:focus-visible { outline: 2px solid rgba(120, 200, 255, 0.7); outline-offset: 3px; }
 
 /* ── 个人页面「大栏」（user.ts 生成内容）──
    宽度 = 右一栏(320) + 间距(10) + 右二栏(300) = 630，右边缘与右一栏对齐：

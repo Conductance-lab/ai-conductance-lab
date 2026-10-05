@@ -97,28 +97,61 @@ const detail = createDetail({
 
 /**
  * ★ 布局状态机（与高亮状态正交，只管"哪几栏显示、在哪里"）。
- *   split  ：默认 —— 左栏（Logo 下的图例/卡片）+ 右栏（课程列表）
- *   docked ：**只在右栏点选课程**时进入 —— 左栏向右滑动、紧贴右栏，形成"右置两级栏"
- *            （左栏此时显示的就是该课详情，天然就是第二级）
- *   user   ：点右上角徒标 —— 右大栏展开（宽度 = 右一栏 + 右二栏），里面是个人页面；
- *            左上角 Logo 与右上角徒标照旧留料（它们不属于侧边栏）
+ *   split  ：默认 —— 左一（Logo 下的图例/卡片）+ 右一（课程列表）
+ *   docked ：**只在右一里点选课程**时进入 —— 左一向左滑出窗口，右二从右一底下向左滑出
+ *            （右一本身不动）
+ *   folded ：默认态（未选任何内容）下点空白 —— 左右两栏一起收起，只留左上 Logo 与右上徽标
+ *   user   ：点右上徽标 —— 右大栏展开（宽度 = 右一 + 右二），里面是个人页面
  *   ★ 规则：再点其它课程不变布局（也没有动画）；点空白 / Esc / 取消选中 → 回 split。
  */
-let layoutMode: 'split' | 'docked' | 'user' = 'split'
+let layoutMode: 'split' | 'docked' | 'user' | 'folded' = 'split'
 /** 进"个人页面"前是哪一种，退出来回到它 */
 let layoutBeforeUser: 'split' | 'docked' = 'split'
 
-function setLayout(next: 'split' | 'docked' | 'user') {
-  if (next === layoutMode) return // 同一种就不做事 —— 也就不会重复触发滑动动画
+function setLayout(next: 'split' | 'docked' | 'user' | 'folded') {
+  if (next === layoutMode) return // 同一种就不做事（也就不会重复触发动画）
   if (next === 'user') layoutBeforeUser = layoutMode === 'docked' ? 'docked' : 'split'
   layoutMode = next
-  document.body.classList.toggle('is-docked', next === 'docked')
-  document.body.classList.toggle('is-user', next === 'user')
-  // 大栏模式下：左栏收起（只留 Logo）、右栏（徽标 + 课程列表）整块收起
+  const b = document.body.classList
+  b.toggle('is-docked', next === 'docked')
+  b.toggle('is-user', next === 'user')
+  b.toggle('is-folded', next === 'folded')
+  // 大栏模式下：左栏收起（只留 Logo）、右栏整块收起
   panel.setCollapsed(next === 'user')
   hud.setVisible(next !== 'user')
   user.setVisible(next === 'user')
 }
+
+/**
+ * ★ 防误触：侧栏是一块块浮着的小卡片，**卡片之间的缝隙**是空的（pointer-events:none），
+ *   而三维视图的滚轮监听挂在 window 上（见 scene.ts）—— 所以滚轮落在缝隙里、甚至落在
+ *   卡片上时，**背景都会跟着缩放**，很恼人。
+ *   这里在**捕获阶段**（window 的第一个节点，比 scene 的监听更早）先拦一道：
+ *   指针落在侧栏那条带上就 `stopPropagation()`，三维视图收不到这次滚轮。
+ *   ⚠ 只 stopPropagation、**绝不 preventDefault** —— 默认动作还在，
+ *     所以列表/面板自己的原生滚动照旧（这也是"在卡片上滚动只滚列表"的实现方式）。
+ *   ⚠ 判据用**内容块的矩形**（#panelBody/#hudBody/#detail/#user）而不是容器：折叠/隐藏时
+ *     它们会瞬间失格，那块空出来的地方应该还给三维视图。
+ */
+const BAND = ['#panelBody', '#hudBody', '#detail', '#user']
+function overSidebarBand(x: number, y: number): boolean {
+  for (const sel of BAND) {
+    const el = document.querySelector(sel)
+    if (!el) continue
+    const cs = getComputedStyle(el)
+    if (cs.display === 'none' || cs.visibility === 'hidden') continue
+    const r = el.getBoundingClientRect()
+    if (r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return true
+  }
+  return false
+}
+window.addEventListener(
+  'wheel',
+  e => {
+    if (overSidebarBand(e.clientX, e.clientY)) e.stopPropagation()
+  },
+  { capture: true },
+)
 console.info(
   `[课] 示例课程 ${MINI_COURSES.length} 门：`,
   MINI_COURSES.map(c => `${c.name}(${c.nodes.length} 知识点)`).join(' / '),
@@ -206,13 +239,15 @@ canvas.addEventListener('pointerdown', e => {
 
 canvas.addEventListener('click', e => {
   if (downBtn !== 0) return
-  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 5) return
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 5) return // 拖动不算单击
   // 个人页面是"盖在侧栏之上"的面板：点空白处等于关掉它（与 Esc 一致）
   if (layoutMode === 'user') return setLayout(layoutBeforeUser)
-  // ★ 穿透灰色节点：点到灰点等于点到空白，直接退回全局默认状态
+  // ★ 穿透灰色节点：点到灰点等于点到空白
   const i = view.pick(e.clientX, e.clientY, true)
-  if (i >= 0) setMode('node', i)
-  else clearAll()
+  if (i >= 0) return setMode('node', i)
+  // 空白处：有选中就取消选中；本来就什么都没选（默认态）→ 折叠 / 展开两栏
+  if (mode !== 'none') clearAll()
+  else setLayout(layoutMode === 'folded' ? 'split' : 'folded')
 })
 
 window.addEventListener('keydown', e => {

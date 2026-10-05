@@ -91,12 +91,14 @@ export function createHud(hooks: HudHooks): Hud {
   const on = (t: 'rec' | 'mine') => (tab === t ? ' active' : '')
 
   hud.innerHTML = `
-    <div id="hudTop" role="button" tabindex="0" title="个人主页">
-      <div class="who">
-        <div class="name">${DEMO_USER.name}</div>
-        <div class="stat"><b>${DEMO_USER.learned}</b> 点<span class="sep">·</span><b>${tk.v}${tk.u}</b> 元</div>
+    <div id="hudTop">
+      <div class="ubadge" role="button" tabindex="0" title="个人主页">
+        <div class="who">
+          <div class="name">${DEMO_USER.name}</div>
+          <div class="stat"><b>${DEMO_USER.learned}</b> 点<span class="sep">·</span><b>${tk.v}${tk.u}</b> 元</div>
+        </div>
+        <span class="avatar">${AVATAR}</span>
       </div>
-      <span class="avatar">${AVATAR}</span>
     </div>
     <div id="hudBody">
       <div class="hudTabs">
@@ -111,8 +113,9 @@ export function createHud(hooks: HudHooks): Hud {
 
   hud.addEventListener('click', e => {
     const el = e.target as HTMLElement
-    // ★ 右上徒标（与左上角 Logo 同性质）：点它进/退「个人页面」大栏
-    if (el.closest('#hudTop')) return hooks.onToggleUser()
+    // ★ 右上徽标（与左上角 Logo 同性质）：点它进/退「个人页面」大栏。
+    //   只认 .ubadge（内容真实宽度）—— 徽标行本身是右对齐的整条，别把空白也算成可点区
+    if (el.closest('.ubadge')) return hooks.onToggleUser()
     const t = el.closest<HTMLElement>('.tab')
     if (t) {
       tab = t.dataset.tab === 'mine' ? 'mine' : 'rec'
@@ -146,7 +149,7 @@ export function createHud(hooks: HudHooks): Hud {
   hud.addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.key !== ' ') return
     const t = e.target as HTMLElement
-    if (t.closest('#hudTop')) {
+    if (t.closest('.ubadge')) {
       e.preventDefault()
       return hooks.onToggleUser()
     }
