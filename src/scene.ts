@@ -71,23 +71,16 @@ const CAM_ELEV = (11 * Math.PI) / 180
 /**
  * ★ 星辰机位三件套（用户要求："摄像机上升 / 与 target 距离变小 / 视角向上看（平视偏上）"）：
  *   进入时把 rig 整体放到
- *     · target 沿 +Y 抬 STAR_RISE_FACTOR × 全览距离（上升）
+ *     · target 沿 +Y 抬 **解出来的** 抬升量（见 solveStarRise）—— 保证整棵树完全出画
  *     · 相机沿 STAR_ELEV 退到 STAR_DIST_FACTOR × 原距离（**距离变小 = 拉近**）
  *     · STAR_ELEV 取**负值** → 相机落在 target 下方 → 视线朝上（平视偏上）
- *   三件事同时动，画面里树沉到下方只剩树冠、其余是星野 —— "向上穿梭"的观感就在这。
+ *   三件事同时动，画面里只剩星野 —— "向上穿梭"的观感就在这。
  *   ★ 退出同一条缓动反向跑回 `starHome`（进之前记下的机位），所以是**逐项复原**，不是近似。
  */
-const STAR_RISE_FACTOR = 0.42
 const STAR_DIST_FACTOR = 0.55
 const STAR_ELEV = (-7 * Math.PI) / 180
-/**
- * ★★ 硬性约束（用户要求）：**机位的 Y 必须高于树的最高点**。
- *   "手感抬升"（STAR_RISE_FACTOR × 全览距离）在窗口很大时全览距离会变小，
- *   可能让机位落到树顶之下，所以再算一个**下界**取较大者：
- *     camY = tgtY + sin(STAR_ELEV)·dist  ≥  树顶 + STAR_CLEAR × 树的垂直高
- *   留 5% 树高作余量（实测树高 289，即高出基点 ~14）。
- */
-const STAR_CLEAR = 0.05
+/** 抬升量求解的余量（NDC；1.0 = 画面边缘，0.05 ≈ 1.3°）：让树不仅出画，还离下边缘有余量 */
+const STAR_MARGIN = 0.05
 /** 秒：进 / 出星辰模式的缓动时长 */
 const STAR_DUR = 2.4
 const STAR_BACK_DUR = 1.6
@@ -308,6 +301,9 @@ export class View {
   private lastBandKey = -1
   /** 两层星野（星辰模式会把它们略微放大一点，见 applyStarBoost） */
   private readonly starLayers: { pts: THREE.Points; baseSize: number }[] = []
+  /** 地面圆盘的半径与高度（星辰模式解"要多高才看不见树"要用，见 solveStarRise） */
+  private groundR = 0
+  private groundY = 0
   /**
    * 星辰模式：
    *   · `starHome` = 进入前记下的机位（target / 方向 / 距离），退出时**逐项**跑回去；
@@ -317,13 +313,6 @@ export class View {
   private starHome: { target: THREE.Vector3; dir: THREE.Vector3; dist: number } | null = null
   private starBoost = 0
   private starAnim = { t0: 0, dur: 0, from: 0, to: 0 }
-  /**
-   * 树的包围盒 Y 极值（frameCamera 里记下）。
-   * ★ “星辰模式机位必须高于树顶”这个**硬性要求**靠它，不能拿全览距离代替 ——
-   *   全览距离随窗口大小变，窗口一大就变小，机位会落到树顶之下。
-   */
-  private treeTopY = -Infinity
-  private treeSpanY = 0
   /** fitDistance 里的临时向量（每帧可能调，避免反复分配） */
   private readonly tmpFit = new THREE.Vector3()
   /**
@@ -771,6 +760,9 @@ export class View {
     )
     ground.rotation.x = -Math.PI / 2
     ground.position.y = groundY
+    // 记下来：星辰模式解"抬多高才看不见树"时，地面外缘是最容易露出来的那一圈
+    this.groundR = groundR
+    this.groundY = groundY
     // 显式固定绘制顺序（全部 depthWrite:false，不靠自动排序）
     ground.renderOrder = -3
     this.scene.add(ground)
@@ -1046,9 +1038,6 @@ export class View {
       nodes.push(x, y, z)
     }
     const center = box.getCenter(new THREE.Vector3())
-    // 记下树顶 / 树高："星辰模式机位必须高于树顶"的硬性下界要用（见 setStars）
-    this.treeTopY = box.max.y
-    this.treeSpanY = Math.max(1e-3, box.max.y - box.min.y)
     const dir = this.viewDir(this.tmpB)
     const dist = this.fitDistance(nodes, center, dir)
     this.frameDist = dist
@@ -1472,25 +1461,13 @@ export class View {
       }
       // 方位角不变，只把俯角翻到 STAR_ELEV（负值 = 相机在 target 下方 = 抬头看）
       const azimuth = Math.atan2(this.starHome.dir.x, this.starHome.dir.z)
+      const dir = this.dirFrom(azimuth, STAR_ELEV, this.tmpB)
       const dist = this.starHome.dist * STAR_DIST_FACTOR
-      // ★ 抬升量 = max(手感值, 硬性下界)：下界保证 camY = tgtY + sin(STAR_ELEV)·dist
-      //   一定高于树顶（+5% 树高余量）。用了树的包围盒（不是全览距离），
-      //   所以即使窗口变大/全览距离变小、或中途 resize 过，这条约束都成立。
-      const needY =
-        this.treeTopY +
-        this.treeSpanY * STAR_CLEAR -
-        this.starHome.target.y -
-        Math.sin(STAR_ELEV) * dist
       const to = this.starHome.target.clone()
-      to.y += Math.max((this.frameDist || 300) * STAR_RISE_FACTOR, needY)
-      this.startMove(
-        to,
-        this.dirFrom(azimuth, STAR_ELEV, this.tmpB),
-        dist,
-        null,
-        FIT_NODE_MAX,
-        STAR_DUR,
-      )
+      // ★ 抬升量不是拍脑袋的常数：**解到"整棵树（含地面/底盘/文字）刚好沉出画面下方"**，
+      //   所以不管什么数据/机位/窗口，进星辰后画面里都只剩星野（用户要求）。
+      to.y += this.solveStarRise(to, dir, dist)
+      this.startMove(to, dir, dist, null, FIT_NODE_MAX, STAR_DUR)
     } else if (this.starHome) {
       this.startMove(
         this.starHome.target,
@@ -1509,6 +1486,63 @@ export class View {
     }
     this.zoomTarget = 0
     this.panPending.set(0, 0, 0)
+  }
+
+  /**
+   * ★ 解一个"抬升量"：让**整个场景**都落到画面**下边缘之外**，于是星辰模式里画面只剩星野
+   *   （用户要求："画面里不出现树的部分，全是星星"）。
+   *   变的是 `center` 的 Y（相机 = center + dir×dist，所以两者一起抬），其余参数固定。
+   *   判据用**真实投影**（与 frameCamera / fitDistance 同源）：把相机摆到候选抬升量上，
+   *   取所有候选点里最大的 NDC.y，要求它 ≤ −(1 + STAR_MARGIN)。
+   *   候选点 = 所有节点（树本体）+ 地面圆盘外缘 16 向（地面，也是底盘的外包）+ 方向文字
+   *   （含它自己的半高）—— 这三类分别代表"露出来会很难看"的三样东西。
+   *   单调性：抬得越高所有东西越往下沉 → 二分 20 次稳收敛（约 1~2ms，只在进星辰时算一次）。
+   */
+  private solveStarRise(center: THREE.Vector3, dir: THREE.Vector3, dist: number): number {
+    const pts: number[] = []
+    for (let i = 0; i < this.g.n; i++) pts.push(this.pos[i * 3], this.pos[i * 3 + 1], this.pos[i * 3 + 2])
+    const N_RIM = 16
+    for (let k = 0; k < N_RIM; k++) {
+      const a = (k / N_RIM) * Math.PI * 2
+      pts.push(center.x + Math.cos(a) * this.groundR, this.groundY, center.z + Math.sin(a) * this.groundR)
+    }
+    for (const sp of this.rootLabels) {
+      pts.push(sp.position.x, sp.position.y + sp.scale.y * 0.5, sp.position.z)
+    }
+    // 测量会临时搬相机 → 结尾原样还回去（同 fitDistance 的理由）
+    const keepPos = this.camera.position.clone()
+    const keepQuat = this.camera.quaternion.clone()
+    const raised = center.clone()
+    const p = this.tmpFit
+    const cam = this.tmpC
+    const maxNdcY = (rise: number): number => {
+      raised.set(center.x, center.y + rise, center.z)
+      this.placeCamera(raised, dir, dist)
+      const inv = this.camera.matrixWorldInverse
+      let m = -Infinity
+      for (let i = 0; i < pts.length; i += 3) {
+        // ★ 只算**相机前方**的点：相机看向 −Z，背后的点投影出来是垃圾值（实测能到 17 / 104），
+        //   会把求解器一路推到无穷高（踩过）。
+        cam.set(pts[i], pts[i + 1], pts[i + 2]).applyMatrix4(inv)
+        if (cam.z > -1e-3) continue
+        p.set(pts[i], pts[i + 1], pts[i + 2]).project(this.camera)
+        if (p.y > m) m = p.y
+      }
+      return m === -Infinity ? 1 : m // 一个前方点都没有（不可能）时当作"还没出画"，别误判为满足
+    }
+    const limit = -(1 + STAR_MARGIN)
+    let lo = 0
+    let hi = Math.max(1, (this.frameDist || 300) * 0.5)
+    for (let k = 0; k < 24 && maxNdcY(hi) > limit; k++) hi *= 1.5
+    for (let k = 0; k < 20; k++) {
+      const mid = (lo + hi) / 2
+      if (maxNdcY(mid) > limit) lo = mid
+      else hi = mid
+    }
+    this.camera.position.copy(keepPos)
+    this.camera.quaternion.copy(keepQuat)
+    this.camera.updateMatrixWorld(true)
+    return hi
   }
 
   /** 每帧推进星野放大（只改两层 Points 的 size，不碰相机） */
