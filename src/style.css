@@ -27,8 +27,8 @@ canvas { display: block; }
   color: #cfe0ff;
 }
 
-/* ── 左上角浮层（**卡片外观**，不是整条侧边栏）：Logo + 图例/卡片二选一，可折叠 ── */
-#side {
+/* ── 左上角面板：卡片式浮层（模糊 + 略微变暗），头部 + 内容二选一 ── */
+#panel {
   position: fixed;
   left: 16px;
   top: 16px;
@@ -37,23 +37,23 @@ canvas { display: block; }
   max-height: calc(100vh - 32px);
   display: flex;
   flex-direction: column;
-  gap: 10px;
   padding: 14px 14px 12px;
   border-radius: 12px;
   border: 1px solid rgba(120, 160, 220, 0.28);
-  /* 只要"模糊 + 略微变暗"：不铺深色底，靠 backdrop-filter 透出后面的树 */
+  /* 只要"模糊 + 略微变暗"，不铺深色底 */
   background: rgba(12, 18, 32, 0.4);
   backdrop-filter: blur(10px) saturate(1.15);
   box-shadow: 0 10px 34px rgba(0, 0, 0, 0.42);
   transition: width .18s ease;
 }
-/* 折叠：只剩 Logo（和展开按钮），卡片自动缩到内容宽 */
-#side.collapsed { width: auto; }
-#side.collapsed #sideBody { display: none; }
-/* 展开时 Logo 与内容之间给一条极淡的分隔线 */
-#side:not(.collapsed) #sideTop { padding-bottom: 10px; border-bottom: 1px solid rgba(120, 160, 220, 0.14); }
+/* 折叠：只收掉内容区，头部（Logo + 展开按钮）留在左上角 */
+#panel.collapsed { width: auto; }
+#panel.collapsed #panelBody { display: none; }
+/* 展开时头部与内容之间一条极淡的分隔线 */
+#panel:not(.collapsed) #panelTop { padding-bottom: 10px; border-bottom: 1px solid rgba(120, 160, 220, 0.14); }
 
-#sideTop { display: flex; align-items: flex-start; gap: 10px; }
+/* 头部：Logo + 折叠按钮 */
+#panelTop { display: flex; align-items: flex-start; gap: 10px; }
 #logo {
   margin: 0;
   display: flex;
@@ -68,20 +68,20 @@ canvas { display: block; }
   letter-spacing: 1.5px;
   white-space: nowrap;
 }
-#logo i { font-style: normal; } /* 七个字母的 color 由 main.ts 注入（错位顺序 + 掺白） */
+#logo i { font-style: normal; } /* 七个字母的 color 由 main.ts 注入（与底盘扇区同序 + 掺白） */
 #logo .dot { color: #7d8ca3; }
-/* CENTER：两行小字，贴在 AICLASS. 之后，两行合计高度与大字一致 */
+/* CENTER：两行小字贴在 AICLASS. 之后；字重与大字一致，两行合计高度 = 大字高度 */
 #logo .cen {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  font-size: 10px;
-  font-weight: 600;
+  font-size: 10.5px;
+  font-weight: 700;
   line-height: 1;
   letter-spacing: 1.5px;
   color: #fff;
 }
-#sideToggle {
+#panelToggle {
   flex: 0 0 auto;
   margin-left: auto;
   width: 22px;
@@ -95,19 +95,13 @@ canvas { display: block; }
   line-height: 1;
   cursor: pointer;
 }
-#sideToggle:hover { background: rgba(120, 160, 220, 0.26); color: #fff; }
+#panelToggle:hover { background: rgba(120, 160, 220, 0.26); color: #fff; }
 
-/* 内容区（图例 / 卡片**二选一**）：唯一滚动容器；滚动条风格见下方统一规则 */
-#sideBody {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-}
+/* 内容区（图例 / 卡片二选一）：**唯一的滚动容器**，没有内层滚动 */
+#panelBody { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 
-/* 卡片：复用外层卡片底，这里只要排版 */
-#card { position: relative; width: auto; }
+/* 卡片：复用外层卡片底，这里只要排版（✕ 关闭需要定位上下文） */
+#card { position: relative; }
 #card h2 { margin: 0 0 2px; font-size: 18px; }
 #card .en { color: #8fa6c4; font-size: 12px; }
 #card .row { margin-top: 10px; font-size: 12px; color: #a9bcd6; }
@@ -140,25 +134,8 @@ canvas { display: block; }
   vertical-align: baseline;
 }
 
-#legend {
-  position: static;
-  flex: 0 0 auto;
-  font-size: 11px;
-  line-height: 1.7;
-  color: #b6c6dc;
-}
-#legend .legendbox { padding: 0; }
-#legend .legendbox.collapsed { padding: 0; }
-#legend .legendbox.collapsed .legendbody { display: none; }
-#legend .lhead {
-  cursor: pointer;
-  font-size: 12px;
-  color: #dbe6f5;
-  letter-spacing: .08em;
-  user-select: none;
-}
-#legend .lhead span { margin-left: 6px; opacity: .6; }
-#legend .legendbody { margin-top: 6px; }
+/* 图例：纯内容，没有折叠、没有内滚动（整块由 #panelBody 滚） */
+#legend { font-size: 11px; line-height: 1.7; color: #b6c6dc; }
 #legend .g { display: flex; gap: 8px; align-items: baseline; margin-top: 4px; }
 #legend .gname { flex: 0 0 30px; opacity: .5; }
 #legend .chips { display: flex; flex-wrap: wrap; gap: 1px 10px; }
@@ -170,16 +147,16 @@ canvas { display: block; }
 #legend .chip.active i { box-shadow: 0 0 8px currentColor; }
 
 /* ── 统一滚动条：细、半透明、与主题同色（WebKit 与 Firefox 都管）── */
-#sideBody { scrollbar-width: thin; scrollbar-color: rgba(120, 160, 220, 0.4) transparent; }
-#sideBody::-webkit-scrollbar { width: 8px; }
-#sideBody::-webkit-scrollbar-track { background: transparent; }
-#sideBody::-webkit-scrollbar-thumb {
+#panelBody { scrollbar-width: thin; scrollbar-color: rgba(120, 160, 220, 0.4) transparent; }
+#panelBody::-webkit-scrollbar { width: 8px; }
+#panelBody::-webkit-scrollbar-track { background: transparent; }
+#panelBody::-webkit-scrollbar-thumb {
   background: rgba(120, 160, 220, 0.3);
   background-clip: content-box;
   border: 2px solid transparent; /* 两侧留白，视觉上更细 */
   border-radius: 8px;
 }
-#sideBody::-webkit-scrollbar-thumb:hover {
+#panelBody::-webkit-scrollbar-thumb:hover {
   background: rgba(150, 190, 240, 0.55);
   background-clip: content-box;
 }
@@ -196,4 +173,4 @@ canvas { display: block; }
   color: #7f92ab;
   white-space: nowrap;
 }
-#side.collapsed ~ #hint { left: 50%; }
+#panel.collapsed ~ #hint { left: 50%; }

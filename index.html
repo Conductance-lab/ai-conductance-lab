@@ -8,16 +8,17 @@
   <body>
     <div id="app"></div>
     <div id="tooltip" class="hidden"></div>
-    <!-- 左侧边栏：Logo + （图例 + 卡片）一栏；可向左折叠，折叠后只剩 Logo -->
-    <aside id="side">
-      <div id="sideTop">
+    <!-- 左上角面板：头部（Logo + 折叠按钮）+ 内容（图例 / 卡片 二选一，由 setMode 控制）。
+         整块只有 #panelBody 一个滚动容器；图例自身没有折叠/滚动逻辑。 -->
+    <aside id="panel">
+      <div id="panelTop">
         <h1 id="logo" title="AICLASS.CENTER">
           <span class="l1"><i>A</i><i>I</i><i>C</i><i>L</i><i>A</i><i>S</i><i>S</i><b class="dot">.</b></span>
           <span class="cen"><span>CEN</span><span>TER</span></span>
         </h1>
-        <button id="sideToggle" type="button" title="折叠侧栏" aria-label="折叠侧栏">◀</button>
+        <button id="panelToggle" type="button" title="折叠面板" aria-label="折叠面板">◀</button>
       </div>
-      <div id="sideBody">
+      <div id="panelBody">
         <div id="legend"></div>
         <aside id="card" class="hidden"></aside>
       </div>
