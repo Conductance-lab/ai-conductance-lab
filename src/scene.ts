@@ -35,6 +35,9 @@ const R_SELECTED = 3
 const FIT_NODE_P95 = 0.82 // 95% 的节点要落在 |NDC| ≤ 它 之内（最外侧的尖端允许贴边）
 const FIT_LABEL = 0.95 // 七个方位标签（底盘上的方向名）不许出画
 const FIT_DECK = 0.95 // 底盘外圈不许出画
+// 默认距离的整体倍率：按上面的约束解出距离后再乘它。
+// ★ 调"默认状态离得远/近"就改这一个数（1 = 刚好填满到 FIT_* 的口径，越大越远）
+const FIT_DIST_GAIN = 1.35
 
 // 边的方向渐变：父端（前序）冷色 → 子端（延伸）暖色
 const DIR_PARENT = [0.34, 0.56, 0.98]
@@ -855,7 +858,7 @@ export class View {
    *   · 95% 的节点落在 |NDC| ≤ FIT_NODE_P95 内（最外侧的尖端允许贴边）
    *   · 方位标签 ≤ FIT_LABEL、底盘外圈 ≤ FIT_DECK 作为**硬约束**（它们是信息，不许出画）
    *   · 俯角约 34° 的 3/4 视角（原来是 24°）：更贴宽画幅，同样的填满感下相机可以更近。
-   * 距离用不动点迭代解（投影尺寸与距离非正比，迭代 6 次就收敛）。
+   * 距离用不动点迭代解（投影尺寸与距离非正比，迭代 6 次就收敛），最后再乘 FIT_DIST_GAIN。
    */
   private frameCamera() {
     const box = new THREE.Box3()
@@ -915,6 +918,7 @@ export class View {
       }
       dist = next
     }
+    dist *= FIT_DIST_GAIN // 用户口径：默认状态再退远一点（见文件顶部常量）
     place(dist)
     this.camera.near = Math.max(1, dist * 0.02)
     this.camera.far = dist * 4 + 500
