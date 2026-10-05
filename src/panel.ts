@@ -69,6 +69,13 @@ export type Panel = {
   showCourseNodes(ci: number, sel?: number): void
   /** 第 2 层：按知识点反查它所在的课再展示（roles 用来分前置/下游/同课程/关联） */
   showNode(i: number, roles: Uint8Array | null): void
+  /**
+   * 这一栏现在是不是停在**最外层（第 0 层：类别图例）**。
+   * ★ main.ts 的"点空白"阶梯靠它判断第一步该不该走：
+   *   左栏不在顶层 → 只把它退回顶层；已经在顶层 → 才是"一键全部折叠 / 全部展开"。
+   *   （不能用 main 的 mode 代替：mode === 'set' 时左栏可能停在任意一级）
+   */
+  atRoot(): boolean
 }
 
 /** Logo 大字掺白比例：七个颜色不跟底盘抢眼 */
@@ -123,6 +130,28 @@ export function miniCourseCardHtml(mi: number, back = false): string {
       back ? '点右上角 → ：折起左侧，回到右 1 / 右 2' : '点右上角 ✕ ：关掉课程详情'
     }</div>
   `
+}
+
+/**
+ * 某门**标准课程**（骨架里的 COURSES[ci]）对应的「推荐课程」（独立的课，MINI_COURSES）。
+ * ★ 规则：取知识点**交叠最多**的那一门，且至少交叠 3 个；没有就返回 -1（不显示这个框）。
+ *   数据驱动、不写死 —— 例如「单片机原理与嵌入式系统」（31 个知识点）会命中
+ *   「一个项目学完单片机」（它的 14 个知识点全落在这门标准课程里）。
+ */
+function bestMiniForCourse(ci: number): number {
+  const members = COURSE_MEMBERS[ci]
+  const inside = new Set(members)
+  let best = -1
+  let bestN = 0
+  MINI_MEMBERS.forEach((nodes, mi) => {
+    let n = 0
+    for (const i of nodes) if (inside.has(i)) n++
+    if (n > bestN) {
+      bestN = n
+      best = mi
+    }
+  })
+  return bestN >= 3 ? best : -1
 }
 
 export function createPanel(g: Graph, hooks: PanelHooks): Panel {
@@ -299,6 +328,8 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
     const ghost = prevNd && Number.isFinite(prevSel) && prevSel !== sel ? (prevNd.cloneNode(true) as HTMLElement) : null
     const ghostH = ghost ? Math.ceil(prevNd!.getBoundingClientRect().height) : 0
     const members = COURSE_MEMBERS[ci]
+    // 这门**标准课程**对应的「推荐课程」（独立的课）—— 显示在列表最顶部，见 bestMiniForCourse
+    const rec = bestMiniForCourse(ci)
     let dmin = Infinity
     let dmax = -1
     for (const i of members) {
@@ -306,6 +337,11 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
       if (g.depth[i] > dmax) dmax = g.depth[i]
     }
     s3.innerHTML = `
+      ${
+        rec >= 0
+          ? `<div class="recbox"><span class="rb">推荐课程</span><span class="tag link" data-mini="${rec}">${MINI_COURSES[rec].name}</span></div>`
+          : ''
+      }
       <div class="stat">知识点 <b>${members.length}</b> 个 · 深度 <b>d${dmin} ~ d${dmax}</b></div>
       <div class="rows">${members
         .map(
@@ -358,6 +394,11 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
     nd?.classList.add('open')
     // 状态条不在这一屏里，单独画（此时 level 已经是 2）
     renderCrumbs(COURSES[ci].name)
+  }
+
+  /** 面板是不是停在第 0 层（图例） */
+  function atRoot(): boolean {
+    return level === 0
   }
 
   // ── 折叠逻辑：已彻底删除 ──
@@ -432,6 +473,8 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
         el.classList.toggle('active', di >= 0 && Number(el.dataset.disc) === di)
       }
     },
+
+    atRoot,
 
     showLegend() {
       go(0)

@@ -62,8 +62,8 @@ const panel = createPanel(g, {
   onSelectDisc: di => setMode('disc', di),
   onSelectCourse: ci => setMode('course', ci),
   onSelectNode: i => setMode('node', i),
-  // 唯一的"返回最外层根目录"入口：点顶部状态条里的「类别」（门类名）
-  onSelectCat: () => returnToRoot(),
+  // 唯一的"返回最外层根目录"入口：点顶部状态条里的「类别」（门类名）—— 只动左栏，右侧不动
+  onSelectCat: () => leftToRoot(),
   // 知识点详情里的「推荐课程」→ 选中该课 + 右栏换成它的详情（场景 B 的排布），左栏保持展开
   onSelectMini: mi => openCourse(mi),
 })
@@ -165,14 +165,15 @@ const detail = createDetail({
  * ── 两条铁则 ─────────────────────────────────────────────
  *   ① 只动一侧时另一侧不动：左栏的点选只调 setMode（不碰布局）；右栏的点选只改上面三个开关。
  *   ② 折叠 ≠ 清空：任何开合动作都不动 panel / hud 的内容，也不动三维高亮。
- *      只有"取消选择"（点空白第一步 / 点状态条的「类别」）才回根目录。
+ *      只有"左栏回根目录"（点空白第一步 / 点状态条的「类别」）才回根目录，
+ *      而且**它也不动右侧栏**（用户明确要求：右栏开着课程就保持课程）。
  *
  * ── 点击地图（谁负责什么）─────────────────────────────────
- *   3D 画布空白       → blankAction()          （阶梯：取消选择 → 全部折叠 → 全部展开）
+ *   3D 画布空白       → blankAction()          （阶梯：左栏回根目录 → 全部折叠 → 全部展开）
  *   3D 画布上的节点   → setMode('node') + openLeft()      （点 4：左栏要展开显示它）
  *   左栏：图例/课程/知识点 → setMode(...)         （**只动左栏**，右侧与开合都不变）
  *   左栏：推荐课程 chip    → openCourse(mi)      （场景 B 的排布 + 左栏保持展开）
- *   左栏：状态条「类别」    → returnToRoot()      （回最外层根目录）
+ *   左栏：状态条「类别」    → leftToRoot()        （回最外层根目录；右侧栏不动）
  *   右栏：课卡            → selectMini + showDetail('pair')（场景 A：右 2 滑出 + 左 1 折叠）
  *   右栏：课卡上的按钮      → 加入（纯前端状态）/ 立即开始学习 → openCourse
  *   右栏：页签            → 只切批次 + showList() （把清单叫回来，不清选课）
@@ -284,15 +285,20 @@ function closeCard(): void {
 }
 
 /**
- * 点"空白" / Esc（用户要求的三级语义）：
- *   ① 有选择（三维高亮或详情卡）→ **取消选择**：高亮清掉、详情卡收起，左栏退回顶层图例
- *   ② 已经是默认态 → **一键全部折叠**（两侧一起收起）
+ * 点"空白" / Esc（三级语义）：
+ *   ① **左栏不在顶层** → 只把**左栏**退回根目录（图例）；
+ *      ★★ 右侧栏**一律不动**（用户明确要求：右栏开着课程就保持课程状态，
+ *         连选课高亮与详情卡都不变）
+ *   ② 左栏已在顶层 → **一键全部折叠**（两侧一起收起）
  *   ③ 再点一次 → **全部展开**（回到折叠前两侧各自的开合）
- * ⚠ 每一步都不清空两侧的内容状态（层级/页签/滚动位置都保留）。
+ * ⚠ 每一步都不清空两侧的**内容**状态（层级 / 页签 / 选中 / 滚动位置都保留）。
  */
 function blankAction(): void {
   if (userOpen) return setUser(false)
-  if (mode !== 'none' || cardMi >= 0) return returnToRoot() // ① 取消选择
+  // ① 左栏不在最外层（第 0 层类别图例）→ 只把它退回顶层。
+  //    ⚠ 判据用 panel.atRoot()，**不能**用 mode：mode === 'set'（右栏开了课程）时，
+  //      左栏可能还停在某一级 —— 那种情况下也得先把左栏退回顶层。
+  if (!panel.atRoot()) return leftToRoot()
   if (leftOpen || rightOpen) {
     beforeAll = { left: leftOpen, right: rightOpen } // ② 一键全部折叠
     leftOpen = false
@@ -304,13 +310,22 @@ function blankAction(): void {
   applyLayout()
 }
 
-/** 回到最外层根目录（点空白第一步、或点状态条里的「类别」）：清选择 + 左栏显示顶层图例 */
-function returnToRoot(): void {
-  setMode('none', -1)
-  cardMi = -1
-  rightStack = 'list'
-  hud.setActive(-1)
-  leftOpen = true // "左侧栏退回到顶层" —— 要看得见图例，所以这一步是展开着的
+/**
+ * 左栏退回**根目录**（图例）。也是状态条里「类别」那一格的行为。
+ * ★ 只动左栏：右侧栏的排布、选课（cardMi）与详情卡**一律不动**（用户明确要求）。
+ * ★ "退回到顶层"要看得见，所以顺手展开左栏（它本来就开着时无感）。
+ */
+function leftToRoot(): void {
+  if (mode === 'disc' || mode === 'course' || mode === 'node') {
+    // 左栏自己的三种聚焦状态 → 清除（这也会把节点聚焦的三维高亮一起收掉）
+    setMode('none', -1)
+  } else {
+    // mode === 'set'（三维在亮的是"右栏那门课"）—— 不能动 mode，
+    // 否则右侧的选课高亮会被清掉；所以只把左栏的内容退回顶层。
+    panel.showLegend()
+    panel.setActiveDisc(-1)
+  }
+  leftOpen = true
   applyLayout()
 }
 
@@ -362,11 +377,11 @@ console.info(
  * 卡片链接、canvas 点击、图例点击、右侧课程点击、Esc 全部从这一个口子进出。
  */
 function setMode(next: ViewMode, id: number, members: readonly number[] | null = null) {
-  // ★ 同一个东西再点一次：**什么都不做**。
-  //   尤其是第三级知识点 —— 用户明确要求"已选中该知识点时再点不再执行动画"（原来会重建
-  //   列表、重放 .nd 的展开动画）。
-  //   ⚠ 这里的短路只跳过"重画"，布局升级（展开左栏）由调用方（openLeft）负责。
-  if (next !== 'none' && next === mode && id === modeId) return
+  // ★ 只有**知识点（node）**需要这条短路：用户要求"第三级里点已选中的那一个不再重放
+  //   .nd 展开动画"。而 'set'（右栏选课）**绝不能**短路 —— 关掉详情卡后 mode 仍是 'set'，
+  //   再点同一门课必须能重新把卡片弹出来（否则就是"点了没反应"）。
+  //   ⚠ 布局升级（展开左栏）由调用方 openLeft() 负责，不靠这里。
+  if (next === 'node' && next === mode && id === modeId) return
   mode = next
   modeId = next === 'none' ? -1 : id
   roles = next === 'node' ? rolesOf(g, id, NODE_COURSES, COURSE_MEMBERS) : null
@@ -470,7 +485,7 @@ document.getElementById('hudBody')?.addEventListener('click', e => {
 
 window.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return
-  // Esc 与"点空白"完全同义：①取消选择 ②全部折叠 ③全部展开（阶梯式）
+  // Esc 与"点空白"完全同义：①左栏回根目录 ②全部折叠 ③全部展开（阶梯式）
   blankAction()
 })
 
@@ -527,7 +542,7 @@ console.log(
   view,
   setMode,
   clearAll,
-  returnToRoot,
+  leftToRoot,
   openCourse,
   blankAction,
   openLeft,

@@ -181,6 +181,11 @@ body.is-left #panelBody {
 .rail .chev { width: 14px; height: 14px; transform: rotate(180deg); transition: transform .22s ease; }
 #railL { left: 0; border-left: 0; border-radius: 0 10px 10px 0; }
 #railR { right: 0; border-right: 0; border-radius: 10px 0 0 10px; }
+/* 箭头朝向 = "点击后这一栏会去的方向"：
+   收起时指向**屏幕内**（左栏 → 右、右栏 → 左）= "把这一栏拉出来"；
+   展开时指向**屏幕外**（左栏 → 左、右栏 → 右）= "把它推回去"。
+   ⚠ 两侧是**镜像**的：基础 .chev 画的是 "‹"，所以右栏要比左栏反过来用 ——
+     别把左栏那两行直接抄给右栏（抄过一次，箭头就反了）。 */
 /* 展开时贴到这一栏的内边缘（316 = 16 + 300，即左栏右边缘） */
 body.is-left #railL { left: 316px; }
 body.is-left #railL .chev { transform: rotate(0deg); }
@@ -188,7 +193,8 @@ body.is-left #railL .chev { transform: rotate(0deg); }
 body.is-right #railR { right: 336px; }
 body.is-right.is-pair #railR { right: 646px; }
 body.is-right.is-detail #railR { right: 316px; }
-body.is-right #railR .chev { transform: rotate(0deg); }
+#railR .chev { transform: rotate(0deg); } /* 右栏收起 → ‹（指向屏幕内 = 拉出来） */
+body.is-right #railR .chev { transform: rotate(180deg); } /* 右栏展开 → ›（指向屏幕外 = 推回去） */
 /* 个人页大栏盖住了右半边（z-index 更高），把手先淡出 */
 body.is-user .rail { opacity: 0; pointer-events: none; }
 
@@ -682,6 +688,23 @@ body.is-detail #hudBody { pointer-events: none; }
   border-color: rgba(120, 200, 255, 0.5);
   background: linear-gradient(135deg, rgba(94, 234, 212, 0.22), rgba(96, 165, 250, 0.28)), rgba(12, 18, 32, 0.42);
 }
+
+/* ── 二级屏（某标准课程的知识点列表）顶部的「推荐课程」小框 ──
+   内容由 panel.ts 的 renderNodes 算出来（知识点交叠最多的那门独立课，见 bestMiniForCourse），
+   chip 就是 .tag.link + data-mini，点它 = 走 openCourse（场景 B 的排布）。 */
+.screen .recbox {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(120, 160, 220, 0.3);
+  background: rgba(120, 160, 220, 0.1);
+  font-size: 11px;
+}
+.screen .recbox .rb { letter-spacing: 0.08em; color: #9fb2cb; }
 
 /* ③ 课列表：容器**完全看不见**，能看到的只有一张张独立的课卡。
    · 没有滚动条（scrollbar-width: none / ::-webkit-scrollbar 0）→ “虚拟滑动”的观感靠卡片自己往上滑
