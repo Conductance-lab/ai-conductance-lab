@@ -48,6 +48,8 @@ export type PanelHooks = {
   onSelectCourse(ci: number): void
   /** 点知识点行 */
   onSelectNode(i: number): void
+  /** 点知识点详情里的「推荐课程」（mi = MINI_COURSES 下标）→ 进双状态 */
+  onSelectMini(mi: number): void
 }
 
 export type Panel = {
@@ -86,18 +88,18 @@ function lighten(hex: string): string {
 
 /**
  * 「独立的课」详情卡的 HTML。
- * ★ 抽成**共用函数**：左栏的 #card 与右二面板 #detail 用的是同一段 HTML
- *   （CSS 里那组规则也是 `#card, #detail` 成对写的），别再各写一份。
- * 可选操作：`.close`（关闭）、`.link[data-node]`（点知识点）。
+ * ★ 右二面板 #detail 与双状态里的右一'装的都是它（CSS 那组卡片规则也是两个容器共用的）。
+ * 可选操作：`.close`（✕ 关闭 / → 返回）、`.link[data-node]`（点知识点）。
+ * back = true 时右上角画成**向右箭头**（双状态里点它 = 折起左侧、回到「纯右1/右2」）。
  */
-export function miniCourseCardHtml(mi: number): string {
+export function miniCourseCardHtml(mi: number, back = false): string {
   const c = MINI_COURSES[mi]
   const members = MINI_MEMBERS[mi]
   const byDisc = new Map<number, number>()
   for (const i of members) for (const di of NODE_DISCS[i]) byDisc.set(di, (byDisc.get(di) ?? 0) + 1)
   const topDisc = [...byDisc.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)
   return `
-    <span class="close">✕</span>
+    <span class="close" title="${back ? '返回（折起左侧）' : '关闭'}">${back ? '→' : '✕'}</span>
     <h2>${c.name}</h2>
     <div class="en">${c.nameEn}</div>
     <div class="tags"><span class="tag">${c.provider}</span></div>
@@ -118,7 +120,11 @@ export function miniCourseCardHtml(mi: number): string {
     <div class="tags">${members
       .map(i => `<span class="tag link" data-node="${i}">${NODES[i].name}</span>`)
       .join('')}</div>
-    <div class="note">点 ✕ 或 Esc 取消</div>
+    <div class="note">${
+      back
+        ? '点右上角 → ：折起左侧，回到纯右 1 / 右 2'
+        : '点右上角 ✕ ：关掉课程详情；Esc / 点空白 只折叠两栏'
+    }</div>
   `
 }
 
@@ -250,10 +256,19 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
     const courses = NODE_COURSES[i]
       .map(ci => `<span class="link" data-course="${ci}">${COURSES[ci].name}</span>`)
       .join('<i class="sep">·</i>')
+    // 推荐课程：包含本知识点的「独立的课」（MINI_COURSES）—— 点它进双状态（右栏换成该课的介绍卡）
+    const rec = MINI_COURSES.map((c, mi) => ({ c, mi })).filter(({ mi }) => MINI_MEMBERS[mi].includes(i))
     const n = NODES[i]
     return `<div class="nd">
       <div class="meta">${n.nameEn}<i class="sep">·</i>${n.disciplines.map(disciplineNameOf).join(' / ')}</div>
       <div class="meta">所属课程：${courses}</div>
+      ${
+        rec.length
+          ? `<div class="ltitle">推荐课程</div><div class="tags">${rec
+              .map(({ c, mi }) => `<span class="tag link" data-mini="${mi}">${c.name}</span>`)
+              .join('')}</div>`
+          : ''
+      }
       ${group('前置（要先学会）', up)}
       ${group('下游（学会后能到）', down)}
       ${group('关联知识点', rel)}
@@ -382,6 +397,9 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
     }
     const cd = el.closest<HTMLElement>('.cb[data-disc]')
     if (cd) return hooks.onSelectDisc(Number(cd.dataset.disc))
+    // 知识点详情里的「推荐课程」chip
+    const cm = el.closest<HTMLElement>('[data-mini]')
+    if (cm) return hooks.onSelectMini(Number(cm.dataset.mini))
     // ★ 状态条是绝对定位盖在列表上方的，且对鼠标透明（好让滚轮穿到列表上）——
     //   所以它那条带子里的点击会落到**被盖住的行**上（那是看不见的东西，不能算数）。
     //   它自己可点的格子带了 pointer-events:auto，点它们时早已在上面返回，不会走到这里。

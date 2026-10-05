@@ -13,8 +13,13 @@ export type DetailHooks = {
 }
 
 export type DetailPanel = {
-  /** 换一门课的内容（状态没变时也调用 —— 没有重建动画，只是换文字） */
-  showMini(mi: number): void
+  /**
+   * 换一门课的内容（状态没变时也调用 —— 没有重建动画，只是换文字）。
+   * back = true 时右上角是**向右箭头**（双状态里代表"折起左侧、回到纯右1/右2"）。
+   */
+  showMini(mi: number, back?: boolean): void
+  /** 只换右上角的 ✕ / →（布局切换时用，**不重画整张卡**，否则滚动位置会丢） */
+  setBack(back: boolean): void
 }
 
 export function createDetail(hooks: DetailHooks): DetailPanel {
@@ -42,10 +47,16 @@ export function createDetail(hooks: DetailHooks): DetailPanel {
     if (link?.dataset.node !== undefined) hooks.onSelectNode(Number(link.dataset.node))
   })
   return {
-    showMini(mi) {
-      el.innerHTML = miniCourseCardHtml(mi)
+    showMini(mi, back = false) {
+      el.innerHTML = miniCourseCardHtml(mi, back)
       el.scrollTop = 0
       alignTop()
+    },
+    setBack(back) {
+      const c = el.querySelector<HTMLElement>('.close')
+      if (!c) return
+      c.textContent = back ? '→' : '✕'
+      c.title = back ? '返回（折起左侧）' : '关闭'
     },
   }
 }

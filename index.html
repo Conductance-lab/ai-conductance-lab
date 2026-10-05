@@ -34,7 +34,17 @@
         <div id="crumbsBar"></div>
       </div>
     </aside>
-    <div id="hint">左键拖拽旋转 · 右键拖拽平移 · 滚轮缩放 · 触控板双指滑动：二维平移 · 双指捏合缩放 · 悬停看名字 · <b>点图例可筛选专业类</b> · 点击知识点：<b>前置保持本学科色</b>，下游更淡且略偏白 · Esc 取消</div>
+    <div id="hint">左键拖拽旋转 · 右键拖拽平移 · 滚轮缩放 · 触控板双指滑动：二维平移 · 双指捏合缩放 · 悬停看名字 · <b>点图例可筛选专业类</b> · 点击知识点：<b>前置保持本学科色</b>，下游更淡且略偏白 · <b>点空白 / Esc 只是折叠两栏</b>（不清空内容，回根目录请点状态条里的「类别」）</div>
+    <!-- 页面顶部正中的搜索钮（不属于任何一栏）：外圈七色环 + 玻璃 + 放大镜，
+         色环颜色由 hud.paintSearchRing(view.deckHex) 注入。 -->
+    <div id="searchTop">
+      <button type="button" class="searchBtn" title="搜索课程" aria-label="搜索课程">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+          <circle cx="10.5" cy="10.5" r="6.5" />
+          <path d="M15.6 15.6 21 21" />
+        </svg>
+      </button>
+    </div>
     <!-- 右上角悬浮卡片：用户状态 + 课程列表。内容全部由 hud.ts 生成（见该文件顶部说明）。 -->
     <aside id="hud"></aside>
     <!-- 个人页面「大栏」：点右上角徽标进入，宽度 = 右一栏 + 右二栏。内容由 user.ts 生成。

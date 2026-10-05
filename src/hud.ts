@@ -6,25 +6,28 @@
 //   全透明、常驻；从 #hudBody（发现课程 / 我的课程）开始往下才是侧边栏，
 //   而侧边栏里也是一块块独立的模糊块：
 //   ① #hudTop：头像在右，昵称 + 「N 点 · N 元」在左（点 = 知识点，元 = 消耗的词元）
-//   ② #hudBody：最左一个**七色环搜索圆钮**，右边是两个入口胶囊
-//      （发现课程 / 我的课程）—— 决定下面列表显示哪一批；
+//   ② #hudBody：顶部两个入口胶囊（发现课程 / 我的课程）—— 决定下面列表显示哪一批；
 //      再往下是课卡列表（封面 4:3 / 名称 / 出品方 / 知识点数 / 多少人学过），
 //      列表容器不可见且没有滚动条，卡片自己上下“虚滑”（scroll-snap 落位）
 import { formatPeople, formatTokens, MINI_COURSES, MINI_MEMBERS, coverSvg } from './mini-courses'
 import { AVATAR, DEMO_USER } from './user'
 
 export type HudHooks = {
-  /** 点课程卡本体：**只高亮**（不做"加入/开始"那种动作；"同一门再点一次 = 取消"由调用方判断） */
+  /** 点课程卡本体：**只高亮** + 把这张卡放到右栏（进双状态），由调用方决定布局 */
   onSelectMini(mi: number): void
   /** 点封面上的「立即开始学习」 */
   onStart(mi: number): void
   /** 点右上角徒标（头像 / 昵称 / 点·元）→ 切「个人页面」大栏 */
   onToggleUser(): void
+  /** 手动切了页签（发现课程 / 我的课程）—— 调用方借此退出双状态、把清单收回来 */
+  onTabChange(): void
 }
 
 export type Hud = {
   /** 同步高亮态：mi = 当前在树里高亮的课（-1 = 无）。只改 class，不重建 DOM（否则列表滚动位置会丢） */
   setActive(mi: number): void
+  /** 切到某一批课程（'rec' = 发现课程 / 'mine' = 我的课程）—— 进入双状态时要把它切成「发现课程」 */
+  setTab(t: 'rec' | 'mine'): void
   /**
    * 最左侧搜索圆钮的**色环**：传入底盘七个根色（View.deckHex，顺序 = 底盘扇区顺序），
    * 圆钮就围成一圈**七段分明的色环** —— 与 Logo 字母用同一套颜色、同一个顺序。
@@ -90,6 +93,14 @@ export function createHud(hooks: HudHooks): Hud {
   //   （声明后到此处还没有赋值，它认为 tab 一直是初始值 'rec'）
   const on = (t: 'rec' | 'mine') => (tab === t ? ' active' : '')
 
+  /** 切到某一批课程（页签点击、以及 main 进入双状态时切换都用它） */
+  const setTab = (t: 'rec' | 'mine'): void => {
+    if (t === tab) return
+    tab = t
+    for (const b of hud.querySelectorAll<HTMLElement>('.tab')) b.classList.toggle('active', b.dataset.tab === t)
+    paintList()
+  }
+
   hud.innerHTML = `
     <div id="hudTop">
       <div class="ubadge" role="button" tabindex="0" title="个人主页">
@@ -102,12 +113,6 @@ export function createHud(hooks: HudHooks): Hud {
     </div>
     <div id="hudBody">
       <div class="hudTabs">
-        <button type="button" class="search" title="搜索课程" aria-label="搜索课程">
-          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
-            <circle cx="10.5" cy="10.5" r="6.5" />
-            <path d="M15.6 15.6 21 21" />
-          </svg>
-        </button>
         <button type="button" class="tab${on('rec')}" data-tab="rec">发现课程<i>${nRec}</i></button>
         <button type="button" class="tab${on('mine')}" data-tab="mine">我的课程<i>${mineCount()}</i></button>
       </div>
@@ -122,15 +127,10 @@ export function createHud(hooks: HudHooks): Hud {
     // ★ 右上徽标（与左上角 Logo 同性质）：点它进/退「个人页面」大栏。
     //   只认 .ubadge（内容真实宽度）—— 徽标行本身是右对齐的整条，别把空白也算成可点区
     if (el.closest('.ubadge')) return hooks.onToggleUser()
-    if (el.closest('.search')) {
-      console.info('[课] 搜索（POC 未接后端）')
-      return
-    }
     const t = el.closest<HTMLElement>('.tab')
     if (t) {
-      tab = t.dataset.tab === 'mine' ? 'mine' : 'rec'
-      for (const b of hud.querySelectorAll<HTMLElement>('.tab')) b.classList.toggle('active', b === t)
-      paintList()
+      setTab(t.dataset.tab === 'mine' ? 'mine' : 'rec')
+      hooks.onTabChange()
       return
     }
     // ★ 封面上的两个按钮：**只处理按钮自己的行为**，不再往下走卡片的高亮。
@@ -176,9 +176,20 @@ export function createHud(hooks: HudHooks): Hud {
       for (const el of hud.querySelectorAll<HTMLElement>('.course')) {
         el.classList.toggle('active', Number(el.dataset.mi) === mi)
       }
+      // 把选中的那张卡滚进视野（**自己算 scrollTop**：绝不能用 scrollIntoView，
+      // 它会把所有可滚动祖先一起滚 —— 这个项目里踩过那个坑）
+      const c = hud.querySelector<HTMLElement>(`.course[data-mi="${mi}"]`)
+      if (!c) return // 当前这批课里没有它（比如它在「发现课程」而停在「我的课程」）
+      const lr = listEl.getBoundingClientRect()
+      const cr = c.getBoundingClientRect()
+      const d = cr.top < lr.top ? cr.top - lr.top - 6 : cr.bottom > lr.bottom ? cr.bottom - lr.bottom + 6 : 0
+      if (d) listEl.scrollTop += d
     },
+    setTab,
     paintSearchRing(colors) {
-      const el = hud.querySelector<HTMLElement>('.search')
+      // ★ 搜索钮在**页面顶部正中**（#searchTop），不属于任何一栏，但它的色环与 Logo 同源，
+      //   所以仍由这里注入（顺带避开 hud 那层 pointer-events:none 的限制）。
+      const el = document.querySelector<HTMLElement>('#searchTop .searchBtn')
       if (!el || !colors.length) return
       // 七个**硬边**扇区（跟底盘一样是分块的，不是渐变）：`色 起点% 终点%` 逐段拼给 conic-gradient
       const n = colors.length
