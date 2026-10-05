@@ -75,19 +75,25 @@ canvas { display: block; }
 }
 #logo i { font-style: normal; } /* 七个字母的 color 由 main.ts 注入（与底盘扇区同序 + 掺白） */
 #logo .dot { color: #7d8ca3; }
-/* CENTER：两行小字尺寸**独立固定**（不再跟大字缩放），这样"只把前面调大"；
-   块高仍等于 --logo-h → 上行贴大字顶、下行贴大字底，两行合计与大写字母严格等高。
-   间隙公式：字形之间的间隙 = --logo-h - 行高 - 字号（行盒填满、字形居中）。
-   行高 = --logo-h / 2 = 13px 固定（两行盒各 13px 才能填满 26px），字号 12.5px
-   → 间隙 = 26 - 13 - 12.5 = **0.5px**（历史：5 → 2.5 → 1 → 0.7 → 0.5）。 */
+/* CENTER：两行小字，对齐口径 = **字形墨迹**（不是行盒）与大写字母严丝合缝：
+   上沿 = AICLASS 大写顶，下沿 = 大写基线。
+   为什么会错位：行盒按字体 ascent/descent 居中，而大写字高比 em 盒矮得多，
+   所以「行盒对齐」≠「墨迹对齐」——之前用 line-height=--logo-h/2 让两行盒填满 26px，
+   结果两行墨迹合计 20.5px > 大写 17.7px，上下各露出去一截。
+   现在改为「两行盒紧贴（负行距）+ 整体下移」：
+   实测口径（Chrome DPR 1.75 像素真值，logo 盒内）：AICLASS 26px 大写墨迹 4.98→22.68（高 17.7）；
+   font-size 13.4 + line-height 9.75 + padding-top 3.85 → CENTER 两行墨迹 4.98→22.68，顶差 0、底差 0，
+   行间墨迹间隙 ≈1.1px。
+   ⚠ 这三个数是按 "Segoe UI" 的字形度量标定的；换字体族必须重新标定（墨迹对齐无法用纯 CSS 表达）。 */
 #logo .cen {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
   height: var(--logo-h);
-  font-size: 12.5px;
+  padding-top: 3.85px;
+  font-size: 13.4px;
   font-weight: 800;
-  line-height: calc(var(--logo-h) / 2);
+  line-height: 9.75px;
   letter-spacing: 1.5px;
   color: #fff;
 }
