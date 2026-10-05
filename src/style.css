@@ -214,7 +214,7 @@ canvas { display: block; }
   font-size: 12px;
 }
 
-/* 玻璃外观：**右上的用户区故意不在这里** —— 它是全透明的，只有下面这些才是模糊框 */
+/* 玻璃外观：**右上徽标与侧边栏都不在这里**，只有这两个是模糊块 */
 #hud .tab,
 #hud .course {
   pointer-events: auto;
@@ -225,29 +225,37 @@ canvas { display: block; }
   box-shadow: 0 8px 26px rgba(0, 0, 0, 0.38);
 }
 
-/* ① 用户区：头像 / 昵称 / 等级 / 计数 —— **全透明**（不铺底、不描边、无模糊）。
+/* ① 右上徽标 #hudTop：头像在右，昵称 + 「N 点 · N 元」在左。
+   ★ 它与左上角 Logo **同性质**，不属于侧边栏：全透明（不铺底、不描边、无模糊），
+     只有下方的 #hudBody（胶囊 + 课卡）才是侧边栏内容。
    text-shadow 只是让文字在亮场景上读得清，不是背景。 */
-#hud .hudUser { flex: 0 0 auto; padding: 2px 2px 0; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
-#hud .urow { display: flex; align-items: center; gap: 10px; }
-#hud .avatar { flex: 0 0 auto; width: 36px; height: 36px; }
-#hud .avatar svg { display: block; width: 100%; height: 100%; }
-#hud .who { flex: 1 1 auto; min-width: 0; }
-#hud .name { font-size: 14px; font-weight: 600; }
-#hud .lv { margin-top: 1px; font-size: 11px; color: #8fa6c4; }
-
-/* 计数：与视频账号的「关注 / 粉丝 / 点赞」同构 —— 一行三格、数字在上、标签在下。
-   ★ 不再显示“总共多少个知识点”：人类学不完，那是无意义的数字。 */
-#hud .counters {
+#hudTop {
+  flex: 0 0 auto;
   display: flex;
-  margin-top: 10px;
-  padding-top: 9px;
-  border-top: 1px solid rgba(120, 160, 220, 0.14);
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 0 2px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
 }
-#hud .ct { flex: 1 1 0; min-width: 0; text-align: center; }
-#hud .ct + .ct { border-left: 1px solid rgba(120, 160, 220, 0.14); }
-#hud .ct b { display: block; font-size: 16px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
-#hud .ct b i { margin-left: 2px; font-style: normal; font-size: 11px; font-weight: 600; color: #8fa6c4; }
-#hud .ct span { display: block; margin-top: 2px; font-size: 10px; color: #8fa6c4; }
+#hudTop .who { min-width: 0; text-align: right; }
+#hudTop .name { font-size: 14px; font-weight: 600; line-height: 1.3; }
+/* 「点」= 已学知识点 · 「元」= 已消耗词元（取代原来的等级文字） */
+#hudTop .stat { margin-top: 2px; font-size: 11px; color: #9fb2cb; }
+#hudTop .stat b { color: #e6ecf5; font-weight: 600; font-variant-numeric: tabular-nums; }
+#hudTop .stat .sep { margin: 0 4px; color: #55657d; }
+#hudTop .avatar { flex: 0 0 auto; width: 38px; height: 38px; }
+#hudTop .avatar svg { display: block; width: 100%; height: 100%; }
+
+/* ② 侧边栏 #hudBody：从「推荐课程 / 我的课程」开始往下才是它。
+   它本身也是透明的 —— 里面的胶囊与每张课卡各自是独立的模糊块。 */
+#hudBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 
 /* ② 两个入口胶囊（也是独立小块，不做成一整条 tab 栏） */
 #hud .hudTabs { flex: 0 0 auto; display: flex; gap: 8px; }

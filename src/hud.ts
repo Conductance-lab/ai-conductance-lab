@@ -2,11 +2,12 @@
 // ★ 与 panel.ts 同样的约定：**唯一**知道右侧 DOM 的地方，main.ts 只通过 createHud() 的 API 驱动。
 //   面板本身没有任何三维/数据逻辑，课程 → 知识点的映射也在 mini-courses.ts 里算好。
 //
-// ★ 结构：**没有整块大面板** —— 容器 #hud 是透明且 pointer-events:none 的，
-//   可见的是三个各自独立的模糊块：
-//   ① 用户卡（头像 / 用户名 / 三个计数：已学知识点 · 已使用词元 · 连续学习天数）
-//   ② 两个入口胶囊（推荐课程 / 我的课程）—— 决定下面列表显示哪一批
-//   ③ 课程列表（每门课一张卡：封面矢量图 / 名称 / 出品方 / 知识点数 / 多少人学过），
+// ★ 结构：**右上徽标不属于侧边栏** —— #hudTop（头像 / 昵称 / 点·元）与左上角 Logo 同性质，
+//   全透明、常驻；从 #hudBody（推荐课程 / 我的课程）开始往下才是侧边栏，
+//   而侧边栏里也是一块块独立的模糊块：
+//   ① #hudTop：头像在右，昵称 + 「N 点 · N 元」在左（点 = 知识点，元 = 消耗的词元）
+//   ② #hudBody：两个入口胶囊（推荐课程 / 我的课程）—— 决定下面列表显示哪一批；
+//      再往下是课卡列表（封面 4:3 / 名称 / 出品方 / 知识点数 / 多少人学过），
 //      列表容器不可见且没有滚动条，卡片自己上下“虚滑”（scroll-snap 落位）
 import { formatPeople, formatTokens, MINI_COURSES, MINI_MEMBERS, coverSvg } from './mini-courses'
 
@@ -23,16 +24,14 @@ export type Hud = {
 }
 
 // ── 演示账号数据（纯前端 mock，没有后端）──
-// ★ 「已学知识点」不配总数：人类学不完 2949 个知识点，报总数只会让人放弃。
+// ★ 已经不显示等级文字与连续天数：右上徽标只通报两个数 —— 「点」（已学知识点）与「元」（已消耗词元）。
+//   也不配知识点总数：人类学不完 2949 个知识点，报总数只会让人放弃。
 const DEMO_USER = {
   name: '陈知行',
-  level: 'Lv.7 · 探索者',
-  /** 已学习知识点（按**知识点**算，不是课程数） */
+  /** 已学知识点 → 显示成「N 点」 */
   learned: 486,
-  /** 已使用词元（formatTokens 自动选 K/M/G/T/P） */
+  /** 已消耗词元 → 显示成「N 元」（formatTokens 自动选 K/M/G/T/P） */
   tokens: 12_800_000,
-  /** 连续学习天数 */
-  streak: 12,
 }
 
 /** 头像：渐变底 + AI 感的四角星芒（内联 SVG，不引资源） */
@@ -109,25 +108,20 @@ export function createHud(hooks: HudHooks): Hud {
   const on = (t: 'rec' | 'mine') => (tab === t ? ' active' : '')
 
   hud.innerHTML = `
-    <div class="hudUser">
-      <div class="urow">
-        <span class="avatar">${AVATAR}</span>
-        <div class="who">
-          <div class="name">${DEMO_USER.name}</div>
-          <div class="lv">${DEMO_USER.level}</div>
-        </div>
+    <div id="hudTop">
+      <div class="who">
+        <div class="name">${DEMO_USER.name}</div>
+        <div class="stat"><b>${DEMO_USER.learned}</b> 点<span class="sep">·</span><b>${tk.v}${tk.u}</b> 元</div>
       </div>
-      <div class="counters">
-        <div class="ct"><b>${DEMO_USER.learned}</b><span>已学知识点</span></div>
-        <div class="ct"><b>${tk.v}<i>${tk.u}</i></b><span>已使用词元</span></div>
-        <div class="ct"><b>${DEMO_USER.streak}</b><span>连续学习天数</span></div>
+      <span class="avatar">${AVATAR}</span>
+    </div>
+    <div id="hudBody">
+      <div class="hudTabs">
+        <button type="button" class="tab${on('rec')}" data-tab="rec">推荐课程<i>${nRec}</i></button>
+        <button type="button" class="tab${on('mine')}" data-tab="mine">我的课程<i>${mineCount()}</i></button>
       </div>
+      <div class="hudScroll"></div>
     </div>
-    <div class="hudTabs">
-      <button type="button" class="tab${on('rec')}" data-tab="rec">推荐课程<i>${nRec}</i></button>
-      <button type="button" class="tab${on('mine')}" data-tab="mine">我的课程<i>${mineCount()}</i></button>
-    </div>
-    <div class="hudScroll"></div>
   `
   const listEl = hud.querySelector<HTMLElement>('.hudScroll')!
   paintList()
