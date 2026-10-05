@@ -31,14 +31,6 @@ const ROOT_DOMAIN: Record<string, { name: string; color: string }> = {
 const R_BASE = 1.5
 const R_SELECTED = 3
 
-/**
- * ★ 摄像机**焦段（视场角）全程固定**——这是有意的设计约定：
- *   滚轮 / 双指捏合 带来的"放大缩小"一律表现为**相机沿视线前进 / 后退（dolly）**，
- *   任何时候都不要去改 `camera.fov` 或 `camera.zoom`（本文件里 fov 只在下面这一处定义）。
- *   ⇒ 画面里"近大远小"的透视关系只随**站位**变化，镜头本身不变（不是变焦镜头）。
- */
-const FOV = 50
-
 // 边的方向渐变：父端（前序）冷色 → 子端（延伸）暖色
 const DIR_PARENT = [0.34, 0.56, 0.98]
 const DIR_CHILD = [0.98, 0.72, 0.32]
@@ -145,7 +137,7 @@ const A_EDGE_LIT = 1
 // 六、改完之后怎么验证（不要靠肉眼）
 //   · 缩放：读 `camera.position.distanceTo(controls.target)` 的比值（期望 0.9500 / 0.9800 / 0.5000 …）
 //   · 平移：取一个世界固定点投影成 NDC，位移应为 ±2Δ/H（x 轴再除以画幅比），
-//     并且要等 `dollyPending === 0 && panPending ≈ 0` 再读数（阈值太松只会量到"部分位移"）
+//     并且要等 `zoomTarget === 0 && panPending ≈ 0` 再读数（阈值太松只会量到"部分位移"）
 //   · 设备判据：真值取「wheelDelta 是 120 的整数倍 = 整数档位 = 真滚轮」这一独立事实
 //     （别用被测函数自己当下真值）
 // ═════════════════════════════════════════════════════════════════════════════
@@ -176,12 +168,8 @@ export class View {
   readonly camera: THREE.PerspectiveCamera
   readonly controls: OrbitControls
 
-  /**
-   * 待前进/后退的**世界位移**（沿视线，>0 = 向前）；由 applyDampedDolly 每帧阻尼消耗。
-   * ★ 不做成"相机逼近 target"：那样贴到 target 就再也推不动了（用户反馈的现象）。
-   *   现在是相机与 target **一起**沿视线平移 ⇒ 两者距离恒定，可以无限前进/后退。
-   */
-  private dollyPending = 0
+  /** 滚轮缩放的**目标距离**（>0 表示还有待收敛的缩放）；见 applyDampedZoom */
+  private zoomTarget = 0
   private readonly tmpDir = new THREE.Vector3()
   private readonly tmpUp = new THREE.Vector3()
   /** 待平移量（世界单位）：滚轮/双指滑动与 Shift+拖 都累加到它，每帧阻尼消耗 */
@@ -279,7 +267,7 @@ export class View {
 
     this.scene = new THREE.Scene()
     this.scene.background = new THREE.Color('#0b0f1a')
-    this.camera = new THREE.PerspectiveCamera(FOV, w / h, 1, 5000)
+    this.camera = new THREE.PerspectiveCamera(50, w / h, 1, 5000)
     this.controls = new OrbitControls(this.camera, this.renderer.domElement)
     this.controls.enableDamping = true
     this.controls.dampingFactor = 0.08
@@ -863,13 +851,12 @@ export class View {
     }
     const center = box.getCenter(new THREE.Vector3())
     const radius = box.getBoundingSphere(new THREE.Sphere()).radius
-    const dist = (radius / Math.sin(THREE.MathUtils.degToRad(FOV) / 2)) * 1.08
+    const dist = (radius / Math.sin(THREE.MathUtils.degToRad(this.camera.fov) / 2)) * 1.08
     this.camera.position
       .copy(center)
       .addScaledVector(new THREE.Vector3(0.55, 0.4, 0.73).normalize(), dist)
     this.camera.near = Math.max(1, dist * 0.02)
-    // 现在相机与 target 一起平移、可以飞出很远，所以远平面给得宽一些（避免飞远后整个场景被裁掉）
-    this.camera.far = dist * 8 + 2000
+    this.camera.far = dist * 4 + 500
     this.camera.updateProjectionMatrix()
     this.controls.target.copy(center)
     this.controls.update()
@@ -1071,42 +1058,38 @@ export class View {
 
   render() {
     this.controls.update()
-    this.applyDampedDolly()
+    this.applyDampedZoom()
     this.applyDampedPan()
     this.renderer.render(this.scene, this.camera)
   }
 
   /**
-   * 前进 / 后退：把待位移沿**视线方向**按阻尼消耗掉，**相机与 target 一起平移**。
-   *   · 两者距离不变 ⇒ 不会出现"贴近 target 后推不动"，可以一直往前/往后
-   *   · 视线方向不变、fov / camera.zoom 不变（焦段约定见顶部 FOV 常量）
-   * 与平移（panByPixels/applyDampedPan）同一套阻尼系数，手感一致。
+   * 滚轮缩放：只把「目标距离」记下来，每帧向它逼近 dampingFactor 的比例
+   * （与旋转/平移同一个系数，所以手感一致）。
    * 必须在 `controls.update()` **之后**改 camera.position ——
    * OrbitControls 每次 update 会先从当前相机位置反推球坐标，所以改动会被它接住。
    */
-  private applyDampedDolly() {
-    if (this.dollyPending === 0) return
+  private applyDampedZoom() {
+    if (this.zoomTarget <= 0) return
     const c = this.controls
-    const dir = this.tmpDir.copy(c.target).sub(this.camera.position)
-    if (dir.lengthSq() < 1e-12) return
-    dir.normalize()
-    const f = c.enableDamping ? PAN_DAMP : 1
-    const step = this.dollyPending * f
-    this.camera.position.addScaledVector(dir, step)
-    c.target.addScaledVector(dir, step)
-    this.dollyPending *= 1 - f
-    if (Math.abs(this.dollyPending) < 1e-6) this.dollyPending = 0
+    const dir = this.tmpDir.copy(this.camera.position).sub(c.target)
+    const cur = dir.length()
+    if (cur < 1e-6) return
+    const f = c.enableDamping ? c.dampingFactor : 1
+    const next = cur + (this.zoomTarget - cur) * f
+    // 足够接近就吸附到目标并结束，避免无限逼近
+    const near = Math.abs(this.zoomTarget - cur) <= Math.max(cur * 1e-3, 0.01)
+    this.camera.position.copy(c.target).addScaledVector(dir.divideScalar(cur), near ? this.zoomTarget : next)
+    if (near) this.zoomTarget = 0
   }
 
-  /**
-   * 按"比例"前进 / 后退：`f < 1` 前进（靠近 = 看起来放大），`f > 1` 后退。
-   * 换算成沿视线的**世界位移** = 当前距离 × (1 − f)，所以每格的位移与原来的比例缩放手感一致；
-   * 而因为 target 跟着走、两者距离恒定，这个位移不会随推进而变小 ⇒ 可以无限往前推。
-   */
-  private dollyByFactor(f: number) {
+  /** 把一次缩放意图乘进目标距离（含 min/maxDistance 夹取） */
+  private zoomBy(f: number) {
     const c = this.controls
     if (!c.enabled || !Number.isFinite(f) || f <= 0) return
-    this.dollyPending += this.camera.position.distanceTo(c.target) * (1 - f)
+    const cur = this.zoomTarget > 0 ? this.zoomTarget : this.camera.position.distanceTo(c.target)
+    const want = cur * f
+    this.zoomTarget = Math.min(c.maxDistance, Math.max(c.minDistance, want))
   }
 
   /**
@@ -1156,12 +1139,12 @@ export class View {
     if (e.ctrlKey) {
       if (!px) return
       const per = Math.abs(px) >= CTRL_NOTCH_PX ? ZOOM_PER_PX_CTRL : ZOOM_PER_PX_PAD
-      this.dollyByFactor(1 + px * per) // 上滚（px<0）→ f<1 → 相机向前 = 放大
+      this.zoomBy(1 + px * per) // 上滚（px<0）→ f<1 → 距离变小 = 放大
       return
     }
     // 滚轮 → 缩放（可用 ?wheel= 强制）
     if (this.wheelMode === 'auto' ? this.isMouseWheel(e, px, pxX) : this.wheelMode === 'zoom') {
-      if (px) this.dollyByFactor(1 + px * ZOOM_PER_PX_MOUSE)
+      if (px) this.zoomBy(1 + px * ZOOM_PER_PX_MOUSE)
       return
     }
     // 滑动 → 二维平移（横、竖、斜同一条路径）。方向与**可滚动容器**一致：页面滚动
@@ -1214,7 +1197,7 @@ export class View {
     const d = this.pinchDistance()
     if (d > 0) {
       // 撑开 → 比例 <1 → 距离变小 = 放大；首次（基准为 0）只记基准不缩放
-      if (this.pinchPrev > 0) this.dollyByFactor(this.pinchPrev / d)
+      if (this.pinchPrev > 0) this.zoomBy(this.pinchPrev / d)
       this.pinchPrev = d
     }
   }
