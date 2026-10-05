@@ -73,8 +73,10 @@ export type Panel = {
 /** Logo 大字掺白比例：七个颜色不跟底盘抢眼 */
 const LOGO_WHITE = 0.22
 
-/** 知识点详情里每一类相关项最多列这么多（其余用「…还有 N 个」带过） */
-const MAX_REL = 24
+/** 知识点详情里每一类相关项最多列这么多（其余用「…还有 N 个」带过）
+   ★ 6 而不是 24：详情块要短（用户要求“别占那么长”），且这些 chip 本身就能点着跳。
+   名字长的时候一个 chip 就占一整行，所以数量得再收一点。 */
+const MAX_REL = 6
 
 function lighten(hex: string): string {
   const n = parseInt(hex.slice(1), 16)
@@ -198,23 +200,23 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
   }
 
   /**
-   * 选中知识点的详情 —— **就地展开在它那一行下面**（不再另开"左二"栏）。
-   * 左栏永远只有一个：列表本身，选中的那行高亮（标识）+ 紧跟一段它的相关内容。
-   * ★ roles 是 main.ts 用 rolesOf() 算好的"每个节点相对选中点的角色"，
-   *   直接按角色分组最简单（与画布上的配色同源，看到的就是图里高亮的那批）。
-   * 每组最多列 MAX_REL 个 chip，剩下的用「…还有 N 个」带过。
+   * 选中知识点的详情 —— **就地展开在它那一行下面**（左栏永远只有一栏，没有"左二"）。
+   * ★ 内容刻意压短（用户要求"别占那么长"）：只留
+   *   ① 英文名 · 学科  ② 所属课程（可点）  ③ 前置 / 下游 / 关联 三组可点 chip
+   *   ④ 同课程**不列 chip** —— 它就是下面那些列表行本身，只报个数。
+   * 每组最多 MAX_REL 个，剩下的用「…还有 N 个」带过。
    */
   function nodeInfoHtml(i: number, roles: Uint8Array | null): string {
     const up: number[] = []
     const down: number[] = []
-    const same: number[] = []
     const rel: number[] = []
+    let same = 0
     if (roles) {
       for (let k = 0; k < roles.length; k++) {
         const r = roles[k]
         if (r === R_UP) up.push(k)
         else if (r === R_DOWN) down.push(k)
-        else if (r === R_COURSE) same.push(k)
+        else if (r === R_COURSE) same++
         else if (r === R_RELATED) rel.push(k)
       }
     }
@@ -229,24 +231,19 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
       if (rest > 0) head.push(`<span class="tag rest">…还有 ${rest} 个</span>`)
       return head.join('')
     }
-    const section = (title: string, list: number[]): string =>
+    const group = (title: string, list: number[]): string =>
       list.length ? `<div class="ltitle">${title} · ${list.length}</div><div class="tags">${chips(list)}</div>` : ''
     const courses = NODE_COURSES[i]
-      .map(ci => `<span class="tag link" data-course="${ci}">${COURSES[ci].name}</span>`)
-      .join('')
+      .map(ci => `<span class="link" data-course="${ci}">${COURSES[ci].name}</span>`)
+      .join('<i class="sep">·</i>')
+    const n = NODES[i]
     return `<div class="nd">
-      <div class="en">${NODES[i].nameEn}</div>
-      <div class="tags">${NODES[i].tags.map(tg => `<span class="tag">${tg}</span>`).join('')}</div>
-      <div class="meta">学科：${NODES[i].disciplines.map(disciplineNameOf).join(' / ')}</div>
-      <div class="ltitle">所属课程</div>
-      <div class="tags">${courses}</div>
-      <div class="counts">前置：<b>${up.length}</b> 个 · 下游：<b>${down.length}</b> 个<br/>
-        同课程：<b>${same.length}</b> 个${rel.length ? ` · 关联：<b>${rel.length}</b> 个` : ''}</div>
-      ${section('前置（要先学会）', up)}
-      ${section('下游（学会后能到）', down)}
-      ${section('同课程知识点', same)}
-      ${section('关联知识点', rel)}
-      <div class="note">点相关知识点可直接切换 · 点画布空白或 Esc 取消</div>
+      <div class="meta">${n.nameEn}<i class="sep">·</i>${n.disciplines.map(disciplineNameOf).join(' / ')}</div>
+      <div class="meta">所属课程：${courses}</div>
+      ${group('前置（要先学会）', up)}
+      ${group('下游（学会后能到）', down)}
+      ${group('关联知识点', rel)}
+      <div class="hintline">同课程 ${same} 个（就是下面这些）</div>
     </div>`
   }
 
@@ -269,6 +266,13 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
         )
         .join('')}</div>
     `
+    // ★ 展开动画：把真实内容高度量出来写成 --ndh，再加 .open 触发 max-height 0 → --ndh 的过渡。
+    //   两件事在同一个任务里（量高度会强制 reflow），所以页面不会先以完整高度闪一帧。
+    const nd = s3.querySelector<HTMLElement>('.nd')
+    if (nd) {
+      nd.style.setProperty('--ndh', `${Math.ceil(nd.getBoundingClientRect().height)}px`)
+      nd.classList.add('open')
+    }
     // 选中的那行滚进视野。
     // ⚠ 绝不用 `scrollIntoView`：它会把**所有可滚动祖先**一起滚，而 #navView / #panelBody 是
     //   装着 300% 宽 track 的裁剪窗口，被滚一次就永久偏移（没有滚动条可滚回来）→

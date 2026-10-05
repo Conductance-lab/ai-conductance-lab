@@ -160,7 +160,8 @@ body.is-right-out #hudBody {
 .nd .en { color: #8fa6c4; font-size: 12px; }
 #detail .row { margin-top: 10px; font-size: 12px; color: #a9bcd6; }
 /* 左栏里那行"学科：…"用 .meta，**不能叫 .row** —— .row 是左栏列表行的类（有 hover/光标/内边距） */
-.nd .meta { margin-top: 9px; font-size: 11px; color: #a9bcd6; }
+.nd .meta { margin-top: 6px; font-size: 11px; color: #a9bcd6; }
+.nd .meta:first-child { margin-top: 0; }
 #detail .tags,
 .nd .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
 #detail .tag,
@@ -213,16 +214,30 @@ body.is-right-out #hudBody {
 }
 
 /* ★ 左栏里就地展开的知识点详情（在选中那行**下面**，不再另开"左二"栏）
-   —— 左栏永远只有一栏：列表本身 + 选中行的标识 + 紧跟它的详情块 */
+   —— 左栏永远只有一栏：列表本身 + 选中行的标识 + 紧跟它的详情块。
+   展开动画：0 → 真实内容高度（--ndh 由 panel.ts 量好后写进来，见 renderNodes）。 */
+@keyframes ndOpen {
+  from { max-height: 0; opacity: 0; transform: translateY(-3px); }
+  to { max-height: var(--ndh, 420px); opacity: 1; transform: none; }
+}
 .nd {
-  margin: -1px 0 5px;
-  padding: 8px 9px 9px;
+  /* -3px 吃掉 .rows 的 flex gap，让它看起来是"那条行的展开"而不是另一块 */
+  margin: -3px 0 4px;
+  padding: 7px 9px 8px;
   border-radius: 0 0 7px 7px;
-  /* 与选中行同色系（青色），比行略淡，看起来是"那一行的展开" */
+  /* 与选中行同色系（青色），比行略淡 */
   background: rgba(120, 220, 210, 0.07);
   box-shadow: inset 0 0 0 1px rgba(140, 240, 225, 0.18);
+  overflow: hidden; /* 动画期间把内容裁在正在长高的盒子里（动画结束后 max-height 回 none，不会真的裁） */
 }
-.nd .en { margin-bottom: 1px; }
+.nd.open { animation: ndOpen .36s cubic-bezier(.33, 1, .68, 1); }
+/* 详情块里的 chip 比右二那张卡再紧凑一档（左栏窄、名字长，一行常常只放得下一个） */
+.nd .tags { gap: 4px; margin-top: 5px; }
+.nd .tag { padding: 1px 7px; font-size: 10.5px; }
+/* 元信息行之间的小分隔符（英文名 · 学科） */
+.nd .sep { margin: 0 5px; font-style: normal; color: #55657d; }
+.nd .hintline { margin-top: 9px; font-size: 11px; color: #6f8098; }
+.nd .ltitle { margin-top: 9px; }
 
 /* ── 三级导航：类别 / 课程 / 知识点 三屏排成一条 track，滑动只发生在面板内部 ──
    track 宽 300%（= 三屏），平移 `-100%/3 * i` —— 这里的 100% 是 track 自身宽度，
