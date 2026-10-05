@@ -58,20 +58,24 @@ let roles: Uint8Array | null = null
 
 // ── 左上角面板（Logo 配色 / 图例 / 卡片 / 折叠 全在 panel.ts 里，这里只接线）──
 const panel = createPanel(g, {
-  // 左边这一栏的三级导航：点什么都**只改左侧**，右侧（课程清单/介绍卡）与布局都不动
+  // 左栏的三级导航：点什么都**只改左侧** —— 右侧（清单/详情卡）与两侧的开合都不动（用户要求）
   onSelectDisc: di => setMode('disc', di),
   onSelectCourse: ci => setMode('course', ci),
   onSelectNode: i => setMode('node', i),
-  // 唯一的"返回根目录"入口：点顶部状态条里的「类别」（门类名）
+  // 唯一的"返回最外层根目录"入口：点顶部状态条里的「类别」（门类名）
   onSelectCat: () => returnToRoot(),
-  // 知识点详情里的「推荐课程」→ 选中该课 + 进入双状态
+  // 知识点详情里的「推荐课程」→ 选中该课 + 右栏换成它的详情（场景 B 的排布），左栏保持展开
   onSelectMini: mi => openCourse(mi),
 })
 panel.paintLogo(view.deckHex)
 
 // ── 右上角「用户 + 课」卡片（用户状态 / 发现·我的 / 课程清单 全在 hud.ts 里）──
 const hud = createHud({
-  onSelectMini: mi => openCourse(mi),
+  // ★ 场景 A：在右 1 清单里点课 → 右 2 从清单底下滑出来，**同时把左 1 折叠**
+  onSelectMini: mi => {
+    selectMini(mi)
+    showDetail('pair')
+  },
   // 「立即开始学习」：POC 里最接近"开始学"的动作就是把该课的知识点在树里点亮
   // （真接上学习页时，把这里换成跳转即可）
   onStart: mi => {
@@ -79,18 +83,16 @@ const hud = createHud({
     openCourse(mi)
   },
   // 点右上角徒标（头像 / 昵称 / 点·元）→ 进/退「个人页面」大栏
-  onToggleUser: () => setLayout(layoutMode === 'user' ? layoutBeforeUser : 'user'),
-  // 手动切页签 = 想看清单 → 从双状态/纯右栏回到"左右双栏"（课程卡收起来，清单回来）
-  onTabChange: () => {
-    if (layoutMode === 'both' || layoutMode === 'docked') setLayout('split')
-  },
+  onToggleUser: () => setUser(!userOpen),
+  // 手动切页签 = 想看清单了 → 只把详情卡收起来（**只动右栏**，左栏开合与内容不变）
+  onTabChange: () => closeCard(),
 })
 // 顶部正中搜索钮的色环：与 Logo 字母共用底盘七色（顺序也一致）
 hud.paintSearchRing(view.deckHex)
 
 /**
  * 选中一门「独立的课」：树里点亮它的知识点 + 右栏卡片换成它。
- * ★ 不再"再点一次就取消" —— 按新规则，只有主动点「类别」才回根目录，其它操作都不清状态。
+ * ★ 不再"再点一次就取消" —— 按新规则，只有主动点「类别」/点空白才回根目录，其它操作都不清状态。
  */
 function selectMini(mi: number) {
   // 先切页签（重建列表），再选中 —— 这样 setActive 里的"滚进视野"才找得到那张卡
@@ -98,87 +100,152 @@ function selectMini(mi: number) {
   setMode('set', mi, MINI_MEMBERS[mi])
 }
 
-/** 选中一门课并进入**双状态**（左一 + 右一'）—— 左栏内容保持不变 */
+/**
+ * 选中一门课、并让它在右栏**占住右 1 位**（场景 B 的排布），同时展开左栏。
+ * ★ 点 7：卡片此时实质上是 U2 组件，但"真实右 1"清单里选中的仍是这门课
+ *   （所以上面 selectMini 里要 setTab + setActive）。
+ */
 function openCourse(mi: number) {
   selectMini(mi)
-  layoutBeforeFold = 'both'
-  setLayout('both')
+  showDetail('detail')
+  leftOpen = true
+  applyLayout()
 }
 
 // ── 个人页面（大栏）：内容在 user.ts 里 ──
-createUserPage({ onClose: () => setLayout(layoutBeforeUser) })
+createUserPage({ onClose: () => setUser(false) })
 
-// ── 右二（第二级）：课程介绍卡。滑动全在 CSS ──
-//   纯右1/右2（body.is-docked）：它在右1 左边；
-//   双状态（body.is-both）：它滑到右1 的位置（清单已向右滑出）。
+// ── 课程详情卡（#detail，即"右 2"）。滑动全在 CSS（body.is-pair / body.is-detail）──
+//   is-pair  ：它从清单底下向左滑出来，停在清单左边（场景 A）
+//   is-detail：它滑到右 1 的位置（清单已向右滑出）（场景 B/C 的双状态）
 const detail = createDetail({
-  onSelectNode: i => setMode('node', i), // 卡里点知识点 → setMode 会把 docked 升成 both
+  // ★ 场景 B：在右 2 里点知识点 → 左栏滑出 + 右栏整体向右（详情卡站到右 1 的位置）
+  onSelectNode: i => {
+    setMode('node', i)
+    openLeft()
+  },
   onClose: () => {
-    // 双状态里的 → = "折起左侧、回到纯右1/右2"；纯右1/右2 里的 ✕ = "关掉课程详情，回到左右双栏"
-    if (layoutMode === 'both') setLayout('docked')
-    else setLayout('split')
+    // → = 从详情回到"右 1 右 2"，并把左 1 再次折叠（场景 C）；✕ = 只关掉这张详情卡
+    if (rightStack === 'detail') {
+      rightStack = 'pair'
+      leftOpen = false
+      applyLayout()
+    } else closeCard()
   },
 })
 
 /**
- * ★ 侧栏布局状态机（只管"哪几栏显示、在哪里"；内容状态分别存在 panel.ts / hud.ts 里）。
+ * ★ 两侧栏的布局模型（用户要求：显示状态各自独立、持久保存，折叠不动内容）。
  *
- *   split  ：默认 —— 左一（三级导航）+ 右一（发现/我的 + 课程清单）
- *   both   ：**双状态** —— 左一（知识点）+ 右一'（课程介绍卡站在右一的位置；
- *            课程清单向右滑出）。右上角是 → ，点它 → docked。
- *   docked ："纯右1/右2" —— 左一折到左边外；右一（清单）+ 右二（介绍卡）并列。
- *            右上角是 ✕，点它 → split（关掉详情，左栏回来）。
- *   folded ：左右两栏一起收起（**只折叠，不清内容**）
- *   user   ：个人页面大栏
+ *   leftOpen  ：左栏展开？（**默认收起**）—— 收起 = 内容块滑出窗口左侧，Logo 与左把手留在原地
+ *   rightOpen ：右栏展示？（**默认打开**）—— 收起 = 整块向右滑出窗口
+ *   rightStack：右栏三种排布（只影响"清单 ↔ 详情卡"怎么摆）
+ *     · list   只有清单（默认）= 右 1
+ *     · pair   清单 + 详情并列 —— 场景 A（点课 → 右 2 滑出，同时左 1 折叠）
+ *     · detail 详情卡占**右 1 位**、清单向右滑出 —— 场景 B/C 的双状态
+ *   cardMi    ：详情卡里装的是哪门课（-1 = 没卡）。与"三维在聚焦什么"解耦，见 setMode
+ *   userOpen  ：个人页面大栏
  *
  * ★ 两条铁则：
- *   ① 只改一侧时另一侧不动：左侧的点选只动 panel，右侧的点选只动 hud，两边互不干涉
- *   ② 状态保存：折叠、点空白、Esc、三维里点知识点都**不清空**内容；
- *      只有点状态条里的「类别」（returnToRoot）才回最外层根目录。
+ *   ① 只动一侧时另一侧不动：左栏的点选只动 panel，右栏的点选只动 hud，两边互不干涉
+ *   ② 折叠 ≠ 清空：任何开合动作都保留两侧各自的内容状态（层级 / 页签 / 选中 / 滚动位置）；
+ *      只有"取消选择"（点空白第一步、点状态条的「类别」）才回到根目录。
  */
-type Layout = 'split' | 'both' | 'docked' | 'folded' | 'user'
-let layoutMode: Layout = 'split'
-/** 右栏卡片里现在装的是哪门课（-1 = 没有）。与"三维在聚焦什么"解耦，见 setMode */
+let leftOpen = false
+let rightOpen = true
+let rightStack: 'list' | 'pair' | 'detail' = 'list'
 let cardMi = -1
-/** 折叠前是哪一种布局（再点空白/Esc 展开时回到它） */
-let layoutBeforeFold: Layout = 'split'
-/** 进"个人页面"前是哪一种，退出来回到它 */
-let layoutBeforeUser: Layout = 'split'
+let userOpen = false
+/** "一键全部折叠"之前两侧各是什么状态（再点一次原样恢复） */
+let beforeAll = { left: false, right: true }
 
-function setLayout(next: Layout) {
-  if (next === layoutMode) return // 同一种就不做事（也就不会重复触发动画）
-  if (next === 'folded') layoutBeforeFold = layoutMode
-  if (next === 'user') layoutBeforeUser = layoutMode === 'folded' ? layoutBeforeFold : layoutMode
-  layoutMode = next
-  const b = document.body.classList
-  b.toggle('is-both', next === 'both')
-  b.toggle('is-docked', next === 'docked')
-  b.toggle('is-user', next === 'user')
-  b.toggle('is-folded', next === 'folded')
-  // 两栏的显隐/位移**全由 CSS 过渡驱动**（body 类），这里不碰 display，否则会硬切、闪一下
-  syncCardChrome()
+/** 把上面几个开关写成 body 类 —— 两侧的显隐/位移**全由 CSS 过渡驱动**，这里不碰 display */
+function applyLayout(): void {
+  const c = document.body.classList
+  const l = leftOpen && !userOpen
+  const r = rightOpen && !userOpen
+  c.toggle('is-left', l)
+  c.toggle('is-right', r)
+  c.toggle('is-pair', r && rightStack === 'pair')
+  c.toggle('is-detail', r && rightStack === 'detail')
+  c.toggle('is-folded', !l && !r && !userOpen)
+  c.toggle('is-user', userOpen)
+  // 详情卡右上角：占着右 1 位（场景 B/C）时是 → ，其余是 ✕
+  if (cardMi >= 0) detail.setBack(rightStack === 'detail')
 }
 
-/** 布局一变，右栏卡片右上角的图标要跟着换（双状态 →，纯右1/右2 ✕）。
- *  ⚠ 判据是**卡片里装的是哪门课**（cardMi），不是三维的 mode —— 在双状态里点了个知识点，
- *    卡片内容并没变，图标仍应是 →。 */
-function syncCardChrome(): void {
-  if (cardMi >= 0) detail.setBack(layoutMode === 'both')
+/** 展开左栏（3D 图里点节点 / 点左侧把手）—— 若右栏有详情卡，同时切到场景 B 的排布 */
+function openLeft(): void {
+  leftOpen = true
+  if (cardMi >= 0 && rightStack === 'pair') rightStack = 'detail'
+  applyLayout()
 }
 
-/** 点"空白"（画布空白 / Esc）：**只折叠/展开两栏，不清空任何内容与高亮** */
+/** 收起左栏（内容全部保留）—— 若正处在"详情占右 1 位"，同步回到"右 1 右 2"（与场景 C 对偶） */
+function closeLeft(): void {
+  leftOpen = false
+  if (rightStack === 'detail') rightStack = cardMi >= 0 ? 'pair' : 'list'
+  applyLayout()
+}
+
+/** 右栏整体开合 */
+function toggleRight(): void {
+  rightOpen = !rightOpen
+  applyLayout()
+}
+
+/** 个人页大栏（它盖住右半边，所以两层栏与两个把手都先临时收起，退出时原样恢复） */
+function setUser(on: boolean): void {
+  userOpen = on
+  applyLayout()
+}
+
+/** 把详情卡摆到指定排布（场景 A 的 'pair' / 场景 B、7 的 'detail'）；`openLeft` 另调 */
+function showDetail(stack: 'pair' | 'detail'): void {
+  if (cardMi < 0) return // 没有选中任何课，没东西可展示
+  rightOpen = true
+  rightStack = stack
+  applyLayout()
+}
+
+/** 只收起详情卡：清掉选课，右栏回到"只有清单"（**完全不动左栏**） */
+function closeCard(): void {
+  if (rightStack === 'list' && cardMi < 0) return
+  cardMi = -1
+  rightStack = 'list'
+  hud.setActive(-1)
+  applyLayout()
+}
+
+/**
+ * 点"空白" / Esc（用户要求的三级语义）：
+ *   ① 有选择（三维高亮或详情卡）→ **取消选择**：高亮清掉、详情卡收起，左栏退回顶层图例
+ *   ② 已经是默认态 → **一键全部折叠**（两侧一起收起）
+ *   ③ 再点一次 → **全部展开**（回到折叠前两侧各自的开合）
+ * ⚠ 每一步都不清空两侧的内容状态（层级/页签/滚动位置都保留）。
+ */
 function blankAction(): void {
-  if (layoutMode === 'user') return setLayout(layoutBeforeUser)
-  setLayout(layoutMode === 'folded' ? layoutBeforeFold : 'folded')
+  if (userOpen) return setUser(false)
+  if (mode !== 'none' || cardMi >= 0) return returnToRoot() // ① 取消选择
+  if (leftOpen || rightOpen) {
+    beforeAll = { left: leftOpen, right: rightOpen } // ② 一键全部折叠
+    leftOpen = false
+    rightOpen = false
+  } else {
+    leftOpen = beforeAll.left // ③ 全部展开
+    rightOpen = beforeAll.right
+  }
+  applyLayout()
 }
 
-/** 唯一的"回最外层根目录"：点状态条里的「类别」时才走这里 */
+/** 回到最外层根目录（点空白第一步、或点状态条里的「类别」）：清选择 + 左栏显示顶层图例 */
 function returnToRoot(): void {
   setMode('none', -1)
   cardMi = -1
+  rightStack = 'list'
   hud.setActive(-1)
-  layoutBeforeFold = 'split'
-  setLayout('split')
+  leftOpen = true // "左侧栏退回到顶层" —— 要看得见图例，所以这一步是展开着的
+  applyLayout()
 }
 
 /**
@@ -192,7 +259,7 @@ function returnToRoot(): void {
  *   ⚠ 判据用**内容块的矩形**（#panelBody/#hudBody/#detail/#user）而不是容器：折叠/隐藏时
  *     它们会瞬间失格，那块空出来的地方应该还给三维视图。
  */
-const BAND = ['#panelBody', '#hudBody', '#detail', '#user']
+const BAND = ['#panelBody', '#hudBody', '#detail', '#user', '#railL', '#railR']
 function overSidebarBand(x: number, y: number): boolean {
   for (const sel of BAND) {
     const el = document.querySelector(sel)
@@ -229,6 +296,11 @@ console.info(
  * 卡片链接、canvas 点击、图例点击、右侧课程点击、Esc 全部从这一个口子进出。
  */
 function setMode(next: ViewMode, id: number, members: readonly number[] | null = null) {
+  // ★ 同一个东西再点一次：**什么都不做**。
+  //   尤其是第三级知识点 —— 用户明确要求"已选中该知识点时再点不再执行动画"（原来会重建
+  //   列表、重放 .nd 的展开动画）。
+  //   ⚠ 这里的短路只跳过"重画"，布局升级（展开左栏）由调用方（openLeft）负责。
+  if (next !== 'none' && next === mode && id === modeId) return
   mode = next
   modeId = next === 'none' ? -1 : id
   roles = next === 'node' ? rolesOf(g, id, NODE_COURSES, COURSE_MEMBERS) : null
@@ -240,15 +312,13 @@ function setMode(next: ViewMode, id: number, members: readonly number[] | null =
   else if (next === 'disc') panel.showDiscCourses(id)
   else if (next === 'course') panel.showCourseNodes(id)
   else if (next !== 'set') panel.showLegend()
-  // 右栏卡片：'set' 时换成这门课（双状态里右上角画 → ，纯右1/右2 画 ✕）
+  // 右栏卡片：'set' 时换成这门课（详情占右1位时右上角画 → ，其它排布画 ✕）
   if (next === 'set') {
     cardMi = id
-    detail.showMini(id, layoutMode === 'both')
+    detail.showMini(id, rightStack === 'detail')
   }
   // ★ 高亮的始终是"卡片里那门课"（cardMi）—— 左侧换个知识点不应该把右侧的选课清掉
   hud.setActive(cardMi)
-  // 选中知识点时，如果右栏正处在"纯右1/右2"（左栏被折起），要让左栏露出来 → 升到双状态
-  if (next === 'node' && layoutMode === 'docked') setLayout('both')
   // 状态一变，指针下那个节点可能刚变成「不可交互」→ 先收掉 tooltip，等下一次 pointermove 再决定
   hovered = -1
   tooltip.classList.add('hidden')
@@ -308,10 +378,15 @@ canvas.addEventListener('click', e => {
   if (downBtn !== 0) return
   if (Math.hypot(e.clientX - downX, e.clientY - downY) > 5) return // 拖动不算单击
   // 个人页面是"盖在侧栏之上"的面板：点空白处等于关掉它（与 Esc 一致）
-  if (layoutMode === 'user') return setLayout(layoutBeforeUser)
+  if (userOpen) return setUser(false)
   // ★ 穿透灰色节点：点到灰点等于点到空白
   const i = view.pick(e.clientX, e.clientY, true)
-  if (i >= 0) return setMode('node', i)
+  if (i >= 0) {
+    // 点 4：在 3D 图里点节点 → **左侧栏要展开**（显示知识点），右侧不受影响
+    setMode('node', i)
+    openLeft()
+    return
+  }
   blankAction()
 })
 
@@ -325,15 +400,24 @@ document.querySelector('#hud .hudScroll')?.addEventListener('click', e => {
 
 window.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return
-  // Esc 与"点空白"同义：**只折叠/展开两栏，不清内容**（想回根目录点状态条里的「类别」）
+  // Esc 与"点空白"完全同义：①取消选择 ②全部折叠 ③全部展开（阶梯式）
   blankAction()
 })
 
+// ★ 两侧统一的折叠把手（见 index.html 的 #railL / #railR）：
+//   左侧——展开 / 收起（收起时若在"详情占右1位"，会同步回到"右1右2"，见 closeLeft）
+//   右侧——只开合右栏，左栏与内容全部不动
+//   ⚠ 它们**不属于任何一栏**（常驻控件），所以直接挂在这里，不经过 panel / hud。
+document.getElementById('railL')?.addEventListener('click', () => (leftOpen ? closeLeft() : openLeft()))
+document.getElementById('railR')?.addEventListener('click', toggleRight)
+
 window.addEventListener('resize', () => view.resize(app.clientWidth, app.clientHeight))
 
-// 启动即进入「全局默认状态」——顺便把 View 的初始状态走一遍统一入口
-// （否则 View 构造时只设了颜色/alpha，默认态该开的 depthWrite 等不会生效）
+// 启动即进入「用户要求的默认状态」：**左栏折叠、右栏打开**（内容状态此时是空/图例）
+// （同时把 View 的初始状态走一遍统一入口 —— 否则 View 构造时只设了颜色/alpha，
+//   默认态该开的 depthWrite 等不会生效）
 setMode('none', -1)
+applyLayout()
 
 function tick() {
   view.render()
@@ -360,16 +444,22 @@ console.log(
   returnToRoot,
   openCourse,
   blankAction,
+  openLeft,
+  closeLeft,
+  applyLayout,
+  toggleRight,
   panel,
   hud,
   detail,
   miniCourses: MINI_COURSES,
   getLayout: () => ({
-    layout: layoutMode,
-    layoutBeforeFold,
-    layoutBeforeUser,
+    leftOpen,
+    rightOpen,
+    rightStack,
+    cardMi,
+    userOpen,
+    beforeAll: { ...beforeAll },
     bodyClass: document.body.className,
   }),
-  setLayout,
   getMode: () => ({ mode, modeId, lit: view.isInteractable }),
 }

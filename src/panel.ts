@@ -121,9 +121,7 @@ export function miniCourseCardHtml(mi: number, back = false): string {
       .map(i => `<span class="tag link" data-node="${i}">${NODES[i].name}</span>`)
       .join('')}</div>
     <div class="note">${
-      back
-        ? '点右上角 → ：折起左侧，回到纯右 1 / 右 2'
-        : '点右上角 ✕ ：关掉课程详情；Esc / 点空白 只折叠两栏'
+      back ? '点右上角 → ：折起左侧，回到右 1 / 右 2' : '点右上角 ✕ ：关掉课程详情'
     }</div>
   `
 }
@@ -408,6 +406,9 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
     // 列表行和展开块里的 chip 都带 data-node / data-course（closest 会先命中里面的 chip）
     const rn = el.closest<HTMLElement>('[data-node]')
     if (rn) {
+      // ★ 第三级：已经选中的那一行**再点一次什么都不做**（main 的 setMode 会直接 return）。
+      //   这里先短路，免得留下一个没被消费的 anchorTop，害得下一次重绘把行摆到错位置。
+      if (rn.classList.contains('active')) return
       // 记下点击位置：重绘后把新选中行放回这里，抵消上方旧详情块收起造成的跳动
       anchorTop = rn.getBoundingClientRect().top - s3.getBoundingClientRect().top
       return hooks.onSelectNode(Number(rn.dataset.node))

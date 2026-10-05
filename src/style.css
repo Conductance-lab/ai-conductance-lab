@@ -133,20 +133,67 @@ canvas { display: block; }
   overflow: clip;
   /* 图例/卡片要能点（#panel 自身是 pointer-events:none，不整体继承） */
   pointer-events: auto;
-  /* 退场/入场：先滑出窗口（visibility 延后到滑动结束），
-     回来时立即可见、再滑回来。节奏用全局 --slide，与右二严格一致。 */
-  transition: transform var(--slide), opacity .2s ease, visibility 0s linear 0s;
-}
-/* 左一滑出窗口左侧：整块向左移出（不是往下滑到右边去） */
-body.is-docked #panelBody {
+  /* ★ 左侧栏**默认折叠**（用户要求）：内容块滑出窗口左侧，Logo 与左侧把手留在原地。
+     退场/入场：滑出时 visibility 延后到滑动结束；回来时立即可见、再滑回来。
+     节奏用全局 --slide，与右侧严格一致。 */
   transform: translateX(calc(-100% - 48px));
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
   transition: transform var(--slide), opacity .2s ease, visibility 0s linear .34s;
 }
-/* 右一**向右滑出窗口**：旧布局的 rightout，现已废弃（点知识点不再隐藏右栏，
-   只改变左侧；右栏要变的是"清单↔卡片"，见 body.is-both）。 */
+/* 展开左侧（body.is-left）：内容块滑回来 */
+body.is-left #panelBody {
+  transform: none;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: transform var(--slide), opacity .2s ease, visibility 0s linear 0s;
+}
+
+/* ── ★ 两侧统一的「折叠把手」：贴在屏幕边缘中部的竖排小把手 ──
+   · 该侧收起时贴屏幕边缘（left/right: 0）；展开时跟着这一栏的**内边缘**走
+     （左栏 316；右栏看右栏排布，见下面 body.is-* 规则），位移用同一个 --slide，
+     所以看上去就是"跟着这一栏一起滑"。
+   · 两侧同尺寸 / 同玻璃 / 同箭头，只有朝向镜像 —— 这就是"统一标识"。
+   · 箭头指向 = 点击后这一栏要去的方向（指向内 = 收起，指向外 = 展开）。
+   ⚠ 两个把手都不在滑动层里（它们是常驻控件），收起后依然可见、可点。 */
+.rail {
+  position: fixed;
+  top: 50%;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 46px;
+  padding: 0;
+  color: #b6c6dc;
+  cursor: pointer;
+  border: 1px solid rgba(120, 160, 220, 0.28);
+  background: rgba(12, 18, 32, 0.42);
+  backdrop-filter: blur(10px) saturate(1.15);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  transition: left var(--slide), right var(--slide), background .14s, color .14s, border-color .14s, opacity .2s;
+}
+.rail:hover { color: #fff; background: rgba(20, 30, 50, 0.62); border-color: rgba(150, 190, 240, 0.5); }
+.rail:focus-visible { outline: 2px solid rgba(120, 200, 255, 0.75); outline-offset: 2px; }
+.rail .chev { width: 14px; height: 14px; transform: rotate(180deg); transition: transform .22s ease; }
+#railL { left: 0; border-left: 0; border-radius: 0 10px 10px 0; }
+#railR { right: 0; border-right: 0; border-radius: 10px 0 0 10px; }
+/* 展开时贴到这一栏的内边缘（316 = 16 + 300，即左栏右边缘） */
+body.is-left #railL { left: 316px; }
+body.is-left #railL .chev { transform: rotate(0deg); }
+/* 右栏内边缘随排布变：只有清单 → 911；清单+详情 → 601；详情占右1位 → 931 */
+body.is-right #railR { right: 336px; }
+body.is-right.is-pair #railR { right: 646px; }
+body.is-right.is-detail #railR { right: 316px; }
+body.is-right #railR .chev { transform: rotate(0deg); }
+/* 个人页大栏盖住了右半边（z-index 更高），把手先淡出 */
+body.is-user .rail { opacity: 0; pointer-events: none; }
+
+/* 右一**向右滑出窗口**：旧布局的 rightout 已删除（点知识点不再隐藏右栏，
+   右栏要变的是"清单 ↔ 详情卡"的排布，见 body.is-pair / body.is-detail）。 */
 
 /* 详情卡的排版：右二 #detail（独立的课）与左栏里就地展开的知识点详情 .nd 共用同一套。
    ⚠ 两者共用选择器组，别只改一半；新增容器也往这里加。 */
@@ -414,8 +461,10 @@ body.is-docked #panelBody {
 
 #hint {
   position: fixed;
-  /* 居中在"左右两块卡片之间的剩余区域"，避免压到任何一块；
-     两级栏（左栏贴到右侧）与个人大栏下，中缝只剩左边那一段，所以中心要再左移。 */
+  /* 居中在"两边卡片之间剩下的那条缝"里，避免压到任何一块。
+     ⚠ 每种布局占掉的宽度不同，下面按 leftOpen / rightOpen / rightStack 逐种算中心：
+       · 两边都在（左栏 16..316、右栏 911..1231）→ 缝 [316,911] 中心 613.5 = 50% − 10
+       其它情况见下面几条规则（都是 1247 宽下实测出来的偏移）。 */
   left: calc(50% - 10px);
   bottom: 14px;
   transform: translateX(-50%);
@@ -427,13 +476,15 @@ body.is-docked #panelBody {
   text-align: center;
   line-height: 1.6;
 }
-/* 两级栏 / 大栏 / 双状态：右侧整块（630 + 边距）都占掉了，中缝只剩 [0, 视口-646] */
-body.is-docked #hint,
-body.is-both #hint,
-body.is-user #hint { left: calc(50% - 323px); }
-/* 右一推出后：旧 rightout 的居中规则已删（该布局不存在了） */
-#panel.collapsed ~ #hint { left: 50%; }
-body.is-user #panel.collapsed ~ #hint { left: calc(50% - 323px); }
+/* 左栏收起（默认）：只剩右边那一块，缝 = [0, 911] */
+body:not(.is-left) #hint { left: calc(50% - 168px); }
+/* 右栏也收起（一键全部折叠）：两边都没有东西，居中 */
+body.is-folded #hint { left: 50%; }
+/* 清单 + 详情并列：右侧整块 630 被占，缝 = [0, 601]（左栏也在时是 [316,601]） */
+body.is-pair:not(.is-left) #hint { left: calc(50% - 323px); }
+body.is-left.is-pair #hint { left: calc(50% - 165px); }
+/* 详情占右 1 位：右边只占 [931,1231] */
+body.is-detail:not(.is-left) #hint { left: calc(50% - 158px); }
 
 /* ── 右上角悬浮卡片：用户状态 + 课列表 ──
    ★ 这里**没有整块大面板**：容器完全透明、不吃指针事件，
@@ -506,24 +557,21 @@ body.is-user #panel.collapsed ~ #hint { left: calc(50% - 323px); }
   display: flex;
   flex-direction: column;
   gap: 10px;
-  transition: transform var(--slide), opacity .2s ease, visibility 0s linear 0s;
-}
-
-/* 折叠态（body.is-folded）：默认态下点空白，左右两栏一起收起，只留两个角标。
-   个人页大栏（body.is-user）对侧栏的隐藏也用同一套写法（以下是共用规则）。 */
-body.is-folded #panelBody,
-body.is-folded #hudBody,
-body.is-user #panelBody,
-body.is-user #hudBody {
+  /* ★ 右侧栏默认**打开**（用户要求）：只有被"一键全部折叠"或把手收起时才向右滑出窗口
+     （body 上没 is-right 就是这个状态）。与左栏对称：连滑出距离都是 100% + 48px。 */
+  transform: translateX(calc(100% + 48px));
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
   transition: transform var(--slide), opacity .2s ease, visibility 0s linear .34s;
 }
-body.is-folded #panelBody,
-body.is-user #panelBody { transform: translateX(-26px); }
-body.is-folded #hudBody,
-body.is-user #hudBody { transform: translateX(26px); }
+body.is-right #hudBody {
+  transform: none;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: transform var(--slide), opacity .2s ease, visibility 0s linear 0s;
+}
 
 /* ①②③ 侧边栏顶部一行：两个入口胶囊（搜索钮已搬到页面顶部正中，见 .searchBtn） */
 #hud .hudTabs { flex: 0 0 auto; display: flex; gap: 8px; }
@@ -720,17 +768,19 @@ body.is-user #hudBody { transform: translateX(26px); }
 /* 课卡**不再展示简介**，选中也不改变高度（曾经用 cblurb 的 max-height 做展开，已完全撤掉）。
    简介仍然存在于数据里，只在右侧详情面板/左栏卡片那些“看详情”的地方出现。 */
 
-/* ══ 布局状态机（见 main.ts 的 setLayout）════════════════════════════════════
-   split ：默认。左一（#panel，贴左）+ 右一（#hud，贴右）。
-   docked：body.is-docked —— 进"右一右二"：
-           ① 左一（#panelBody）向**左滑出窗口**（Logo 留下）
-           ② 右一（#hud）**原样不动** —— 它本身没有被操作、内容也没重载，
-              所以不做任何放大/淡入，只把位置让给右二
-           ③ 右二（#detail）从**右一底下**向左滑出来，停在右一左边
-   rightout：body.is-right-out —— 左栏点类别 / 图中点知识点 / 标准课程态：
-           右一（#hudBody）向**右滑出窗口**，只留右上徒标（写法与左一对称）
-   user  ：body.is-user —— 个人页面大栏（#user）出现，宽 630 = 320 + 10 + 300，
-           正好盖住右一 + 右二 那块地方；左上 Logo 留下。 */
+/* ══ 布局状态机（见 main.ts 的 applyLayout）══════════════════════════════
+   ★ 两侧的显示状态**各自独立、持久保存**（用户要求）：折叠不改内容，展开也不重置。
+   三个开关：leftOpen（默认 false）+ rightOpen（默认 true）+ rightStack。
+
+   body.is-left  ：左栏展开（内容块从左滑回）。没有它 = 左栏收起（默认）。
+   body.is-right ：右栏展示。没有它 = 右栏也收起（"一键全部折叠"或点右侧把手）。
+   右栏三种排布（rightStack）：
+     · list      ：只有课程清单（默认）= "右 1"
+     · is-pair   ：清单 + 课程详情并列 —— 场景 A（在右 1 点课 → 右 2 从底下滑出，
+                   同时左 1 折叠）
+     · is-detail ：详情卡滑到**右 1 的位置**、真实清单向右滑出 —— 场景 B / C 的双状态
+                   （卡此时实质上是 U2 组件，但"真实右 1"里选中的仍是这门课，见点 7）
+   另有 body.is-folded（两侧都收起，只给提示条居中用）与 body.is-user（个人页大栏）。 */
 
 /* ① 右二：从右一底下向左滑出（body.is-docked）。
    起点 translateX(330px) = 从 right:346 推到 right:16 —— 正好叠在右一的位置上；
@@ -758,7 +808,8 @@ body.is-user #hudBody { transform: translateX(26px); }
   pointer-events: none;
   transition: transform var(--slide), opacity .2s ease, visibility 0s linear .34s;
 }
-body.is-docked #detail {
+/* 场景 A（body.is-pair）：从清单底下向左滑出来，停在清单左边 */
+body.is-pair #detail {
   opacity: 1;
   visibility: visible;
   transform: none;
@@ -766,18 +817,17 @@ body.is-docked #detail {
   transition: transform var(--slide), opacity .2s ease, visibility 0s linear 0s;
 }
 
-/* ★ 双状态（body.is-both）—— 左一（知识点）+ 右一'（课程介绍卡站在右栏的位置）：
+/* ★ 场景 B / C（body.is-detail）—— 左 1（知识点）+ 右 1 位上的课程详情：
    · 右栏里的**课程清单向右滑出**（连同它自己的 snap 滚动一起带走）
-   · 藏在右一底下的**课程卡滑到右一的位置**：基础位是 right:346，再 translateX(330px)
-     到位 right:16（= 右栏的右边缘）
-   两条 transform 用同一个 --slide、零延迟，所以看上去就是"一起向右滑"。 */
-body.is-both #hud .hudScroll {
+   · 课程卡滑到**右 1 的位置**：基础位 right:346 再 translateX(330px) → right:16
+   两条 transform 用同一个 --slide、零延迟，所以看上去就是"整体向右滑"。 */
+body.is-detail #hud .hudScroll {
   transform: translateX(calc(100% + 32px));
   opacity: 0;
   pointer-events: none;
   transition: transform var(--slide), opacity .2s ease;
 }
-body.is-both #detail {
+body.is-detail #detail {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;

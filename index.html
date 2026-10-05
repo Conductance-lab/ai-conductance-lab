@@ -10,7 +10,9 @@
     <div id="tooltip" class="hidden"></div>
     <!-- 左上角面板：头部（Logo）+ 三级导航（类别 → 课程 → 知识点）。
          三块 .screen 排成一条横向 track，靠 --i 在**面板内部**左右滑动（#navView 负责裁剪）；
-         每一层自己是一个纵向滚动容器。折叠逻辑保留在 panel.setCollapsed()，目前没有 UI 触发。 -->
+         每一层自己是一个纵向滚动容器。
+         ★ 这一栏**默认折叠**（内容块滑出窗口左侧，Logo 与左侧把手留在原地），
+           开合状态存在 main.ts 的 leftOpen 里，与内容状态（在哪一级）互不影响。 -->
     <aside id="panel">
       <div id="panelTop">
         <h1 id="logo" title="AICLASS.CENTER">
@@ -34,7 +36,20 @@
         <div id="crumbsBar"></div>
       </div>
     </aside>
-    <div id="hint">左键拖拽旋转 · 右键拖拽平移 · 滚轮缩放 · 触控板双指滑动：二维平移 · 双指捏合缩放 · 悬停看名字 · <b>点图例可筛选专业类</b> · 点击知识点：<b>前置保持本学科色</b>，下游更淡且略偏白 · <b>点空白 / Esc 只是折叠两栏</b>（不清空内容，回根目录请点状态条里的「类别」）</div>
+    <div id="hint">左键拖拽旋转 · 右键拖拽平移 · 滚轮缩放 · 触控板双指滑动：二维平移 · 双指捏合缩放 · 悬停看名字 · <b>点图例可筛选专业类</b> · 点击知识点：<b>前置保持本学科色</b>，下游更淡且略偏白 · <b>点空白 / Esc</b>：先取消选中回顶层，再点一次收起两栏、再点展开</div>
+    <!-- ★ 两侧统一的「折叠把手」：贴屏幕边缘中部的竖排小把手。
+         该侧收起时贴屏幕边缘，展开时贴到那一栏的内边缘（位移由 CSS 按 body 类驱动）。
+         雪佛龙箭头指向 = 点击后这一栏要去的方向（指向内=收起，指向外=展开）。 -->
+    <button type="button" id="railL" class="rail" title="展开 / 收起左侧栏" aria-label="展开或收起左侧栏">
+      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M15 4 7 12l8 8" />
+      </svg>
+    </button>
+    <button type="button" id="railR" class="rail" title="展开 / 收起右侧栏" aria-label="展开或收起右侧栏">
+      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M15 4 7 12l8 8" />
+      </svg>
+    </button>
     <!-- 页面顶部正中的搜索钮（不属于任何一栏）：外圈七色环 + 玻璃 + 放大镜，
          色环颜色由 hud.paintSearchRing(view.deckHex) 注入。 -->
     <div id="searchTop">
@@ -45,12 +60,13 @@
         </svg>
       </button>
     </div>
-    <!-- 右上角悬浮卡片：用户状态 + 课程列表。内容全部由 hud.ts 生成（见该文件顶部说明）。 -->
+    <!-- 右上角悬浮卡片：用户状态 + 课程列表。内容全部由 hud.ts 生成（见该文件顶部说明）。
+         ★ 这一栏**默认打开**；被收起时整块向右滑出窗口（右上徒标与右侧把手留在原地）。 -->
     <aside id="hud"></aside>
     <!-- 个人页面「大栏」：点右上角徽标进入，宽度 = 右一栏 + 右二栏。内容由 user.ts 生成。
          显隐由 CSS body.is-user + 过渡控制（不用 display 切换，否则关掉时会硬切闪一下）。 -->
     <aside id="user"></aside>
-    <!-- 右二（第二级）：在「右一右二」状态下从右一底下向左滑出来。内容由 detail.ts 生成。 -->
+    <!-- 课程详情卡（第二级）：在「右 1 右 2」状态下从清单底下向左滑出来。内容由 detail.ts 生成。 -->
     <aside id="detail"></aside>
     <script type="module" src="/src/main.ts"></script>
   </body>
