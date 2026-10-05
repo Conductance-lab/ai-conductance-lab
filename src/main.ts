@@ -174,5 +174,6 @@ console.log(
   view,
   setMode,
   clearAll,
+  panel,
   getMode: () => ({ mode, modeId, lit: view.isInteractable }),
 }

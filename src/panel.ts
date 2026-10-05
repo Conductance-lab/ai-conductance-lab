@@ -48,6 +48,13 @@ export type Panel = {
   showLegend(): void
   /** 图例当前激活的 chip（-1 = 全不激活） */
   setActiveDisc(di: number): void
+  /**
+   * 折叠 / 展开面板。
+   * ★ 目前**没有任何 UI 触发**（原来的折叠按钮已移除）：这项动效将来由入场/退场动画
+   *   在时间轴上调用 setCollapsed(true/false) 自动完成。面板只负责挂 `.collapsed` 类，
+   *   宽度过渡写在 CSS（#panel 的 transition）里。
+   */
+  setCollapsed(collapsed: boolean): void
   showNodeCard(i: number, roles: Uint8Array | null): void
   showDiscCard(di: number): void
   showCourseCard(ci: number): void
@@ -68,15 +75,10 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
   const card = document.getElementById('card')!
   const letters = document.querySelectorAll<HTMLElement>('#logo .l1 i')
 
-  // ── 折叠：收掉内容区，Logo 与按钮留在左上角 ──
-  const toggle = document.getElementById('panelToggle') as HTMLButtonElement
-  toggle.addEventListener('click', () => {
-    const collapsed = panel.classList.toggle('collapsed')
-    const tip = collapsed ? '展开面板' : '折叠面板'
-    toggle.textContent = collapsed ? '▶' : '◀'
-    toggle.title = tip
-    toggle.setAttribute('aria-label', tip)
-  })
+  // ── 折叠逻辑（保留，但没有 UI 触发）：将来由动画调用 setCollapsed() ──
+  function setCollapsed(collapsed: boolean): void {
+    panel.classList.toggle('collapsed', collapsed)
+  }
 
   // ── 图例：只列"实际用到的学科"（骨架有 92 个专业类，未收录的不占版面）──
   const used = new Set<number>()
@@ -129,6 +131,8 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
         el.classList.toggle('active', di >= 0 && Number(el.dataset.disc) === di)
       }
     },
+
+    setCollapsed,
 
     /** 知识点卡片 */
     showNodeCard(i, roles) {

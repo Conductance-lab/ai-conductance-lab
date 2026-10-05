@@ -8,15 +8,15 @@
   <body>
     <div id="app"></div>
     <div id="tooltip" class="hidden"></div>
-    <!-- 左上角面板：头部（Logo + 折叠按钮）+ 内容（图例 / 卡片 二选一，由 setMode 控制）。
-         整块只有 #panelBody 一个滚动容器；图例自身没有折叠/滚动逻辑。 -->
+    <!-- 左上角面板：头部（Logo）+ 内容（图例 / 卡片 二选一，由 setMode 控制）。
+         整块只有 #panelBody 一个滚动容器；图例自身没有折叠/滚动逻辑。
+         面板折叠逻辑保留在 panel.setCollapsed()，目前**没有 UI 触发**（将来由动画自动调用）。 -->
     <aside id="panel">
       <div id="panelTop">
         <h1 id="logo" title="AICLASS.CENTER">
           <span class="l1"><i>A</i><i>I</i><i>C</i><i>L</i><i>A</i><i>S</i><i>S</i><b class="dot">.</b></span>
           <span class="cen"><span>CEN</span><span>TER</span></span>
         </h1>
-        <button id="panelToggle" type="button" title="折叠面板" aria-label="折叠面板">◀</button>
       </div>
       <div id="panelBody">
         <div id="legend"></div>

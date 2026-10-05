@@ -44,58 +44,50 @@ canvas { display: block; }
   background: rgba(12, 18, 32, 0.4);
   backdrop-filter: blur(10px) saturate(1.15);
   box-shadow: 0 10px 34px rgba(0, 0, 0, 0.42);
+  overflow: hidden; /* 将来做「高度/宽度」折叠动画时，内容不会溢出卡片圆角 */
   transition: width .18s ease;
 }
-/* 折叠：放开 bottom（收缩成贴内容的小卡片），只留头部 */
+/* 折叠：放开 bottom（收缩成贴内容的小卡片）。
+   没有 UI 触发 —— 将来由入场/退场动画直接调 panel.setCollapsed() */
 #panel.collapsed { width: auto; bottom: auto; }
 #panel.collapsed #panelBody { display: none; }
 /* 头部与内容之间一条极淡的分隔线 */
 #panel:not(.collapsed) #panelTop { padding-bottom: 10px; border-bottom: 1px solid rgba(120, 160, 220, 0.14); }
 
-/* 头部：Logo + 折叠按钮 */
-#panelTop { display: flex; align-items: flex-start; gap: 10px; }
+/* 头部：只有 Logo（原来还有个折叠按钮，已移除 —— 折叠改由动画自动驱动） */
+#panelTop { display: flex; align-items: flex-start; }
+/* Logo：用 --logo-h 统一高度，保证「CEN/TER 两行合计」与「AICLASS.」严格等腰 */
 #logo {
+  --logo-h: 21px;
   margin: 0;
+  height: var(--logo-h);
   display: flex;
-  align-items: stretch; /* 右侧两行小字的高度 = 左侧大字的高度 */
+  align-items: stretch;
   gap: 5px;
   user-select: none;
 }
 #logo .l1 {
-  font-size: 21px;
+  font-size: var(--logo-h);
   font-weight: 700;
-  line-height: 1;
+  line-height: var(--logo-h);
   letter-spacing: 1.5px;
   white-space: nowrap;
 }
 #logo i { font-style: normal; } /* 七个字母的 color 由 main.ts 注入（与底盘扇区同序 + 掺白） */
 #logo .dot { color: #7d8ca3; }
-/* CENTER：两行小字贴在 AICLASS. 之后；字重与大字一致，两行合计高度 = 大字高度 */
+/* CENTER：两行小字贴在 AICLASS. 之后。字号正好是一半、两行各占一半高 →
+   合计高度与大写字母**严格一致**；小字加粗到 800，抵消字号变小带来的视觉变细 */
 #logo .cen {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  font-size: 10.5px;
-  font-weight: 700;
+  height: var(--logo-h);
+  font-size: calc(var(--logo-h) / 2);
+  font-weight: 800;
   line-height: 1;
   letter-spacing: 1.5px;
   color: #fff;
 }
-#panelToggle {
-  flex: 0 0 auto;
-  margin-left: auto;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border-radius: 6px;
-  border: 1px solid rgba(120, 160, 220, 0.3);
-  background: rgba(120, 160, 220, 0.12);
-  color: #cfe0ff;
-  font-size: 11px;
-  line-height: 1;
-  cursor: pointer;
-}
-#panelToggle:hover { background: rgba(120, 160, 220, 0.26); color: #fff; }
 
 /* 内容区（图例 / 卡片二选一）：**唯一**的滚动容器。
    ⚠ overflow-x 必须显式 hidden —— 只写 overflow-y:auto 时 overflow-x 会被算成 auto，
