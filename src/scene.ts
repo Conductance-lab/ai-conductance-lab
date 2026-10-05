@@ -69,11 +69,21 @@ const CAM_AZIM = (36 * Math.PI) / 180
 const CAM_ELEV = (11 * Math.PI) / 180
 // ── 星辰模式（点顶部星芒）──
 /**
- * 上升距离 = 全览距离 × 它。它只改**机位与 target 的 Y**，角度/距离/焦段一点不动 ——
- * 所以看上去是"原地上上升"，树沉下去、人穿过星野往上去（用户要求）。
+ * ★ 星辰机位三件套（用户要求："摄像机上升 / 与 target 距离变小 / 视角向上看（平视偏上）"）：
+ *   进入时把 rig 整体放到
+ *     · target 沿 +Y 抬 STAR_RISE_FACTOR × 全览距离（上升）
+ *     · 相机沿 STAR_ELEV 退到 STAR_DIST_FACTOR × 原距离（**距离变小 = 拉近**）
+ *     · STAR_ELEV 取**负值** → 相机落在 target 下方 → 视线朝上（平视偏上）
+ *   三件事同时动，画面里树沉到下方只剩树冠、其余是星野 —— "向上穿梭"的观感就在这。
+ *   ★ 退出同一条缓动反向跑回 `starHome`（进之前记下的机位），所以是**逐项复原**，不是近似。
  */
-const RISE_FACTOR = 0.55
-/** 升上去时两层星野的尺寸放大比例（"略微加一点"，0.18 = 18%） */
+const STAR_RISE_FACTOR = 0.42
+const STAR_DIST_FACTOR = 0.55
+const STAR_ELEV = (-7 * Math.PI) / 180
+/** 秒：进 / 出星辰模式的缓动时长 */
+const STAR_DUR = 2.4
+const STAR_BACK_DUR = 1.6
+/** 星野在星辰模式里放大多少（0.18 = 18%，"略微加一点"） */
 const STAR_BOOST = 0.18
 /** 缓入缓出（三次）。侧栏那套 cubic-bezier(.33,1,.68,1) 起步太急，镜头要更柔和 */
 function easeInOut(t: number): number {
@@ -275,6 +285,8 @@ export class View {
     pts: readonly number[] | null
     /** 重算时的画幅目标（聚焦 = FOCUS_FIT_MAX，全览 = FIT_NODE_MAX） */
     maxTarget: number
+    /** 这趟的缓动时长（秒）：聚焦 = MOVE_DUR，星辰模式进/出 = STAR_DUR / STAR_BACK_DUR */
+    dur: number
     /** 登记时的自由带标识（变了说明侧栏还在动） */
     bandKey: number
   } | null = null
@@ -286,18 +298,17 @@ export class View {
   private readonly tmpAxis = new THREE.Vector3()
   /** 上一帧的自由带标识（用来判断锚点是否已经停稳，见 applyMove） */
   private lastBandKey = -1
-  /** 两层星野（星辰模式会把它们略微放大一点，见 applyLift） */
+  /** 两层星野（星辰模式会把它们略微放大一点，见 applyStarBoost） */
   private readonly starLayers: { pts: THREE.Points; baseSize: number }[] = []
   /**
-   * 星辰模式：整个 rig（机位 + target）沿 +Y 的当前位移。
-   * ★ 只施加"两次位移之差"（applyLift），所以它不会和聚焦/缩放/平移抢相机 ——
-   *   那三个都只写绝对位置，而这里只补增量。
+   * 星辰模式：
+   *   · `starHome` = 进入前记下的机位（target / 方向 / 距离），退出时**逐项**跑回去；
+   *   · `starBoost` = 星野放大进度 0~1（只影响两层 Points 的 size，不动相机）；
+   *   · 机位变化本身走 `startMove`（同一条缓入缓出 / 同样的方向插值），这里只管星野。
    */
-  private liftNow = 0
-  private liftApplied = 0
-  private liftAnim = { t0: 0, dur: 0, from: 0, to: 0 }
-  /** 本次上升的目标距离（用来把 liftNow 归一化成 0~1，驱动星野放大） */
-  private riseDist = 0
+  private starHome: { target: THREE.Vector3; dir: THREE.Vector3; dist: number } | null = null
+  private starBoost = 0
+  private starAnim = { t0: 0, dur: 0, from: 0, to: 0 }
   /** fitDistance 里的临时向量（每帧可能调，避免反复分配） */
   private readonly tmpFit = new THREE.Vector3()
   /**
@@ -1337,13 +1348,14 @@ export class View {
     return new THREE.Vector3(px * ce, se, pz * ce)
   }
 
-  /** 从**当前机位**缓动到 (center 沿 dir 距离 dist)，缓入缓出 MOVE_DUR */
+  /** 从**当前机位**缓动到 (center 沿 dir 距离 dist)，缓入缓出；dur 默认 MOVE_DUR（聚焦用） */
   private startMove(
     center: THREE.Vector3,
     dir: THREE.Vector3,
     dist: number,
     pts: readonly number[] | null = null,
     maxTarget: number = FIT_NODE_MAX,
+    dur: number = MOVE_DUR,
   ): void {
     const c = this.controls
     // 目的距离可能远小于当前 minDistance（贴得很近的一簇），先把范围放开，
@@ -1362,6 +1374,7 @@ export class View {
       toD: Math.max(1e-3, dist),
       pts,
       maxTarget,
+      dur,
       bandKey: this.bandKey(),
     }
     this.zoomTarget = 0 // 别和滚轮缩放的阻尼打架
@@ -1410,7 +1423,7 @@ export class View {
       c.maxDistance = Math.max(c.maxDistance, m.toD * 1.2)
     }
     this.lastBandKey = key
-    const p = (performance.now() - m.t0) / 1000 / MOVE_DUR
+    const p = (performance.now() - m.t0) / 1000 / m.dur
     const e = easeInOut(p < 0 ? 0 : p > 1 ? 1 : p)
     c.target.lerpVectors(m.fromT, m.toT, e)
     this.slerpDir(m.fromDir, m.toDir, e, this.tmpB)
@@ -1426,43 +1439,64 @@ export class View {
   }
 
   /**
-   * ★ 星辰模式（点顶部星芒）：**只把整个 rig 沿 +Y 平移** —— 机位与 target 同步位移，
-   *   角度、距离、焦段全不变，所以看上去就是"原地上上升、往星辰里穿过去"。
-   *   进来的话上升 RISE_FACTOR × 全览距离，出去回到 0（都是缓入缓出）。
+   * ★ 星辰模式（点顶部星芒）：**目标上移 + 距离拉近 + 视线朝上** 三件事一起动
+   *   （参数见 STAR_* 常量），整条走同一条缓入缓出；退出时沿原路跑回 `starHome`，
+   *   所以是**逐项复原**而不是近似。焦段（camera.fov）全程不动。
    */
   setStars(on: boolean): void {
-    if (on) this.riseDist = (this.frameDist || 300) * RISE_FACTOR
-    this.move = null // 别和聚焦缓动抢相机
+    const c = this.controls
+    if (on) {
+      const cur = this.tmpA.copy(this.camera.position).sub(c.target)
+      this.starHome = {
+        target: c.target.clone(),
+        dir: cur.clone().divideScalar(cur.length() || 1),
+        dist: cur.length() || 1,
+      }
+      // 方位角不变，只把俯角翻到 STAR_ELEV（负值 = 相机在 target 下方 = 抬头看）
+      const azimuth = Math.atan2(this.starHome.dir.x, this.starHome.dir.z)
+      const to = this.starHome.target.clone()
+      to.y += (this.frameDist || 300) * STAR_RISE_FACTOR
+      this.startMove(
+        to,
+        this.dirFrom(azimuth, STAR_ELEV, this.tmpB),
+        this.starHome.dist * STAR_DIST_FACTOR,
+        null,
+        FIT_NODE_MAX,
+        STAR_DUR,
+      )
+    } else if (this.starHome) {
+      this.startMove(
+        this.starHome.target,
+        this.starHome.dir,
+        this.starHome.dist,
+        null,
+        FIT_NODE_MAX,
+        STAR_BACK_DUR,
+      )
+    }
+    this.starAnim = {
+      t0: performance.now(),
+      dur: on ? STAR_DUR : STAR_BACK_DUR,
+      from: this.starBoost,
+      to: on ? 1 : 0,
+    }
     this.zoomTarget = 0
     this.panPending.set(0, 0, 0)
-    this.liftAnim = {
-      t0: performance.now(),
-      dur: on ? 2.4 : 1.6,
-      from: this.liftNow,
-      to: on ? this.riseDist : 0,
-    }
   }
 
-  /** 每帧推进 rig 抬升（在 controls.update() 之后、渲染之前调） */
-  private applyLift(): void {
-    const a = this.liftAnim
+  /** 每帧推进星野放大（只改两层 Points 的 size，不碰相机） */
+  private applyStarBoost(): void {
+    const a = this.starAnim
     if (!a.dur) return
     const p = (performance.now() - a.t0) / 1000 / a.dur
     const e = easeInOut(p < 0 ? 0 : p > 1 ? 1 : p)
-    this.liftNow = a.from + (a.to - a.from) * e
+    this.starBoost = a.from + (a.to - a.from) * e
     if (p >= 1) {
-      this.liftNow = a.to
+      this.starBoost = a.to
       a.dur = 0
     }
-    const d = this.liftNow - this.liftApplied
-    if (d === 0) return
-    this.camera.position.y += d
-    this.controls.target.y += d
-    this.liftApplied = this.liftNow
-    // 星野跟着略微放大（0 → STAR_BOOST）："穿梭"时星星看起来更近、更密
-    const nx = this.riseDist > 0 ? Math.min(1, Math.max(0, this.liftNow / this.riseDist)) : 0
     for (const s of this.starLayers) {
-      ;(s.pts.material as THREE.PointsMaterial).size = s.baseSize * (1 + STAR_BOOST * nx)
+      ;(s.pts.material as THREE.PointsMaterial).size = s.baseSize * (1 + STAR_BOOST * this.starBoost)
     }
   }
 
@@ -1470,13 +1504,13 @@ export class View {
    * 按当前锚点重新全览（首屏用）。
    *   instant=true  瞬时到位（首屏 / 用户主动重取景）；
    *   instant=false 缓入缓出 —— 给"自由带还在变"的场合（例如布局入场动画期间）。
-   * ⚠ 它会写绝对机位，所以顺便把星辰模式的抬升归零（否则 liftApplied 与实际位置不一致）。
+   * ⚠ 它会写绝对机位，所以顺便把星辰模式记下的"老家"清掉（否则退出时会跑回一个旧机位）。
    */
   reframe(instant = true): void {
     this.cancelFocus()
-    this.liftNow = 0
-    this.liftApplied = 0
-    this.liftAnim.dur = 0
+    this.starHome = null
+    this.starBoost = 0
+    this.starAnim.dur = 0
     this.frameCamera(instant)
   }
 
@@ -1694,7 +1728,7 @@ export class View {
     this.controls.update()
     this.applyDampedZoom()
     this.applyMove()
-    this.applyLift()
+    this.applyStarBoost()
     this.applyDampedPan()
     this.applyPan()
     this.renderer.render(this.scene, this.camera)

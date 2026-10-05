@@ -838,14 +838,29 @@ body.is-ask #hint { opacity: 0; transition: opacity .24s ease; }
     0 0 26px rgba(94, 234, 212, 0.14);
 }
 /* 与搜索钮同一颗四角星芒，闪烁节奏也复用同一个 keyframes（视觉延续） */
+/* ★ 它同时是"收回星辰"的按钮（点它 = Esc 的语义） */
 .askSpark {
   flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #cfe6ff;
+  cursor: pointer;
+  transition: background .16s ease, color .16s ease;
+}
+.askSpark:hover { background: rgba(120, 200, 255, 0.16); color: #fff; }
+.askSpark svg {
   width: 17px;
   height: 17px;
-  color: #cfe6ff;
   animation: sparkTwinkle 2.7s ease-in-out infinite;
 }
-.askSpark svg { display: block; width: 100%; height: 100%; }
+.askSpark svg { display: block; }
 .askIn {
   flex: 1 1 auto;
   min-width: 0;

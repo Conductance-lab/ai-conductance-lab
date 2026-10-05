@@ -76,13 +76,14 @@ export function createAsk(hooks: AskHooks): Ask {
   const panel = document.getElementById('askPanel')!
 
   // ── 提问条：星芒 + 输入 + 语音 + 确定 + 收起 ──
+  // ★ 前面那颗星芒也是**按钮**：点它 = 收回星辰（用户要求"重新点击后可自动恢复"）
   bar.innerHTML = `
     <div class="askRow">
-      <span class="askSpark" aria-hidden="true">
+      <button type="button" class="askSpark" title="收回星辰（Esc）" aria-label="收回星辰">
         <svg viewBox="0 0 24 24" fill="none">
           <path d="${SPARK_PATH}" fill="currentColor" />
         </svg>
-      </span>
+      </button>
       <input class="askIn" type="text" autocomplete="off" spellcheck="false"
              placeholder="想探索什么？说说你今天想学的东西…" aria-label="向 AI 提问" />
       <button type="button" class="askMic" title="语音输入（未接入）" aria-label="语音输入">
@@ -150,6 +151,7 @@ export function createAsk(hooks: AskHooks): Ask {
   }
 
   goBtn.addEventListener('click', () => send(input.value))
+  bar.querySelector<HTMLButtonElement>('.askSpark')!.addEventListener('click', () => hooks.onClose())
   bar.querySelector<HTMLButtonElement>('.askMic')!.addEventListener('click', () => hooks.onVoice())
   bar.querySelector<HTMLButtonElement>('.askX')!.addEventListener('click', () => hooks.onClose())
   input.addEventListener('keydown', e => {
