@@ -78,6 +78,36 @@ document.getElementById('legendToggle')!.addEventListener('click', () => {
   document.getElementById('legendArrow')!.textContent = legendEl.classList.contains('collapsed') ? '▸' : '▾'
 })
 
+// ── 侧栏（左上角卡片式浮层）──
+// Logo：七个字母用七个根方向的颜色，但**不按底盘顺序** —— 按"相邻两字母视觉差异最大"重排
+// （即"错位"），每个颜色再掺 22% 白，大字不那么刺眼。
+// LOGO_ORDER 是 deckHex 的下标排列：社会黄绿 / 几何品红 / 生命翠绿 / 艺术红 / 数字蓝 / 语言黄 / 物质紫。
+// 依据：redmean RGB 距离取全排列最优（7! 穷举）——相邻最小距离 106（原顺序）→ 328，
+// 且六个相邻距离落在 328~369 很均匀（掺白 22% 后测量）。改调色板后重跑这个口径即可。
+const LOGO_ORDER = [0, 3, 5, 6, 2, 1, 4]
+const LOGO_WHITE = 0.22
+function lighten(hex: string): string {
+  const n = parseInt(hex.slice(1), 16)
+  const to = (v: number) => Math.round(v + (255 - v) * LOGO_WHITE).toString(16).padStart(2, '0')
+  return `#${to((n >> 16) & 255)}${to((n >> 8) & 255)}${to(n & 255)}`
+}
+const sideEl = document.getElementById('side')!
+const logoLetters = document.querySelectorAll<HTMLElement>('#logo .l1 i')
+LOGO_ORDER.forEach((src, k) => {
+  const el = logoLetters[k]
+  const hex = view.deckHex[src]
+  if (el && hex) el.style.color = lighten(hex)
+})
+// 折叠：把内容区收掉，Logo（与这个按钮）留在左上角
+const sideToggle = document.getElementById('sideToggle') as HTMLButtonElement
+sideToggle.addEventListener('click', () => {
+  const collapsed = sideEl.classList.toggle('collapsed')
+  const tip = collapsed ? '展开面板' : '折叠面板'
+  sideToggle.textContent = collapsed ? '▶' : '◀'
+  sideToggle.title = tip
+  sideToggle.setAttribute('aria-label', tip)
+})
+
 // ── 状态 ──
 const tooltip = document.getElementById('tooltip')!
 const card = document.getElementById('card')!
@@ -214,6 +244,8 @@ function setMode(next: ViewMode, id: number) {
   for (const el of legendEl.querySelectorAll('.chip')) {
     el.classList.toggle('active', inDisc && Number((el as HTMLElement).dataset.disc) === id)
   }
+  // 图例与卡片**同时只显示一个**：全局默认（无选择）显示图例；一旦选中，图例让位给卡片
+  legendBox.classList.toggle('hidden', next !== 'none')
   if (next === 'node') showCard(id)
   else if (next === 'disc') showDiscCard(id)
   else if (next === 'course') showCourseCard(id)

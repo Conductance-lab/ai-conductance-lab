@@ -211,6 +211,8 @@ export class View {
   // ── 底盘（七个根方向）──
   /** 扇形顺序 = 角向顺序；deckRoots[k] 对应第 k 个扇区 */
   private deckRoots: number[] = []
+  /** 七个方向的**颜色**，顺序 = 底盘扇区顺序（即角向顺序）；给 UI（侧栏 Logo 字母）用 */
+  readonly deckHex: string[] = []
   /** 节点 → 属于哪个根（deckRoots 的下标）；-1 = 未归属 */
   private rootOf!: Int32Array
   /** 节点 → 若本身是根，则是它的扇区下标；否则 -1 */
@@ -374,6 +376,9 @@ export class View {
   private buildRootIndex() {
     const g = this.g
     this.deckRoots = g.roots.slice().sort((a, b) => this.meta.t0[a] - this.meta.t0[b])
+    // 同顺序导出颜色：侧栏 Logo 的七个字母要"和七个根方向的颜色一致"
+    this.deckHex.length = 0
+    for (const r of this.deckRoots) this.deckHex.push(ROOT_DOMAIN[NODES[r].id]?.color ?? '#8fa6c4')
     this.rootOf = new Int32Array(g.n).fill(-1)
     this.rootSlotOf = new Int32Array(g.n).fill(-1)
     const stack: number[] = []

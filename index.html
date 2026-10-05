@@ -8,8 +8,20 @@
   <body>
     <div id="app"></div>
     <div id="tooltip" class="hidden"></div>
-    <aside id="card" class="hidden"></aside>
-    <div id="legend"></div>
+    <!-- 左侧边栏：Logo + （图例 + 卡片）一栏；可向左折叠，折叠后只剩 Logo -->
+    <aside id="side">
+      <div id="sideTop">
+        <h1 id="logo" title="AICLASS.CENTER">
+          <span class="l1"><i>A</i><i>I</i><i>C</i><i>L</i><i>A</i><i>S</i><i>S</i><b class="dot">.</b></span>
+          <span class="cen"><span>CEN</span><span>TER</span></span>
+        </h1>
+        <button id="sideToggle" type="button" title="折叠侧栏" aria-label="折叠侧栏">◀</button>
+      </div>
+      <div id="sideBody">
+        <div id="legend"></div>
+        <aside id="card" class="hidden"></aside>
+      </div>
+    </aside>
     <div id="hint">左键拖拽旋转 · 右键拖拽平移 · 滚轮缩放 · 触控板双指滑动：二维平移 · 双指捏合缩放 · 悬停看名字 · <b>点图例可筛选专业类</b> · 点击知识点：<b>前置保持本学科色</b>，下游更淡且略偏白 · Esc 取消</div>
     <script type="module" src="/src/main.ts"></script>
   </body>
