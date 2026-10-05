@@ -24,6 +24,7 @@ import {
   NODE_DISC,
   NODE_DISCS,
   discIndex,
+  disciplineNameOf,
 } from './data'
 import type { Graph } from './graph'
 import { R_COURSE, R_DOWN, R_RELATED, R_SELF, R_UP } from './graph'
@@ -63,14 +64,17 @@ export type Panel = {
   showLegend(): void
   /** 第 1 层：某专业类的课程列表 */
   showDiscCourses(di: number): void
-  /** 第 2 层：某课程的知识点列表（sel ≥ 0 时标出选中的知识点） */
+  /** 第 2 层：某课程的知识点列表（sel ≥ 0 时标出该知识点并在它下面展开详情） */
   showCourseNodes(ci: number, sel?: number): void
-  /** 第 2 层：按知识点反查它所在的课再展示 */
-  showNode(i: number): void
+  /** 第 2 层：按知识点反查它所在的课再展示（roles 用来分前置/下游/同课程/关联） */
+  showNode(i: number, roles: Uint8Array | null): void
 }
 
 /** Logo 大字掺白比例：七个颜色不跟底盘抢眼 */
 const LOGO_WHITE = 0.22
+
+/** 知识点详情里每一类相关项最多列这么多（其余用「…还有 N 个」带过） */
+const MAX_REL = 24
 
 function lighten(hex: string): string {
   const n = parseInt(hex.slice(1), 16)
@@ -193,8 +197,61 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
     moreOpen = false
   }
 
+  /**
+   * 选中知识点的详情 —— **就地展开在它那一行下面**（不再另开"左二"栏）。
+   * 左栏永远只有一个：列表本身，选中的那行高亮（标识）+ 紧跟一段它的相关内容。
+   * ★ roles 是 main.ts 用 rolesOf() 算好的"每个节点相对选中点的角色"，
+   *   直接按角色分组最简单（与画布上的配色同源，看到的就是图里高亮的那批）。
+   * 每组最多列 MAX_REL 个 chip，剩下的用「…还有 N 个」带过。
+   */
+  function nodeInfoHtml(i: number, roles: Uint8Array | null): string {
+    const up: number[] = []
+    const down: number[] = []
+    const same: number[] = []
+    const rel: number[] = []
+    if (roles) {
+      for (let k = 0; k < roles.length; k++) {
+        const r = roles[k]
+        if (r === R_UP) up.push(k)
+        else if (r === R_DOWN) down.push(k)
+        else if (r === R_COURSE) same.push(k)
+        else if (r === R_RELATED) rel.push(k)
+      }
+    }
+    const chips = (list: number[]): string => {
+      const head = list
+        .slice(0, MAX_REL)
+        .map(
+          k =>
+            `<span class="tag link" data-node="${k}"><i class="sw" style="background:${DISC_HEX[NODE_DISC[k]]}"></i>${NODES[k].name}</span>`,
+        )
+      const rest = list.length - head.length
+      if (rest > 0) head.push(`<span class="tag rest">…还有 ${rest} 个</span>`)
+      return head.join('')
+    }
+    const section = (title: string, list: number[]): string =>
+      list.length ? `<div class="ltitle">${title} · ${list.length}</div><div class="tags">${chips(list)}</div>` : ''
+    const courses = NODE_COURSES[i]
+      .map(ci => `<span class="tag link" data-course="${ci}">${COURSES[ci].name}</span>`)
+      .join('')
+    return `<div class="nd">
+      <div class="en">${NODES[i].nameEn}</div>
+      <div class="tags">${NODES[i].tags.map(tg => `<span class="tag">${tg}</span>`).join('')}</div>
+      <div class="meta">学科：${NODES[i].disciplines.map(disciplineNameOf).join(' / ')}</div>
+      <div class="ltitle">所属课程</div>
+      <div class="tags">${courses}</div>
+      <div class="counts">前置：<b>${up.length}</b> 个 · 下游：<b>${down.length}</b> 个<br/>
+        同课程：<b>${same.length}</b> 个${rel.length ? ` · 关联：<b>${rel.length}</b> 个` : ''}</div>
+      ${section('前置（要先学会）', up)}
+      ${section('下游（学会后能到）', down)}
+      ${section('同课程知识点', same)}
+      ${section('关联知识点', rel)}
+      <div class="note">点相关知识点可直接切换 · 点画布空白或 Esc 取消</div>
+    </div>`
+  }
+
   /** 第 2 层（知识点列表）的实际绘制 */
-  function renderNodes(ci: number, sel: number): void {
+  function renderNodes(ci: number, sel: number, roles: Uint8Array | null): void {
     const members = COURSE_MEMBERS[ci]
     let dmin = Infinity
     let dmax = -1
@@ -202,13 +259,13 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
       if (g.depth[i] < dmin) dmin = g.depth[i]
       if (g.depth[i] > dmax) dmax = g.depth[i]
     }
-    // 前置/下游/同课程这些数字现在归左二（#nodeDetail）了，这里只留列表本身
     s3.innerHTML = `
       <div class="stat">知识点 <b>${members.length}</b> 个 · 深度 <b>d${dmin} ~ d${dmax}</b></div>
       <div class="rows">${members
         .map(
           i =>
-            `<div class="row${i === sel ? ' active' : ''}" data-node="${i}"><i class="dotc" style="background:${DISC_HEX[NODE_DISC[i]]}"></i><span class="nm">${NODES[i].name}</span></div>`,
+            `<div class="row${i === sel ? ' active' : ''}" data-node="${i}"><i class="dotc" style="background:${DISC_HEX[NODE_DISC[i]]}"></i><span class="nm">${NODES[i].name}</span></div>` +
+            (i === sel ? nodeInfoHtml(i, roles) : ''),
         )
         .join('')}</div>
     `
@@ -221,8 +278,13 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
       const or = on.getBoundingClientRect()
       const sr = s3.getBoundingClientRect()
       const pad = 6
-      const d = or.top < sr.top ? or.top - sr.top - pad : or.bottom > sr.bottom ? or.bottom - sr.bottom + pad : 0
-      if (d) s3.scrollTop += d
+      if (sel >= 0) {
+        // 选中行下面跟着详情块：把这一行顶到可视区顶部，保证详情一眼就能看到
+        s3.scrollTop += or.top - sr.top - pad
+      } else {
+        const d = or.top < sr.top ? or.top - sr.top - pad : or.bottom > sr.bottom ? or.bottom - sr.bottom + pad : 0
+        if (d) s3.scrollTop += d
+      }
     }
     // 状态条不在这一屏里，单独画（此时 level 已经是 2）
     renderCrumbs(COURSES[ci].name)
@@ -262,10 +324,11 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
     }
     const cd = el.closest<HTMLElement>('.cb[data-disc]')
     if (cd) return hooks.onSelectDisc(Number(cd.dataset.disc))
-    const rc = el.closest<HTMLElement>('.row[data-course]')
-    if (rc) return hooks.onSelectCourse(Number(rc.dataset.course))
-    const rn = el.closest<HTMLElement>('.row[data-node]')
+    // 列表行和展开块里的 chip 都带 data-node / data-course（closest 会先命中里面的 chip）
+    const rn = el.closest<HTMLElement>('[data-node]')
     if (rn) return hooks.onSelectNode(Number(rn.dataset.node))
+    const rc = el.closest<HTMLElement>('[data-course]')
+    if (rc) return hooks.onSelectCourse(Number(rc.dataset.course))
   })
 
   return {
@@ -320,18 +383,18 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
       setCourse(ci)
       curSel = sel
       go(2) // 先定层（renderCrumbs 要靠它判断画几格）
-      renderNodes(ci, sel)
+      renderNodes(ci, sel, null)
       s3.scrollTop = 0
     },
 
     /** 第 2 层：从知识点反查它所在的课（当前这门课就含它则不换课） */
-    showNode(i) {
+    showNode(i, roles) {
       const ci = curCourse >= 0 && NODE_COURSES[i].includes(curCourse) ? curCourse : (NODE_COURSES[i][0] ?? -1)
       if (ci < 0) return
       setCourse(ci)
       curSel = i
       go(2) // 同上：先定层再画（renderNodes 里会画状态条）
-      renderNodes(ci, i)
+      renderNodes(ci, i, roles)
     },
   }
 }
