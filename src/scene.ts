@@ -72,16 +72,22 @@ const CAM_ELEV = (11 * Math.PI) / 180
  * ★ 星辰机位三件套（用户要求："摄像机上升 / 与 target 距离变小 / 视角向上看（平视偏上）"）：
  *   进入时把 rig 整体放到
  *     · target 沿 +Y 抬 STAR_RISE_FACTOR × 全览距离（上升）
- *     · 相机退到 **固定的** STAR_DIST 世界单位（**距离变小 = 拉近**；
- *       用户明确：不是"原距离的几成"，就是一个固定的、比较近的值，≈100）
+ *     · 相机沿 STAR_ELEV 退到 STAR_DIST_FACTOR × 原距离（**距离变小 = 拉近**）
  *     · STAR_ELEV 取**负值** → 相机落在 target 下方 → 视线朝上（平视偏上）
  *   三件事同时动，画面里树沉到下方只剩树冠、其余是星野 —— "向上穿梭"的观感就在这。
  *   ★ 退出同一条缓动反向跑回 `starHome`（进之前记下的机位），所以是**逐项复原**，不是近似。
  */
 const STAR_RISE_FACTOR = 0.42
-/** 星辰模式下相机与 target 的**固定**距离（世界单位，越近越有"钻进星野"的感觉） */
-const STAR_DIST = 100
+const STAR_DIST_FACTOR = 0.55
 const STAR_ELEV = (-7 * Math.PI) / 180
+/**
+ * ★★ 硬性约束（用户要求）：**机位的 Y 必须高于树的最高点**。
+ *   "手感抬升"（STAR_RISE_FACTOR × 全览距离）在窗口很大时全览距离会变小，
+ *   可能让机位落到树顶之下，所以再算一个**下界**取较大者：
+ *     camY = tgtY + sin(STAR_ELEV)·dist  ≥  树顶 + STAR_CLEAR × 树的垂直高
+ *   留 5% 树高作余量（实测树高 289，即高出基点 ~14）。
+ */
+const STAR_CLEAR = 0.05
 /** 秒：进 / 出星辰模式的缓动时长 */
 const STAR_DUR = 2.4
 const STAR_BACK_DUR = 1.6
@@ -311,6 +317,13 @@ export class View {
   private starHome: { target: THREE.Vector3; dir: THREE.Vector3; dist: number } | null = null
   private starBoost = 0
   private starAnim = { t0: 0, dur: 0, from: 0, to: 0 }
+  /**
+   * 树的包围盒 Y 极值（frameCamera 里记下）。
+   * ★ “星辰模式机位必须高于树顶”这个**硬性要求**靠它，不能拿全览距离代替 ——
+   *   全览距离随窗口大小变，窗口一大就变小，机位会落到树顶之下。
+   */
+  private treeTopY = -Infinity
+  private treeSpanY = 0
   /** fitDistance 里的临时向量（每帧可能调，避免反复分配） */
   private readonly tmpFit = new THREE.Vector3()
   /**
@@ -1033,6 +1046,9 @@ export class View {
       nodes.push(x, y, z)
     }
     const center = box.getCenter(new THREE.Vector3())
+    // 记下树顶 / 树高："星辰模式机位必须高于树顶"的硬性下界要用（见 setStars）
+    this.treeTopY = box.max.y
+    this.treeSpanY = Math.max(1e-3, box.max.y - box.min.y)
     const dir = this.viewDir(this.tmpB)
     const dist = this.fitDistance(nodes, center, dir)
     this.frameDist = dist
@@ -1456,12 +1472,21 @@ export class View {
       }
       // 方位角不变，只把俯角翻到 STAR_ELEV（负值 = 相机在 target 下方 = 抬头看）
       const azimuth = Math.atan2(this.starHome.dir.x, this.starHome.dir.z)
+      const dist = this.starHome.dist * STAR_DIST_FACTOR
+      // ★ 抬升量 = max(手感值, 硬性下界)：下界保证 camY = tgtY + sin(STAR_ELEV)·dist
+      //   一定高于树顶（+5% 树高余量）。用了树的包围盒（不是全览距离），
+      //   所以即使窗口变大/全览距离变小、或中途 resize 过，这条约束都成立。
+      const needY =
+        this.treeTopY +
+        this.treeSpanY * STAR_CLEAR -
+        this.starHome.target.y -
+        Math.sin(STAR_ELEV) * dist
       const to = this.starHome.target.clone()
-      to.y += (this.frameDist || 300) * STAR_RISE_FACTOR
+      to.y += Math.max((this.frameDist || 300) * STAR_RISE_FACTOR, needY)
       this.startMove(
         to,
         this.dirFrom(azimuth, STAR_ELEV, this.tmpB),
-        STAR_DIST,
+        dist,
         null,
         FIT_NODE_MAX,
         STAR_DUR,
