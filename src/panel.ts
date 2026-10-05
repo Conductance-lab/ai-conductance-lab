@@ -144,31 +144,30 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
   }
 
   /**
-   * 面包屑：**固定三段 + 小箭头**（过长用省略号，见 CSS 的 .cb）。
-   *   ① 专业类（涉及多个则换成「专业类更多」，点开展开全部）
-   *   ② 课程名（还没选具体课程时是暗色的「课程」= 当前位置）
-   *   ③ 知识点名（同上）
+   * 面包屑：**固定三格 + 小箭头**（过长用省略号，见 CSS 的 .cb）。
+   *   ① 类别（该专业类所属的门类，如 工学）—— 纯标签，不可点：
+   *      点它等于回图例，会顺手清掉三维高亮，容易误操作。
+   *   ② 专业类（涉及多个则换成「专业类更多」，点开展开全部；点它回到该类的课程列表）
+   *   ③ 课程（还没选具体课程时是暗色的「课程」= 当前正在浏览的层级）
+   * ★ 知识点**不进面包屑**（用户要求）：选中的那个知识点由下方列表里的高亮行表示。
    */
-  function crumbBar(courseName: string | null, nodeName: string | null): string {
+  function crumbBar(courseName: string | null): string {
     const multi = curDiscs.length > 1
-    const first = multi
+    const group = GROUPS.find(gr => gr.code === DISCIPLINES[lastDisc].group)
+    const cat = `<span class="cb cat">${group ? group.name : ''}</span>`
+    const disc = multi
       ? `<span class="cb more" data-more="1">专业类更多<i>${curDiscs.length}</i></span>`
       : `<span class="cb link" data-disc="${lastDisc}">${DISCIPLINES[lastDisc].name}</span>`
-    const second = courseName
-      ? `<span class="cb link" data-course="${curCourse}">${courseName}</span>`
-      : `<span class="cb ph">课程</span>`
-    const third = nodeName
-      ? `<span class="cb cur">${nodeName}</span>`
-      : level === 2
-        ? `<span class="cb ph">知识点</span>`
-        : `<span class="cb dim">知识点</span>`
+    const course = courseName
+      ? `<span class="cb last cur">${courseName}</span>`
+      : `<span class="cb last ph">课程</span>`
     const more =
       multi && moreOpen
         ? `<div class="moreList">${curDiscs
             .map(d => `<span class="cb link" data-disc="${d}">${DISCIPLINES[d].name}</span>`)
             .join('')}</div>`
         : ''
-    return `<div class="crumbs">${first}<i class="arw"></i>${second}<i class="arw"></i>${third}</div>${more}`
+    return `<div class="crumbs">${cat}<i class="arw"></i>${disc}<i class="arw"></i>${course}</div>${more}`
   }
 
   /** 只重画面包屑（展开/收起「专业类更多」不重画整屏） */
@@ -177,10 +176,9 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
     const old = host.querySelector('.crumbs')
     if (!old) return
     const courseName = level === 2 && curCourse >= 0 ? COURSES[curCourse].name : null
-    const nodeName = level === 2 && curSel >= 0 ? NODES[curSel].name : null
     const oldMore = host.querySelector('.moreList') // 旧的展开列表要一起换掉，否则会残留/重复
     const tmp = document.createElement('div')
-    tmp.innerHTML = crumbBar(courseName, nodeName)
+    tmp.innerHTML = crumbBar(courseName)
     const frag = document.createDocumentFragment()
     while (tmp.firstChild) frag.appendChild(tmp.firstChild)
     old.parentElement!.insertBefore(frag, old)
@@ -211,7 +209,7 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
       for (let k = 0; k < roles.length; k++) if (roles[k] === R_UP) up++
     }
     s3.innerHTML = `
-      ${crumbBar(COURSES[ci].name, sel >= 0 ? NODES[sel].name : null)}
+      ${crumbBar(COURSES[ci].name)}
       <div class="stat">知识点 <b>${members.length}</b> 个 · 深度 <b>d${dmin} ~ d${dmax}</b></div>
       ${
         sel >= 0
@@ -272,8 +270,6 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
     }
     const cd = el.closest<HTMLElement>('.cb[data-disc]')
     if (cd) return hooks.onSelectDisc(Number(cd.dataset.disc))
-    const cc = el.closest<HTMLElement>('.cb[data-course]')
-    if (cc) return hooks.onSelectCourse(Number(cc.dataset.course))
     const rc = el.closest<HTMLElement>('.row[data-course]')
     if (rc) return hooks.onSelectCourse(Number(rc.dataset.course))
     const rn = el.closest<HTMLElement>('.row[data-node]')
@@ -313,7 +309,7 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
       for (const i of members) for (const c of NODE_COURSES[i]) byCourse.set(c, (byCourse.get(c) ?? 0) + 1)
       const list = [...byCourse.entries()].sort((a, b) => b[1] - a[1])
       s2.innerHTML = `
-        ${crumbBar(null, null)}
+        ${crumbBar(null)}
         <div class="stat">知识点 <b>${members.length}</b> 个 · 分布在 <b>${list.length}</b> 门课程</div>
         <div class="rows">${list
           .map(
