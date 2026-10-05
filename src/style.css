@@ -217,8 +217,8 @@ body.is-right-out #hudBody {
    —— 左栏永远只有一栏：列表本身 + 选中行的标识 + 紧跟它的详情块。
    展开动画：0 → 真实内容高度（--ndh 由 panel.ts 量好后写进来，见 renderNodes）。 */
 @keyframes ndOpen {
-  from { max-height: 0; opacity: 0; transform: translateY(-3px); }
-  to { max-height: var(--ndh, 420px); opacity: 1; transform: none; }
+  from { max-height: 0; opacity: 0; padding-top: 0; padding-bottom: 0; transform: translateY(-3px); }
+  to { max-height: var(--ndh, 420px); opacity: 1; padding-top: 7px; padding-bottom: 8px; transform: none; }
 }
 .nd {
   /* -3px 吃掉 .rows 的 flex gap，让它看起来是"那条行的展开"而不是另一块 */
@@ -231,6 +231,19 @@ body.is-right-out #hudBody {
   overflow: hidden; /* 动画期间把内容裁在正在长高的盒子里（动画结束后 max-height 回 none，不会真的裁） */
 }
 .nd.open { animation: ndOpen .36s cubic-bezier(.33, 1, .68, 1); }
+/* 切换知识点时，旧块先克隆一份留原位、渐地收到 0 高（
+   否则它一瞬间消失，下面的内容会跳一下，看着就是错位） */
+@keyframes ndClose {
+  from { max-height: var(--ndh, 420px); opacity: 1; }
+  /* ⚠ 必须把 padding 也收到 0：box-sizing: border-box 下 max-height:0 最小只能到"内边距"（这里是 15px），
+     不收的话旧块动画完了还会留一条 15px 的空隙 */
+  to { max-height: 0; opacity: 0; padding-top: 0; padding-bottom: 0; }
+}
+.nd.ghost {
+  margin: -3px 0 0; /* 不留底部空隙 */
+  pointer-events: none; /* 它里面的 chip 不能点（完整克隆过来的） */
+  animation: ndClose .36s cubic-bezier(.33, 1, .68, 1) forwards;
+}
 /* 详情块里的 chip 比右二那张卡再紧凑一档（左栏窄、名字长，一行常常只放得下一个） */
 .nd .tags { gap: 4px; margin-top: 5px; }
 .nd .tag { padding: 1px 7px; font-size: 10.5px; }

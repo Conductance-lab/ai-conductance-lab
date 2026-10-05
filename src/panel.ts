@@ -140,6 +140,15 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
   let curSel = -1 // 当前标出的知识点（-1 = 没选）
   let curDiscs: number[] = [] // 当前课涉及的专业类（>1 时显示「专业类更多」）
   let moreOpen = false // 「专业类更多」展开与否
+  /**
+   * ★ 展开/收起的「视觉锚点」：在面板里点某个东西（行 / 详情块里的 chip）时，
+   *   记下它相对列表视口的 y；重绘后把**新选中的行**放回同一个位置。
+   *   不这么做的话：旧的详情块（在上面）被整体重建时瞬间消失 → 下面的内容向上跳一下，
+   *   然后再被新块推下去，看着就是"错位"。（-1 = 没有锚点，用默认策略）
+   */
+  let anchorTop = -1
+  /** 上一次"按行"动画的 rAF 句柄（连点时要取消，否则两个循环互相较劲） */
+  let holdId = 0
 
   /** 滑到第 k 层（CSS 里 --i 决定 track 的位移） */
   function go(k: number): void {
@@ -247,8 +256,31 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
     </div>`
   }
 
+  /**
+   * ★ 把某个元素按在列表视口的固定位置上（持续 ms 毫秒）。
+   *   为什么要逐帧跟：切换知识点时旧详情块是**渐地收起**的，
+   *   一次性补偿只能抵消开始那一瞬，随着它变矮，被点的行仍会慢慢漂。
+   *   （只改 s3.scrollTop，不动任何祖先，所以不会重演"裁剪窗口被滚偏"那个坑）
+   */
+  function holdAnchor(rowEl: HTMLElement, target: number, ms: number): void {
+    cancelAnimationFrame(holdId)
+    const t0 = performance.now()
+    const step = () => {
+      const d = rowEl.getBoundingClientRect().top - s3.getBoundingClientRect().top - target
+      if (Math.abs(d) > 0.5) s3.scrollTop += d
+      if (performance.now() - t0 < ms) holdId = requestAnimationFrame(step)
+    }
+    holdId = requestAnimationFrame(step)
+  }
+
   /** 第 2 层（知识点列表）的实际绘制 */
   function renderNodes(ci: number, sel: number, roles: Uint8Array | null): void {
+    // ★ 切换知识点时，把**旧的详情块克隆一份**插回原位、加上 .ghost —— 它自己渐地收到 0 高。
+    //   直接重建 HTML 会让旧块"瞬间消失"，下面内容一下子跳上去，看着就是错位。
+    const prevNd = s3.querySelector<HTMLElement>('.nd')
+    const prevSel = prevNd ? Number((prevNd.previousElementSibling as HTMLElement | null)?.dataset.node) : NaN
+    const ghost = prevNd && Number.isFinite(prevSel) && prevSel !== sel ? (prevNd.cloneNode(true) as HTMLElement) : null
+    const ghostH = ghost ? Math.ceil(prevNd!.getBoundingClientRect().height) : 0
     const members = COURSE_MEMBERS[ci]
     let dmin = Infinity
     let dmax = -1
@@ -266,30 +298,47 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
         )
         .join('')}</div>
     `
-    // ★ 展开动画：把真实内容高度量出来写成 --ndh，再加 .open 触发 max-height 0 → --ndh 的过渡。
-    //   两件事在同一个任务里（量高度会强制 reflow），所以页面不会先以完整高度闪一帧。
-    const nd = s3.querySelector<HTMLElement>('.nd')
-    if (nd) {
-      nd.style.setProperty('--ndh', `${Math.ceil(nd.getBoundingClientRect().height)}px`)
-      nd.classList.add('open')
+    // 旧块（幽灵）插回它原来那一行后面。它只是视觉效果：pointer-events 在 CSS 里关掉了。
+    // ⚠ 换课后 prevSel 可能不在新列表里 → 找不到就丢，不影响功能。
+    if (ghost) {
+      const prevRow = s3.querySelector<HTMLElement>(`.row[data-node="${prevSel}"]`)
+      if (prevRow) {
+        ghost.classList.add('ghost')
+        ghost.style.setProperty('--ndh', `${ghostH}px`)
+        prevRow.insertAdjacentElement('afterend', ghost)
+      }
     }
-    // 选中的那行滚进视野。
+    // ★ 展开动画：把真实内容高度量出来写成 --ndh，再加 .open 触发 max-height 0 → --ndh 的过渡。
+    //   （必须量在加 .open 之前 —— 那时 max-height 还是 none，量到的就是真实高度）
+    //   ⚠ 要用 :not(.ghost) 取新块，否则可能拿到插在前面的那个收起的旧块
+    const nd = s3.querySelector<HTMLElement>('.nd:not(.ghost)')
+    if (nd) nd.style.setProperty('--ndh', `${Math.ceil(nd.getBoundingClientRect().height)}px`)
+    // 选中的那行滚进视野 / 回到锚点。
     // ⚠ 绝不用 `scrollIntoView`：它会把**所有可滚动祖先**一起滚，而 #navView / #panelBody 是
     //   装着 300% 宽 track 的裁剪窗口，被滚一次就永久偏移（没有滚动条可滚回来）→
     //   表现为"左栏整块空白、点什么都没反应、取消选中也回不到图例"。只能自己算 s3 的 scrollTop。
+    const anchor = anchorTop
+    anchorTop = -1 // 一次性：只有紧接着这次重绘的那个点击才算数
     const on = s3.querySelector<HTMLElement>('.row.active')
     if (on) {
-      const or = on.getBoundingClientRect()
       const sr = s3.getBoundingClientRect()
-      const pad = 6
-      if (sel >= 0) {
-        // 选中行下面跟着详情块：把这一行顶到可视区顶部，保证详情一眼就能看到
-        s3.scrollTop += or.top - sr.top - pad
+      const rowTop = on.getBoundingClientRect().top - sr.top
+      // 目标位置：面板内点击 → 回到\"刚才点的位置\"；从画布点的 → 顶到最上（留 6px）贴合视线
+      const target = anchor >= 0 ? Math.min(anchor, Math.max(0, s3.clientHeight - 100)) : sel >= 0 ? 6 : -1
+      if (target >= 0) {
+        s3.scrollTop += rowTop - target
+        // ★ 旧块是\"渐渐收起\"的，光靠一次性补偿会随着它变矮而漂移 → 动画期间一直按住这一行。
+        //   （没地方可滚时会被浏览器夹到 0，那时内容必然上移，只能靠动画本身平滑）
+        holdAnchor(on, target, 480)
       } else {
+        const or = on.getBoundingClientRect()
+        const pad = 6
         const d = or.top < sr.top ? or.top - sr.top - pad : or.bottom > sr.bottom ? or.bottom - sr.bottom + pad : 0
         if (d) s3.scrollTop += d
       }
     }
+    // 位置定好了再开始动画（动画只改 max-height，不影响上面的行）
+    nd?.classList.add('open')
     // 状态条不在这一屏里，单独画（此时 level 已经是 2）
     renderCrumbs(COURSES[ci].name)
   }
@@ -330,9 +379,16 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
     if (cd) return hooks.onSelectDisc(Number(cd.dataset.disc))
     // 列表行和展开块里的 chip 都带 data-node / data-course（closest 会先命中里面的 chip）
     const rn = el.closest<HTMLElement>('[data-node]')
-    if (rn) return hooks.onSelectNode(Number(rn.dataset.node))
+    if (rn) {
+      // 记下点击位置：重绘后把新选中行放回这里，抵消上方旧详情块收起造成的跳动
+      anchorTop = rn.getBoundingClientRect().top - s3.getBoundingClientRect().top
+      return hooks.onSelectNode(Number(rn.dataset.node))
+    }
     const rc = el.closest<HTMLElement>('[data-course]')
-    if (rc) return hooks.onSelectCourse(Number(rc.dataset.course))
+    if (rc) {
+      anchorTop = -1 // 换课 = 整个列表都变了，没有"同一个位置"可锚
+      return hooks.onSelectCourse(Number(rc.dataset.course))
+    }
   })
 
   return {
@@ -386,6 +442,7 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
     showCourseNodes(ci, sel = -1) {
       setCourse(ci)
       curSel = sel
+      anchorTop = -1 // 整个列表都换了，没有可锚的位置
       go(2) // 先定层（renderCrumbs 要靠它判断画几格）
       renderNodes(ci, sel, null)
       s3.scrollTop = 0
@@ -393,10 +450,13 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
 
     /** 第 2 层：从知识点反查它所在的课（当前这门课就含它则不换课） */
     showNode(i, roles) {
-      const ci = curCourse >= 0 && NODE_COURSES[i].includes(curCourse) ? curCourse : (NODE_COURSES[i][0] ?? -1)
+      const same = curCourse >= 0 && NODE_COURSES[i].includes(curCourse)
+      const ci = same ? curCourse : (NODE_COURSES[i][0] ?? -1)
       if (ci < 0) return
       setCourse(ci)
       curSel = i
+      // 换了课就等于换了整个列表，锚点没意义（否则会把无关的行摆到刚才的位置上）
+      if (!same) anchorTop = -1
       go(2) // 同上：先定层再画（renderNodes 里会画状态条）
       renderNodes(ci, i, roles)
     },
