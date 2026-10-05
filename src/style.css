@@ -58,7 +58,7 @@ canvas { display: block; }
 #panelTop { display: flex; align-items: flex-start; }
 /* Logo：用 --logo-h 统一高度，保证「CEN/TER 两行合计」与「AICLASS.」严格等腰 */
 #logo {
-  --logo-h: 26px;
+  --logo-h: 30px;
   margin: 0;
   height: var(--logo-h);
   display: flex;
@@ -78,22 +78,22 @@ canvas { display: block; }
 /* CENTER：两行小字，对齐口径 = **字形墨迹**（不是行盒）与大写字母严丝合缝：
    上沿 = AICLASS 大写顶，下沿 = 大写基线。
    为什么会错位：行盒按字体 ascent/descent 居中，而大写字高比 em 盒矮得多，
-   所以「行盒对齐」≠「墨迹对齐」——之前用 line-height=--logo-h/2 让两行盒填满 26px，
-   结果两行墨迹合计 20.5px > 大写 17.7px，上下各露出去一截。
+   所以「行盒对齐」≠「墨迹对齐」——之前用 line-height=--logo-h/2 让两行盒填满整个高度，
+   结果两行墨迹合计比大写高一截，上下各露出去。
    现在改为「两行盒紧贴（负行距）+ 整体下移」：
-   实测口径（Chrome DPR 1.75 像素真值，logo 盒内）：AICLASS 26px 大写墨迹 4.98→22.68（高 17.7）；
-   font-size 13.4 + line-height 9.75 + padding-top 3.85 → CENTER 两行墨迹 4.98→22.68，顶差 0、底差 0，
-   行间墨迹间隙 ≈1.1px。
+   实测口径（Chrome DPR 1.75 像素真值，logo 盒内）：--logo-h=30 → AICLASS 大写墨迹 6.11→27.22（高 21.11）；
+   font-size 14.3 + line-height 12.11 + padding-top 4.4 → CENTER 两行墨迹 6.11→27.22，顶差 0、底差 0，
+   行间墨迹间隙 2.22px（26px 时只有 1.1px，看着像连在一起，所以把字号整体抬到 30px）。
    ⚠ 这三个数是按 "Segoe UI" 的字形度量标定的；换字体族必须重新标定（墨迹对齐无法用纯 CSS 表达）。 */
 #logo .cen {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
   height: var(--logo-h);
-  padding-top: 3.85px;
-  font-size: 13.4px;
+  padding-top: 4.4px;
+  font-size: 14.3px;
   font-weight: 800;
-  line-height: 9.75px;
+  line-height: 12.11px;
   letter-spacing: 1.5px;
   color: #fff;
 }
