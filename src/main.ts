@@ -62,6 +62,10 @@ const panel = createPanel(g, {
   onSelectDisc: di => setMode('disc', di),
   onSelectCourse: ci => setMode('course', ci),
   onSelectNode: i => setMode('node', i),
+  // 点面板空白：与点画布空白同义 —— 有选中就取消（左栏随之退回整体图例）
+  onBlank: () => {
+    if (mode !== 'none') clearAll()
+  },
 })
 panel.paintLogo(view.deckHex)
 
@@ -250,9 +254,10 @@ canvas.addEventListener('click', e => {
   // ★ 穿透灰色节点：点到灰点等于点到空白
   const i = view.pick(e.clientX, e.clientY, true)
   if (i >= 0) return setMode('node', i)
-  // 空白处：有选中就取消选中；本来就什么都没选（默认态）→ 折叠 / 展开两栏
+  // 空白处：有选中就取消选中（左栏随之退回整体图例）。
+  // ⚠ 默认态（本来就没选）**什么都不做** —— 曾经是"点空白收起两栏"，但那会让左栏整块
+  //   变空白（没有可见的恢复入口），用户明确反馈不合理，已去掉（state/CSS 保留，可一行加回）。
   if (mode !== 'none') clearAll()
-  else setLayout(layoutMode === 'folded' ? 'split' : 'folded')
 })
 
 window.addEventListener('keydown', e => {

@@ -45,6 +45,11 @@ export type PanelHooks = {
   onSelectCourse(ci: number): void
   /** 点知识点行 */
   onSelectNode(i: number): void
+  /**
+   * 点在面板的空白处（没命中任何可点元素）——
+   * 语义与"点画布空白"一致：调用方见到有选中就取消选中（左栏随之退回整体图例）。
+   */
+  onBlank(): void
 }
 
 export type Panel = {
@@ -117,6 +122,7 @@ export function miniCourseCardHtml(mi: number): string {
 export function createPanel(g: Graph, hooks: PanelHooks): Panel {
   const panel = document.getElementById('panel')!
   const panelBody = document.getElementById('panelBody')!
+  const navView = document.getElementById('navView')!
   const track = document.getElementById('navTrack')!
   const legend = document.getElementById('legend')!
   const s2 = document.getElementById('scrCourses')!
@@ -135,6 +141,11 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
   function go(k: number): void {
     level = k
     track.style.setProperty('--i', String(k))
+    // ★ 这两个是 300% 宽 track 的**裁剪窗口**（不是滚动容器）。万一被谁滚过，
+    //   它们没有滚动条、用户永远滚不回来 → 左栏看起来"整块空白、点什么都没反应"。
+    //   每次换层都归零，既是自愈也是保险。
+    navView.scrollLeft = 0
+    panelBody.scrollLeft = 0
   }
 
   /**
@@ -219,9 +230,18 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
         )
         .join('')}</div>
     `
-    // 选中的那行滚进视野（只滚这一屏，不动页面）
+    // 选中的那行滚进视野。
+    // ⚠ 绝不用 `scrollIntoView`：它会把**所有可滚动祖先**一起滚，而 #navView / #panelBody 是
+    //   装着 300% 宽 track 的裁剪窗口，被滚一次就永久偏移（没有滚动条可滚回来）→
+    //   表现为"左栏整块空白、点什么都没反应、取消选中也回不到图例"。只能自己算 s3 的 scrollTop。
     const on = s3.querySelector<HTMLElement>('.row.active')
-    if (on) on.scrollIntoView({ block: 'nearest' })
+    if (on) {
+      const or = on.getBoundingClientRect()
+      const sr = s3.getBoundingClientRect()
+      const pad = 6
+      const d = or.top < sr.top ? or.top - sr.top - pad : or.bottom > sr.bottom ? or.bottom - sr.bottom + pad : 0
+      if (d) s3.scrollTop += d
+    }
   }
 
   // ── 折叠逻辑（保留，但没有 UI 触发）：将来由动画调用 setCollapsed() ──
@@ -243,7 +263,7 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
     return chips ? `<div class="g"><span class="gname">${grp.name}</span><span class="chips">${chips}</span></div>` : ''
   }).join('')
 
-  // 事件全部委托：图例 chip、面包屑、课程行、知识点行
+  // 事件全部委托：图例 chip、面包屑、课程行、知识点行；都没命中 = 点空白
   panelBody.addEventListener('click', e => {
     const el = e.target as HTMLElement
     const chip = el.closest<HTMLElement>('.chip[data-disc]')
@@ -261,6 +281,8 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
     if (rc) return hooks.onSelectCourse(Number(rc.dataset.course))
     const rn = el.closest<HTMLElement>('.row[data-node]')
     if (rn) return hooks.onSelectNode(Number(rn.dataset.node))
+    // 空白处（面包屑那条只是文字，不算）——与点画布空白同义
+    if (!el.closest('.crumbs')) hooks.onBlank()
   })
 
   return {

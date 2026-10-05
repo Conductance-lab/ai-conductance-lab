@@ -123,7 +123,12 @@ canvas { display: block; }
   background: rgba(12, 18, 32, 0.4);
   backdrop-filter: blur(10px) saturate(1.15);
   box-shadow: 0 10px 34px rgba(0, 0, 0, 0.42);
+  /* ★ overflow: clip（而不是 hidden）：clip 连"可编程滚动"都不允许。
+     hidden 也算滚动容器，`scrollIntoView` 之类会把装着 300% track 的这层横向滚偏，
+     而它没有滚动条、用户永远滚不回来 → 左栏整块空白。clip 从根上断掉这条路。
+     先写 hidden 再写 clip：老浏览器不认 clip 时退回 hidden。 */
   overflow: hidden;
+  overflow: clip;
   /* 图例/卡片要能点（#panel 自身是 pointer-events:none，不整体继承） */
   pointer-events: auto;
   /* 退场/入场：先滑出窗口（visibility 延后到滑动结束），
@@ -207,7 +212,9 @@ body.is-right-out #hudBody {
 #navView {
   flex: 1 1 auto;
   min-height: 0;
+  /* ★ 同 #panelBody：必须是 clip，不能只是 hidden（否则会被 scrollIntoView 滚偏且回不来） */
   overflow: hidden;
+  overflow: clip;
 }
 #navTrack {
   --i: 0;
