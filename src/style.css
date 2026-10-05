@@ -34,7 +34,7 @@ canvas { display: block; }
   top: 16px;
   bottom: 16px; /* 高度撑满视口：内容多少都保持同一条整栏 */
   z-index: 10;
-  width: 260px;
+  width: 272px;
   display: flex;
   flex-direction: column;
   padding: 14px 14px 12px;
@@ -136,7 +136,10 @@ canvas { display: block; }
 /* 图例：纯内容，没有折叠、没有内滚动（整块由 #panelBody 滚） */
 #legend { font-size: 11px; line-height: 1.7; color: #b6c6dc; }
 #legend .g { display: flex; gap: 8px; align-items: baseline; margin-top: 4px; }
-#legend .gname { flex: 0 0 30px; opacity: .5; }
+/* 学科名（哲学 / 经济学 / 教育学 …）**不许折行**：
+   原来写死 flex: 0 0 30px，而 11px 字体的 3 个汉字要 33px → "经济学"被挤成两行。
+   改成按内容占宽（min-width 保证两字/三字名左边界对齐）。 */
+#legend .gname { flex: 0 0 auto; min-width: 34px; white-space: nowrap; opacity: .5; }
 #legend .chips { display: flex; flex-wrap: wrap; gap: 1px 10px; min-width: 0; }
 #legend .chip { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 #legend .chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
@@ -162,9 +165,9 @@ canvas { display: block; }
 
 #hint {
   position: fixed;
-  /* 居中在"浮层右侧的剩余区域"，避免压到浮层；浮层折叠后回到视口正中。
-     146px = 浮层左间距 16 + 宽度 260 / 2 */
-  left: calc(50% + 146px);
+  /* 居中在"面板右侧的剩余区域"，避免压到面板；面板折叠后回到视口正中。
+     152px = 面板左间距 16 + 宽度 272 / 2 */
+  left: calc(50% + 152px);
   bottom: 14px;
   transform: translateX(-50%);
   z-index: 10;
