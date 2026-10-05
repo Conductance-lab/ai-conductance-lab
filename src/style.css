@@ -504,18 +504,8 @@ body.is-user #hudBody { transform: translateX(26px); }
 #hud .nums { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px; margin-top: 6px; font-size: 11px; color: #a9bcd6; }
 #hud .nums b { color: #e6ecf5; font-variant-numeric: tabular-nums; }
 #hud .nums .dot { color: #55657d; }
-
-/* 简介：默认收起（max-height 0），选中才展开 —— 卡片随之变高，取消选中变回原样 */
-#hud .cblurb { max-height: 0; overflow: hidden; transition: max-height .26s ease; }
-#hud .course.active .cblurb { max-height: 120px; }
-#hud .cblurbIn {
-  padding: 9px 10px 11px;
-  border-top: 1px solid rgba(120, 160, 220, 0.16);
-  font-size: 11px;
-  line-height: 1.55;
-  color: #93a8c4;
-}
-#hud .course.active .cblurbIn { color: #9dc9c0; }
+/* 课卡**不再展示简介**，选中也不改变高度（曾经用 cblurb 的 max-height 做展开，已完全撤掉）。
+   简介仍然存在于数据里，只在右侧详情面板/左栏卡片那些“看详情”的地方出现。 */
 
 /* ══ 布局状态机（见 main.ts 的 setLayout）════════════════════════════════════
    split ：默认。左一（#panel，贴左）+ 右一（#hud，贴右）。

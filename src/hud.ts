@@ -48,8 +48,9 @@ export function createHud(hooks: HudHooks): Hud {
   const card = (c: (typeof MINI_COURSES)[number], mi: number) => {
     const kn = MINI_MEMBERS[mi].length
     const has = enrolled.has(mi)
-    // 横向小卡：左 4:3 封面（悬浮/选中才浮出两个按钮）+ 右文字；简介默认收起，选中才展开。
-    // ★ 没有角标、不写"已高亮"——选中状态靠左边渐变竖条 + 青色描边表达。
+    // 横向小卡：左 4:3 封面（悬浮/选中才浮出两个按钮）+ 右文字。
+    // ★ 卡片里**不放简介**、选中也**不改高度**（只加 .active 高亮）。
+    //   简介只在右侧详情面板 / 左栏卡片那种“看详情”的地方出现。
     return `<div class="course${mi === active ? ' active' : ''}" role="button" tabindex="0" data-mi="${mi}">
       <div class="crow">
         <div class="coverWrap">
@@ -69,7 +70,6 @@ export function createHud(hooks: HudHooks): Hud {
           </div>
         </div>
       </div>
-      <div class="cblurb"><div class="cblurbIn">${c.blurb}</div></div>
     </div>`
   }
 
