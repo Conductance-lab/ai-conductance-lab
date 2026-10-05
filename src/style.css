@@ -1,4 +1,7 @@
 * { box-sizing: border-box; }
+/* ★ 全局共享的"滑动"节奏：左一退出与右二滑出**必须用同一个值**，
+   这样两段才会同时起步、同时到站（用户要求"直接同时出现、不延后"）。 */
+:root { --slide: .34s cubic-bezier(.33, 1, .68, 1); }
 html, body { margin: 0; height: 100%; background: #0b0f1a; overflow: hidden; }
 body { font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; color: #e6ecf5; }
 #app { position: fixed; inset: 0; }
@@ -114,8 +117,9 @@ canvas { display: block; }
   box-shadow: 0 10px 34px rgba(0, 0, 0, 0.42);
   overflow-y: auto;
   overflow-x: hidden;
-  /* 退场/入场：先滑出窗口（visibility 延后到滑动结束），回来时立即可见、再滑回来 */
-  transition: transform .3s cubic-bezier(.4, 0, .2, 1), opacity .22s ease, visibility 0s linear 0s;
+  /* 退场/入场：先滑出窗口（visibility 延后到滑动结束），
+     回来时立即可见、再滑回来。节奏用全局 --slide，与右二严格一致。 */
+  transition: transform var(--slide), opacity .2s ease, visibility 0s linear 0s;
 }
 /* 左一滑出窗口左侧：整块向左移出（不是往下滑到右边去） */
 body.is-docked #panelBody {
@@ -123,7 +127,7 @@ body.is-docked #panelBody {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: transform .3s cubic-bezier(.4, 0, .2, 1), opacity .26s ease, visibility 0s linear .3s;
+  transition: transform var(--slide), opacity .2s ease, visibility 0s linear .34s;
 }
 
 /* 卡片：复用外层卡片底，这里只要排版（✕ 关闭需要定位上下文）。
@@ -300,20 +304,24 @@ body.is-user #panel.collapsed ~ #hint { left: calc(50% - 323px); }
   display: flex;
   flex-direction: column;
   gap: 10px;
-  transition: transform .26s cubic-bezier(.4, 0, .2, 1), opacity .2s ease, visibility 0s linear 0s;
+  transition: transform var(--slide), opacity .2s ease, visibility 0s linear 0s;
 }
 
-/* ── 折叠态（body.is-folded）：在默认态下点空白，左右两栏一起收起，只留两个角标 ──
-   左一向左缩、右一向右缩，都用 visibility 延时在动完之后才隐藏。 */
+/* 折叠态（body.is-folded）：默认态下点空白，左右两栏一起收起，只留两个角标。
+   个人页大栏（body.is-user）对侧栏的隐藏也用同一套写法（以下是共用规则）。 */
 body.is-folded #panelBody,
-body.is-folded #hudBody {
+body.is-folded #hudBody,
+body.is-user #panelBody,
+body.is-user #hudBody {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: transform .26s cubic-bezier(.4, 0, .2, 1), opacity .2s ease, visibility 0s linear .26s;
+  transition: transform var(--slide), opacity .2s ease, visibility 0s linear .34s;
 }
-body.is-folded #panelBody { transform: translateX(-26px); }
-body.is-folded #hudBody { transform: translateX(26px); }
+body.is-folded #panelBody,
+body.is-user #panelBody { transform: translateX(-26px); }
+body.is-folded #hudBody,
+body.is-user #hudBody { transform: translateX(26px); }
 
 /* ② 两个入口胶囊（也是独立小块，不做成一整条 tab 栏） */
 #hud .hudTabs { flex: 0 0 auto; display: flex; gap: 8px; }
@@ -477,7 +485,8 @@ body.is-folded #hudBody { transform: translateX(26px); }
 
 /* ③ 右二：从右一底下向左滑出。
    起点 translateX(330px) = 从 right:346 推到 right:16 —— 正好叠在右一的位置上；
-   z-index 9 < #hud 的 10 → 它真的在右一"底下"（不是浮在上面）。 */
+   z-index 9 < #hud 的 10 → 它真的在右一"底下"（不是浮在上面）。
+   ★ 节奏与左一退出**完全一致**（同 --slide、零延迟），两边同起同止。 */
 #detail {
   position: fixed;
   right: 346px; /* = 16 + 320 + 10：紧贴右一左边 */
@@ -497,14 +506,14 @@ body.is-folded #hudBody { transform: translateX(26px); }
   visibility: hidden;
   transform: translateX(330px) scale(.98);
   pointer-events: none;
-  transition: transform .3s cubic-bezier(.4, 0, .2, 1) .2s, opacity .24s ease .2s, visibility 0s linear .5s;
+  transition: transform var(--slide), opacity .2s ease, visibility 0s linear .34s;
 }
 body.is-docked #detail {
   opacity: 1;
   visibility: visible;
   transform: none;
   pointer-events: auto;
-  transition: transform .36s cubic-bezier(.34, 1.08, .36, 1) .16s, opacity .22s ease .16s, visibility 0s linear 0s;
+  transition: transform var(--slide), opacity .2s ease, visibility 0s linear 0s;
 }
 
 /* 右上徽标里唯一可点的那块（点它进/退个人页面大栏） */
@@ -529,11 +538,20 @@ body.is-docked #detail {
   box-shadow: 0 10px 34px rgba(0, 0, 0, 0.45);
   overflow-y: auto;
   overflow-x: hidden;
-  animation: userIn .24s ease both;
+  /* ★ 不再用 display 切换（那会瞬间硬切，从个人页返回时就闪一下）：
+     改成透明度+位移过渡，与侧栏互相交叉淡入淡出。 */
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(14px) scale(.99);
+  pointer-events: none;
+  transition: transform var(--slide), opacity .2s ease, visibility 0s linear .34s;
 }
-@keyframes userIn {
-  from { opacity: 0; transform: translateX(14px); }
-  to { opacity: 1; transform: none; }
+body.is-user #user {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+  transition: transform var(--slide), opacity .2s ease, visibility 0s linear 0s;
 }
 
 /* 页头 */

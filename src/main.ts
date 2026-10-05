@@ -87,7 +87,7 @@ function selectMini(mi: number) {
 }
 
 // ── 个人页面（大栏）：内容在 user.ts 里 ──
-const user = createUserPage({ onClose: () => setLayout(layoutBeforeUser) })
+createUserPage({ onClose: () => setLayout(layoutBeforeUser) })
 
 // ── 右二（第二级）：从右一底下向左滑出来的课程详情。滑动全在 CSS（body.is-docked）──
 const detail = createDetail({
@@ -116,10 +116,8 @@ function setLayout(next: 'split' | 'docked' | 'user' | 'folded') {
   b.toggle('is-docked', next === 'docked')
   b.toggle('is-user', next === 'user')
   b.toggle('is-folded', next === 'folded')
-  // 大栏模式下：左栏收起（只留 Logo）、右栏整块收起
-  panel.setCollapsed(next === 'user')
-  hud.setVisible(next !== 'user')
-  user.setVisible(next === 'user')
+  // ★ 各个栏的显隐**全由 CSS 过渡驱动**（body 类 + #panelBody/#hudBody/#detail/#user 的
+  //   opacity/visibility/transform），这里不再调 display 类的 API —— 否则会硬切、闪一下。
 }
 
 /**
@@ -287,7 +285,6 @@ console.log(
   clearAll,
   panel,
   hud,
-  user,
   detail,
   miniCourses: MINI_COURSES,
   getLayout: () => ({ layout: layoutMode, layoutBeforeUser, bodyClass: document.body.className }),

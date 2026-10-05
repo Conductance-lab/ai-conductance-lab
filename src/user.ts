@@ -45,10 +45,6 @@ export type UserHooks = {
   onClose(): void
 }
 
-export type UserPage = {
-  setVisible(visible: boolean): void
-}
-
 /** 个人页面里的一行：左边标题、右边值，可选开关或按钮 */
 type Row =
   | { k: string; v: string; btn?: string }
@@ -90,7 +86,7 @@ const SECTIONS: { title: string; rows: Row[] }[] = [
   },
 ]
 
-export function createUserPage(hooks: UserHooks): UserPage {
+export function createUserPage(hooks: UserHooks) {
   const el = document.getElementById('user')!
   const tk = formatTokens(DEMO_USER.tokens)
   const enrolled = MINI_COURSES.filter(c => c.enrolled).length
@@ -148,12 +144,6 @@ export function createUserPage(hooks: UserHooks): UserPage {
       flip(t.closest<HTMLElement>('.uswitch')!)
     }
   })
-
-  return {
-    setVisible(visible) {
-      el.classList.toggle('hidden', !visible)
-    },
-  }
 }
 
 /** 个人页面底部那行小字用的信息（预留给后续「用户数据面板」复用） */
