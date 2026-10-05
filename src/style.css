@@ -444,19 +444,11 @@ body.is-user #panel.collapsed ~ #hint { left: calc(50% - 323px); }
    split ：默认。左一（#panel，贴左）+ 右一（#hud，贴右）。
    docked：body.is-docked —— 进"右一右二"：
            ① 左一（#panelBody）向**左滑出窗口**（Logo 留下）
-           ② 右一（#hud）"长出来"：淡入 + 轻微放大（宽度不变）
+           ② 右一（#hud）**原样不动** —— 它本身没有被操作、内容也没重载，
+              所以不做任何放大/淡入，只把位置让给右二
            ③ 右二（#detail）从**右一底下**向左滑出来，停在右一左边
    user  ：body.is-user —— 个人页面大栏（#user）出现，宽 630 = 320 + 10 + 300，
            正好盖住右一 + 右二 那块地方；左上 Logo 留下。 */
-
-/* ② 右一"长出来"：fade + 轻微放大。用 backwards 填充：
-   动画结束（及未开始时）不残留 transform/opacity —— 否则会成为 backdrop root，
-   把里面课卡的 backdrop-filter 玻璃效果弄没。 */
-body.is-docked #hud { animation: hudGrow .38s cubic-bezier(.34, 1.15, .36, 1) .05s backwards; }
-@keyframes hudGrow {
-  from { opacity: 0.25; transform: scale(.965) translateY(6px); }
-  to { opacity: 1; transform: none; }
-}
 
 /* ③ 右二：从右一底下向左滑出。
    起点 translateX(330px) = 从 right:346 推到 right:16 —— 正好叠在右一的位置上；
