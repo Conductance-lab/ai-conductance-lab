@@ -78,13 +78,14 @@ canvas { display: block; }
 /* CENTER：两行小字尺寸**独立固定**（不再跟大字缩放），这样"只把前面调大"；
    块高仍等于 --logo-h → 上行贴大字顶、下行贴大字底，两行合计与大写字母严格等高。
    间隙公式：字形之间的间隙 = --logo-h - 行高 - 字号（行盒填满、字形居中）。
-   行高 = --logo-h / 2 = 13px、字号 12px → 间隙 = 26 - 13 - 12 = **1px**（上一版是 2.5px）。 */
+   行高 = --logo-h / 2 = 13px 固定（两行盒各 13px 才能填满 26px），字号 12.3px
+   → 间隙 = 26 - 13 - 12.3 = **0.7px**（历史：5 → 2.5 → 1 → 0.7）。 */
 #logo .cen {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   height: var(--logo-h);
-  font-size: 12px;
+  font-size: 12.3px;
   font-weight: 800;
   line-height: calc(var(--logo-h) / 2);
   letter-spacing: 1.5px;
