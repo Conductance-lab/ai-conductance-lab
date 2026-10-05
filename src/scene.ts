@@ -38,6 +38,15 @@ const R_SELECTED = 3
 const FIT_NODE_MAX = 0.75
 /** 聚焦时"这簇内容有没有明显长轴"的阀值：水平面内 主/次 特征值比小于它就不转方位角 */
 const FOCUS_ISOTROPY = 1.35
+/**
+ * ★ 每次聚焦给方位角 / 俯角加的**随机微扰**（弧度）。
+ *   有些目标（单个知识点、或各向同性的一簇）算出来的方向与当前机位**一模一样** →
+ *   切换时角度永远不动、只有距离在变，看着很"死"。所以每次聚焦都加一点随机偏角，
+ *   让画面顺带缓慢地转一点点（走的是同一条缓入缓出，所以是"缓慢的角度变化"）。
+ *   幅度刻意很小：只是让每次切换不重样，不会把用户转晕。
+ */
+const FOCUS_JITTER_AZIM = (8 * Math.PI) / 180
+const FOCUS_JITTER_ELEV = (2.5 * Math.PI) / 180
 // ── 镜头缓动（"变换时间要比侧栏转换更慢"：侧栏 --slide 是 .34s）──
 /** 秒：画面平移（setViewOffset 那条路）的缓入缓出时长 */
 const PAN_DUR = 0.8
@@ -959,13 +968,30 @@ export class View {
     }
   }
 
+  /** (方位角, 俯角) → 相机方向单位向量 */
+  private dirFrom(azim: number, elev: number, out: THREE.Vector3): THREE.Vector3 {
+    const ce = Math.cos(elev)
+    return out.set(Math.sin(azim) * ce, Math.sin(elev), Math.cos(azim) * ce).normalize()
+  }
+
   /**
-   * 标准视角方向（相机相对 target 的**单位**向量）：方位角固定 36°、俯角 CAM_ELEV。
-   * 只用来定"全览"与"聚焦收尾"的角度；用户手动旋转后不会被自动改回来。
+   * 标准视角方向（方位角 CAM_AZIM、俯角 CAM_ELEV）—— 只给"全览"用，**不加扰动**
+   * （首屏/重取景要稳定可复现；带随机的是聚焦，见 jitterDir）。
    */
   private viewDir(out: THREE.Vector3): THREE.Vector3 {
-    const ce = Math.cos(CAM_ELEV)
-    return out.set(Math.sin(CAM_AZIM) * ce, Math.sin(CAM_ELEV), Math.cos(CAM_AZIM) * ce).normalize()
+    return this.dirFrom(CAM_AZIM, CAM_ELEV, out)
+  }
+
+  /**
+   * 给一个方向加一点随机偏角（幅度见 FOCUS_JITTER_*），**只在聚焦时用**。
+   * 目的：同一个知识点反复点、或"各向同性的一簇"这种算出来的角度与当前机位相同的情况，
+   * 也要有一点缓慢的角度变化，而不是全程只有距离在动。
+   */
+  private jitterDir(base: THREE.Vector3, out: THREE.Vector3): THREE.Vector3 {
+    const az = Math.atan2(base.x, base.z) + (Math.random() * 2 - 1) * FOCUS_JITTER_AZIM
+    const el =
+      Math.asin(Math.max(-1, Math.min(1, base.y))) + (Math.random() * 2 - 1) * FOCUS_JITTER_ELEV
+    return this.dirFrom(az, el, out)
   }
 
   /** 把相机摆在 center 沿 dir 方向距离 dist 处（顺带更新 matrixWorld —— project() 要用） */
@@ -1142,18 +1168,18 @@ export class View {
       pts.push(x, y, z)
     }
     if (pts.length < 6) {
-      // 只有一个点：没法定画幅、也判不出"长轴" —— 保留当前方位，只把俯角收到标准的平视角度；
+      // 只有一个点：没法定画幅、也判不出"长轴" —— 方位角保留当前值（同一个知识点不该乱转），
+      // 但叠一个随机偏角（jitterDir），让每切换一次都缓慢地转一点点；
       // 距离用**全览**距离的固定倍率（以当前距离为基准的话，连点会越缩越近、最后贴到脸上）
       const base = this.frameDist || this.camera.position.distanceTo(this.controls.target)
       const cur = this.tmpC.copy(this.camera.position).sub(this.controls.target)
-      const az = Math.atan2(cur.x, cur.z)
-      const ce = Math.cos(CAM_ELEV)
-      const dir = new THREE.Vector3(Math.sin(az) * ce, Math.sin(CAM_ELEV), Math.cos(az) * ce)
+      const dir = this.jitterDir(this.dirFrom(Math.atan2(cur.x, cur.z), CAM_ELEV, this.tmpA), this.tmpB)
       this.startMove(p.set(pts[0], pts[1], pts[2]).clone(), dir, base * FOCUS_SINGLE_FACTOR)
       return
     }
     const center = box.getCenter(new THREE.Vector3())
-    const dir = this.bestDirFor(pts, center)
+    // ★ 先挑"好展示"的方位（bestDirFor），再叠随机微扰 —— 即使是各向同性的一簇也会有一点偏角
+    const dir = this.jitterDir(this.bestDirFor(pts, center), this.tmpB)
     this.startMove(center, dir, this.fitDistance(pts, center, dir))
   }
 
