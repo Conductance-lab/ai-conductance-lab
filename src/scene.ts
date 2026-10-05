@@ -33,8 +33,27 @@ const R_SELECTED = 3
 
 // ── 默认取景（实现在 frameCamera）──
 // 唯一判据：**所有节点都在画面内**（没有任何节点投影出界）。
-// 0.97 留 3% 余量，免得节点自身的小球压到画面边缘。
-const FIT_NODE_MAX = 0.97
+// ★ 0.75 = 内容只占自由带的 ~3/4（用户要求"目标基本上在画面的 0.7~0.8 范围内显示，
+//   不能放得太大"）；留出的余量也正好给"画面平移比侧栏慢半拍"当安全边。
+const FIT_NODE_MAX = 0.75
+/** 聚焦时"这簇内容有没有明显长轴"的阀值：水平面内 主/次 特征值比小于它就不转方位角 */
+const FOCUS_ISOTROPY = 1.35
+// ── 镜头缓动（"变换时间要比侧栏转换更慢"：侧栏 --slide 是 .34s）──
+/** 秒：画面平移（setViewOffset 那条路）的缓入缓出时长 */
+const PAN_DUR = 0.8
+/** 秒：镜头聚焦（target + 机位 + 朝向）的缓入缓出时长 */
+const MOVE_DUR = 0.9
+/**
+ * 标准视角：方位角 36°（沿用原来的构图）、俯角 11°。
+ * 原来那个 (0.55, 0.37, 0.73) 相当于 ~22° 俯角，用户嫌"俯角太大"→ 要求"看得更平、
+ * 摄像机更接近地面"。
+ */
+const CAM_AZIM = (36 * Math.PI) / 180
+const CAM_ELEV = (11 * Math.PI) / 180
+/** 缓入缓出（三次）。侧栏那套 cubic-bezier(.33,1,.68,1) 起步太急，镜头要更柔和 */
+function easeInOut(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+}
 
 // 边的方向渐变：父端（前序）冷色 → 子端（延伸）暖色
 const DIR_PARENT = [0.34, 0.56, 0.98]
@@ -200,16 +219,34 @@ export class View {
   private anchor = { offsetX: 0, offsetY: 0, spanW: 0, spanH: 0 }
   /** 已经写进相机投影矩阵的那个偏移（整数像素；与实际不一致时才重写投影） */
   private appliedShift = { x: 0, y: 0 }
-  /** 缓动中的聚焦目标（focusOn 设置；每帧逼近，用户一动就取消） */
-  private focusCenter: THREE.Vector3 | null = null
-  private focusDist = 0
+  /** 实际平移量（**连续值**，写进投影前才取整）—— 由 applyPan 缓动逼近 anchor */
+  private panNow = { x: 0, y: 0 }
+  /** 平移缓动段：起点值 / 起点时间 / 目标值 */
+  private panAnim = { t0: 0, fromX: 0, fromY: 0, toX: 0, toY: 0 }
+  private panDone = true
+  private panStarted = false
   /**
-   * 聚焦缓动期间**锁定的视线方向**（单位向量，target → camera）。
-   * ★ 不能每帧用 `camera.position - target` 现算：target 正在移动，方向会跟着漂，
-   *   最终画幅就与 fitDistance 算的那一个对不上（实测贴合度会从 0.97 掉到 0.81）。
-   *   锁定后既保证贴合，也保证"缩放过程不转视角"。
+   * 镜头缓动（focusOn / reframe(false) 登记；每帧按缓入缓出推进，用户一动就取消）。
+   * 只动 **target / 机位**（绕 target 转的方位 + 距离）：
+   *   ★ 绝不碰 `camera.fov` —— 焦段恒定（用户明确要求"只去改目标点和摄像机的位置"）；
+   *   ★ 不用"每帧乘个系数逼近"的指数阻尼：那个"快起快落"，而要求是**缓入缓出**，
+   *     所以按固定时长 MOVE_DUR 做时间插值；中途再点会从当前机位重开一段。
    */
-  private readonly focusDir = new THREE.Vector3()
+  private move: {
+    t0: number
+    fromT: THREE.Vector3
+    toT: THREE.Vector3
+    fromDir: THREE.Vector3
+    toDir: THREE.Vector3
+    fromD: number
+    toD: number
+  } | null = null
+  /** 方向插值用的临时向量（不和 tmpDir / tmpFit 抢） */
+  private readonly tmpA = new THREE.Vector3()
+  private readonly tmpB = new THREE.Vector3()
+  private readonly tmpC = new THREE.Vector3()
+  /** 旋转轴临时量（只 slerpDir 用 —— 别和输出向量用同一个，会自己覆盖自己） */
+  private readonly tmpAxis = new THREE.Vector3()
   /** fitDistance 里的临时向量（每帧可能调，避免反复分配） */
   private readonly tmpFit = new THREE.Vector3()
   /**
@@ -885,7 +922,9 @@ export class View {
   /**
    * 默认取景。★ 只用**一条**判据：**所有节点都落在自由区里**（自由区 = 画布去掉侧栏遮挡后
    *   剩下的那条带，见 setFrameAnchor；侧栏都没开时它就是整个画布）。
-   * 俯角 ~22°（略微平视，比 34° 更接近水平视角）。
+   * 视角 = `viewDir()`（方位角 36°、俯角 11° —— "看得更平、摄像机更接近地面"）。
+   *   instant=true  → 瞬时落位（首屏 / 用户主动重取景）；
+   *   instant=false → 缓入缓出（MOVE_DUR）：给"自由带还在变"的场合用，不会先贴错再跳。
    */
   private frameCamera(instant = true) {
     const box = new THREE.Box3()
@@ -899,11 +938,10 @@ export class View {
       nodes.push(x, y, z)
     }
     const center = box.getCenter(new THREE.Vector3())
-    // 俯角 ~22°（"略微平视"）：比之前的 34° 更接近水平看过去，树看着更"立起来"
-    const dir = new THREE.Vector3(0.55, 0.37, 0.73).normalize()
+    const dir = this.viewDir(this.tmpB)
     const dist = this.fitDistance(nodes, center, dir)
     this.frameDist = dist
-    this.camera.near = Math.max(1, dist * 0.01)
+    this.camera.near = Math.max(0.5, dist * 0.004)
     this.camera.far = dist * 4 + 500
     this.camera.updateProjectionMatrix()
     // 缩放范围：别推穿到树心（距离 0），也别退到什么都看不见。
@@ -912,14 +950,22 @@ export class View {
     this.controls.minDistance = Math.max(1, dist * 0.02)
     this.controls.maxDistance = dist * 8
     if (instant) {
+      this.move = null
       this.placeCamera(center, dir, dist)
       this.controls.target.copy(center)
       this.controls.update()
     } else {
-      // 缓动模式：只登记目标，交给 applyDampedFocus 逐帧逼近（开局用，避免"量到错的
-      // 自由带 → 瞬间贴到错误画幅 → 动画结束后又跳一下"）
-      this.beginFocus(center, dist, dir)
+      this.startMove(center, dir, dist)
     }
+  }
+
+  /**
+   * 标准视角方向（相机相对 target 的**单位**向量）：方位角固定 36°、俯角 CAM_ELEV。
+   * 只用来定"全览"与"聚焦收尾"的角度；用户手动旋转后不会被自动改回来。
+   */
+  private viewDir(out: THREE.Vector3): THREE.Vector3 {
+    const ce = Math.cos(CAM_ELEV)
+    return out.set(Math.sin(CAM_AZIM) * ce, Math.sin(CAM_ELEV), Math.cos(CAM_AZIM) * ce).normalize()
   }
 
   /** 把相机摆在 center 沿 dir 方向距离 dist 处（顺带更新 matrixWorld —— project() 要用） */
@@ -993,14 +1039,56 @@ export class View {
    * ★ 侧栏感知的取景锚点（每帧由装配层传入，见 main.ts 的 tick / sidebar.anchor()）。
    * 只用 offset 做**画面平移**：`camera.setViewOffset` 改的是**投影视锥**，
    * 相机位置/朝向一点没动 —— 也就是"3D 渲染图的平移"，而不是摄像机的平移。
-   *   offsetX > 0 → 画面整体右移（正好把原本在画布中心的图挪到"视觉中心"上）
+   *   offsetX > 0 → 画面整体右移（正好把原本在画布中心的点挪到"视觉中心"上）
    *   spanW/H     → 取景（fitDistance）用的自由区尺寸
-   * ⚠ 只在对不齐整像素时才重写投影矩阵（每帧调用也不贵，但没必要白改）。
+   * ★ 平移本身也是**缓入缓出**的（PAN_DUR，比侧栏那 .34s 更慢），由 applyPan 每帧推进：
+   *   侧栏滑动期间每一帧都会把目标往前推，但缓动段一旦开始就**不重启**（否则每帧只走
+   *   0.1%、变成蜗牛），只在段内改目标值 —— 于是它平滑地落后侧栏半拍，并在 PAN_DUR 时
+   *   准确停在终点。段已跑完又来新目标 → 从现在的位置另起一段。
+   * ✗ 首次调用直接落位（不缓动）：刷新/首屏画面就该在原地，绝不能"滑进来一下"。
    */
   setFrameAnchor(a: { offsetX: number; offsetY: number; spanW: number; spanH: number }): void {
     this.anchor = a
-    const x = Math.round(a.offsetX)
-    const y = Math.round(a.offsetY)
+    const tx = a.offsetX
+    const ty = a.offsetY
+    if (!this.panStarted) {
+      this.panStarted = true
+      this.panNow = { x: tx, y: ty }
+      this.panAnim = { t0: 0, fromX: tx, fromY: ty, toX: tx, toY: ty }
+      this.panDone = true
+      this.writeShift()
+      return
+    }
+    if (Math.abs(tx - this.panAnim.toX) < 0.01 && Math.abs(ty - this.panAnim.toY) < 0.01) return
+    if (this.panDone) {
+      this.panAnim = { t0: performance.now(), fromX: this.panNow.x, fromY: this.panNow.y, toX: tx, toY: ty }
+      this.panDone = false
+    } else {
+      this.panAnim.toX = tx
+      this.panAnim.toY = ty
+    }
+  }
+
+  /** 每帧推进画面平移的缓动（渲染前调；只动投影视锥，不碰相机） */
+  private applyPan(): void {
+    if (this.panDone) return
+    const a = this.panAnim
+    const p = (performance.now() - a.t0) / 1000 / PAN_DUR
+    const e = easeInOut(p < 0 ? 0 : p > 1 ? 1 : p)
+    this.panNow.x = a.fromX + (a.toX - a.fromX) * e
+    this.panNow.y = a.fromY + (a.toY - a.fromY) * e
+    if (p >= 1) {
+      this.panNow.x = a.toX
+      this.panNow.y = a.toY
+      this.panDone = true
+    }
+    this.writeShift()
+  }
+
+  /** 把 panNow 取整写进投影；只在整数像素变了时才重写（避免同帧白算一次投影矩阵） */
+  private writeShift(): void {
+    const x = Math.round(this.panNow.x)
+    const y = Math.round(this.panNow.y)
     if (x === this.appliedShift.x && y === this.appliedShift.y) return
     this.appliedShift = { x, y }
     this.applyViewOffset()
@@ -1019,11 +1107,13 @@ export class View {
   }
 
   /**
-   * 缓动缩放到"某个模式下的那批内容"（侧栏**明确点选**时才调，见 sidebar.ts）。
+   * 缓动聚焦到"某个模式下的那批内容"（侧栏**明确点选**时才调，见 sidebar.ts）。
    *   · 中心 = 这批点的包围盒中心；
-   *   · 距离 = 沿**当前视线方向**把内容装满自由区（fitDistance）；
-   *   · 缓动 = 与旋转/平移同一阻尼系数逐帧逼近，**不改观察角度**（不打断用户）；
-   *   · 只有一个点时无法求"装进画幅"，改用固定近景倍率（FOCUS_SINGLE_FACTOR）。
+   *   · 角度 = `bestDirFor()`：挑一个**好展示的角度**（沿内容长轴的垂向看，俯角收到 CAM_ELEV）；
+   *   · 距离 = 沿该方向把内容装到自由带的 FIT_NODE_MAX（0.75）画幅（fitDistance，二分求解）；
+   *   · 缓动 = **缓入缓出**（MOVE_DUR = 0.9s，比侧栏 .34s 慢），只动 target / 方位 / 距离，
+   *     **焦段（camera.fov）恒定不变**；
+   *   · 只有一个点时无法求"装进画幅"与"长轴"，改用固定近景倍率（FOCUS_SINGLE_FACTOR）。
    * ★ 这是**一次性动作**，不是状态：不记任何"已缩放"，也不会在别处自动恢复；
    *   用户一动手（旋转/平移/滚轮）立刻取消，交还给用户。
    */
@@ -1052,58 +1142,145 @@ export class View {
       pts.push(x, y, z)
     }
     if (pts.length < 6) {
-      // 只有一个点：没法定画幅 —— 中心对准它 + 固定近景倍率（相对**全览**距离，稳定可预期）
-      const c = this.controls
-      const base = this.frameDist || this.camera.position.distanceTo(c.target)
-      const dir = this.tmpDir.copy(this.camera.position).sub(c.target).normalize()
-      this.beginFocus(p.set(pts[0], pts[1], pts[2]).clone(), base * FOCUS_SINGLE_FACTOR, dir)
+      // 只有一个点：没法定画幅、也判不出"长轴" —— 保留当前方位，只把俯角收到标准的平视角度；
+      // 距离用**全览**距离的固定倍率（以当前距离为基准的话，连点会越缩越近、最后贴到脸上）
+      const base = this.frameDist || this.camera.position.distanceTo(this.controls.target)
+      const cur = this.tmpC.copy(this.camera.position).sub(this.controls.target)
+      const az = Math.atan2(cur.x, cur.z)
+      const ce = Math.cos(CAM_ELEV)
+      const dir = new THREE.Vector3(Math.sin(az) * ce, Math.sin(CAM_ELEV), Math.cos(az) * ce)
+      this.startMove(p.set(pts[0], pts[1], pts[2]).clone(), dir, base * FOCUS_SINGLE_FACTOR)
       return
     }
     const center = box.getCenter(new THREE.Vector3())
-    // 方向用当前视线（target → 相机），所以缩放过程不会转视角
-    const dir = this.tmpDir.copy(this.camera.position).sub(this.controls.target).normalize().clone()
-    this.beginFocus(center, this.fitDistance(pts, center, dir), dir)
+    const dir = this.bestDirFor(pts, center)
+    this.startMove(center, dir, this.fitDistance(pts, center, dir))
   }
 
-  /** 记下缓动目标（距离夹进 min/maxDistance），剩下的交给 applyDampedFocus 每帧逼近 */
-  private beginFocus(center: THREE.Vector3, dist: number, dir: THREE.Vector3): void {
+  /**
+   * 这批内容的"最佳展示方向"（相机相对 center 的**单位**向量）：
+   *   · 用 (x,z) 协方差找水平长轴 u（内容铺得最开的那个方向）；
+   *   · 相机取 **垂直于 u** 的两个方位里离当前机位更近的那个 —— 垂直看过去内容铺得最开、
+   *     结构最清楚；顺着 u 看会叠成一坨（这就是"自由的旋转，以选择一个好的展示效果"）；
+   *   · 各向同性（λ1/λ2 < FOCUS_ISOTROPY）= 没有明显长轴 → 方位角不动，只把俯角收到 CAM_ELEV；
+   *   · 俯角统一用 CAM_ELEV（很平、相机接近地面）。
+   */
+  private bestDirFor(pts: readonly number[], center: THREE.Vector3): THREE.Vector3 {
+    const m = pts.length / 3
+    let sxx = 0
+    let szz = 0
+    let sxz = 0
+    for (let i = 0; i < pts.length; i += 3) {
+      const dx = pts[i] - center.x
+      const dz = pts[i + 2] - center.z
+      sxx += dx * dx
+      szz += dz * dz
+      sxz += dx * dz
+    }
+    sxx /= m
+    szz /= m
+    sxz /= m
+    const tr = sxx + szz
+    const disc = Math.sqrt(Math.max(0, (tr * tr) / 4 - (sxx * szz - sxz * sxz)))
+    const l1 = tr / 2 + disc
+    const l2 = Math.max(1e-9, tr / 2 - disc)
+    // 当前机位的水平方位（用来在两个垂向里挑"转得少"的那个）
+    const cur = this.tmpC.copy(this.camera.position).sub(this.controls.target)
+    cur.y = 0
+    if (cur.lengthSq() < 1e-9) cur.set(0, 0, 1)
+    cur.normalize()
+    const ce = Math.cos(CAM_ELEV)
+    const se = Math.sin(CAM_ELEV)
+    if (l1 / l2 < FOCUS_ISOTROPY || !Number.isFinite(l1 / l2)) {
+      const az = Math.atan2(cur.x, cur.z)
+      return new THREE.Vector3(Math.sin(az) * ce, se, Math.cos(az) * ce)
+    }
+    // 主特征向量（对 [[sxx,sxz],[sxz,szz]]，λ1 的特征向量可取 (sxz, λ1 − sxx)）
+    let ux = sxz
+    let uz = l1 - sxx
+    if (Math.hypot(ux, uz) < 1e-9) {
+      ux = 1
+      uz = 0
+    }
+    let px = -uz
+    let pz = ux
+    const L = Math.hypot(px, pz) || 1
+    px /= L
+    pz /= L
+    if (px * cur.x + pz * cur.z < 0) {
+      px = -px
+      pz = -pz
+    }
+    return new THREE.Vector3(px * ce, se, pz * ce)
+  }
+
+  /** 从**当前机位**缓动到 (center 沿 dir 距离 dist)，缓入缓出 MOVE_DUR */
+  private startMove(center: THREE.Vector3, dir: THREE.Vector3, dist: number): void {
     const c = this.controls
-    this.focusCenter = center
-    this.focusDist = Math.min(c.maxDistance, Math.max(c.minDistance, dist))
-    this.focusDir.copy(dir)
+    // 目的距离可能远小于当前 minDistance（贴得很近的一簇），先把范围放开，
+    // 否则 controls.update() 会把机位夹回去、缓动被"顶着"走
+    c.minDistance = Math.min(c.minDistance, dist * 0.8)
+    c.maxDistance = Math.max(c.maxDistance, dist * 1.2)
+    const off = this.tmpA.copy(this.camera.position).sub(c.target)
+    const fromD = off.length() || 1
+    this.move = {
+      t0: performance.now(),
+      fromT: c.target.clone(),
+      toT: center.clone(),
+      fromDir: off.divideScalar(fromD).clone(),
+      toDir: dir.clone().normalize(),
+      fromD,
+      toD: Math.max(1e-3, dist),
+    }
     this.zoomTarget = 0 // 别和滚轮缩放的阻尼打架
     this.panPending.set(0, 0, 0)
   }
 
   /** 用户一动手就放弃程序化的聚焦（滚轮 / 拖拽 / 触屏手势都会调它） */
   private cancelFocus(): void {
-    this.focusCenter = null
+    this.move = null
   }
 
-  /** 每帧向聚焦目标逼近（在 controls.update() 之后调，理由同 applyDampedZoom） */
-  private applyDampedFocus(): void {
-    const target = this.focusCenter
-    if (!target) return
+  /** 单位方向插值（绕两者公法线转过 e·夹角）；Vector3 没有自带 slerp */
+  private slerpDir(from: THREE.Vector3, to: THREE.Vector3, e: number, out: THREE.Vector3): void {
+    const dot = Math.max(-1, Math.min(1, from.dot(to)))
+    const ang = Math.acos(dot)
+    const axis = this.tmpAxis.crossVectors(from, to)
+    if (ang < 1e-4 || axis.lengthSq() < 1e-12) {
+      out.copy(dot > 0 ? to : from) // 同向 / 恰好反向（反向没有唯一轴，直接保持不动）
+      return
+    }
+    out.copy(from).applyAxisAngle(axis.normalize(), ang * e)
+  }
+
+  /**
+   * 每帧推进镜头缓动（在 controls.update() 之后调，理由同 applyDampedZoom）：
+   * 时间进度 p → 缓入缓出 e → target / 方位 / 距离三者一起插值。
+   * 全程只写 `camera.position` 与 `controls.target`，**焦段不动**。
+   */
+  private applyMove(): void {
+    const m = this.move
+    if (!m) return
     const c = this.controls
-    const f = c.enableDamping ? PAN_DAMP : 1
-    c.target.lerp(target, f)
-    // 方向锁定（见 focusDir）：只有距离在变，所以最终画幅与 fitDistance 算的一致
-    const cur = this.camera.position.distanceTo(c.target)
-    const next = cur + (this.focusDist - cur) * f
-    this.camera.position.copy(c.target).addScaledVector(this.focusDir, next)
-    // 足够近就吸附收尾（避免无限逼近）
-    if (c.target.distanceTo(target) < this.focusDist * 2e-3 && Math.abs(next - this.focusDist) < this.focusDist * 2e-3) {
-      c.target.copy(target)
-      this.camera.position.copy(target).addScaledVector(this.focusDir, this.focusDist)
-      this.focusCenter = null
+    const p = (performance.now() - m.t0) / 1000 / MOVE_DUR
+    const e = easeInOut(p < 0 ? 0 : p > 1 ? 1 : p)
+    c.target.lerpVectors(m.fromT, m.toT, e)
+    this.slerpDir(m.fromDir, m.toDir, e, this.tmpB)
+    const d = m.fromD + (m.toD - m.fromD) * e
+    this.camera.position.copy(c.target).addScaledVector(this.tmpB, d)
+    this.camera.lookAt(c.target)
+    if (p >= 1) {
+      c.target.copy(m.toT)
+      this.camera.position.copy(m.toT).addScaledVector(m.toDir, m.toD)
+      this.camera.lookAt(m.toT)
+      this.move = null
     }
   }
 
   /**
-   * 按当前锚点重新全览（启动时用）。
-   *   instant=true  瞬时到位（用户主动触发的重取景）；
-   *   instant=false 阻尼缓动 —— 开局专用：此时侧栏还在入场动画中，自由带一直在变，
-   *                 瞬时取景会先贴到一个错的画幅再跳，而缓动会平滑地跟到最后那个正确值。
+   * 按当前锚点重新全览（首屏用）。
+   *   instant=true  瞬时到位（首屏 / 用户主动重取景）；
+   *   instant=false 缓入缓出 —— 给"自由带还在变"的场合（例如布局入场动画期间）。
    */
   reframe(instant = true): void {
     this.cancelFocus()
@@ -1320,8 +1497,9 @@ export class View {
   render() {
     this.controls.update()
     this.applyDampedZoom()
-    this.applyDampedFocus()
+    this.applyMove()
     this.applyDampedPan()
+    this.applyPan()
     this.renderer.render(this.scene, this.camera)
   }
 

@@ -175,32 +175,23 @@ document.getElementById('searchTop')?.addEventListener('click', () => {
 })
 
 // ── 渲染循环 ──
-// 开局取景：侧栏挂上 DOM 时自带入场动画（右栏从屏幕外滑进来，实测 left 1279→931 要走
-// ~300ms），那期间量到的"自由带"是错的（滑进来的前几帧侧栏整个在画布外，会算成整幅 1247，
-// 于是取景会明显偏近）。所以开局**每帧**都重算取景目标并交给阻尼缓动，等布局真正定下来
-// （CSS 过渡跑完 + 锚点连着几帧不动）再瞬时收一次尾 —— 全程没有跳变。
-let settle = 0
 let bootFrames = 0
-let booted = false
-let prevBand = { offsetX: NaN, spanW: NaN }
 function tick(): void {
   // 侧栏感知的取景锚点：侧栏滑动过程中几何一直在变，每帧读一次交给 View ——
-  // View 只用它做 setViewOffset（平移画面），相机本身一点不动（见 scene.ts 的 setFrameAnchor）。
-  const band = sb.anchor(app.clientWidth, app.clientHeight)
-  view.setFrameAnchor(band)
-  if (!booted) {
-    bootFrames++
-    const same = Math.abs(band.spanW - prevBand.spanW) < 0.5 && Math.abs(band.offsetX - prevBand.offsetX) < 0.5
-    settle = same ? settle + 1 : 0
-    prevBand = { offsetX: band.offsetX, spanW: band.spanW }
-    const quiet = document.getAnimations().every(a => a.playState !== 'running')
-    if ((settle >= 3 && quiet) || bootFrames > 120) {
-      booted = true
-      view.reframe() // 瞬时收尾（此前一直在缓动，这一步看不出来）
-    } else {
-      view.reframe(false)
-    }
+  // View 用它做 setViewOffset（平移的是**画面**，相机一动不动，而且本身也是缓入缓出）。
+  view.setFrameAnchor(sb.anchor(app.clientWidth, app.clientHeight))
+  if (bootFrames === 0) {
+    // ★ 首帧就按**终态**取景：布局过渡在开局被 body.booting 全部关掉了（见 style.css），
+    //   所以第一帧量到的自由带就是最终值 —— 不需要"缓动追着变"，也就没有开屏抖动。
+    view.reframe()
   }
+  if (bootFrames === 2) {
+    // ★ 放开过渡要等布局真正定稳（第 3 帧）再摘 body.booting：第 1 帧就摘的话，浏览器会
+    //   把"插入时的初始样式"当成 before-change style，把课卡的 border/box-shadow/按钮 opacity
+    //   补播一遍（实测开局有 6 条过渡在跑 = 一眼能看到的闪）。多等两帧它们就不会起来了。
+    document.body.classList.remove('booting')
+  }
+  bootFrames++
   view.render()
   requestAnimationFrame(tick)
 }

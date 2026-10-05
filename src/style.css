@@ -2,6 +2,18 @@
 /* ★ 全局共享的"滑动"节奏：左一退出与右二滑出**必须用同一个值**，
    这样两段才会同时起步、同时到站（用户要求"直接同时出现、不延后"）。 */
 :root { --slide: .34s cubic-bezier(.33, 1, .68, 1); }
+/* ★★ 开局"零过渡"：侧栏是 JS 插入 DOM 后再加 body 类（is-left / is-right…）的，
+   浏览器把这次类变化当成了真正的变化 → 两栏会从屏幕外"入场滑进来"（实测 #hudBody
+   的 left 1279→931 要走 ~300ms）。而取景锚点是按侧栏实时矩形算的 → 这段入场动画会
+   把画面中心拖着一起跑，看起来就是"刚进入/刚刷新时位置在抖"。
+   index.html 的 <body class="booting"> 让第一帧之前所有过渡失效（类一加上就是终态），
+   main.ts 取完首帧景立刻摘掉它。改这里之前先看一眼那两处注释。 */
+body.booting *,
+body.booting *::before,
+body.booting *::after {
+  transition: none !important;
+  animation: none !important;
+}
 html, body { margin: 0; height: 100%; background: #0b0f1a; overflow: hidden; }
 body { font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; color: #e6ecf5; }
 #app { position: fixed; inset: 0; }
