@@ -72,6 +72,44 @@ function lighten(hex: string): string {
   return `#${to((n >> 16) & 255)}${to((n >> 8) & 255)}${to(n & 255)}`
 }
 
+/**
+ * 「独立的课」详情卡的 HTML。
+ * ★ 抽成**共用函数**：左栏的 #card 与右二面板 #detail 用的是同一段 HTML
+ *   （CSS 里那组规则也是 `#card, #detail` 成对写的），别再各写一份。
+ * 可选操作：`.close`（关闭）、`.link[data-node]`（点知识点）。
+ */
+export function miniCourseCardHtml(mi: number): string {
+  const c = MINI_COURSES[mi]
+  const members = MINI_MEMBERS[mi]
+  const byDisc = new Map<number, number>()
+  for (const i of members) for (const di of NODE_DISCS[i]) byDisc.set(di, (byDisc.get(di) ?? 0) + 1)
+  const topDisc = [...byDisc.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)
+  return `
+    <span class="close">✕</span>
+    <h2>${c.name}</h2>
+    <div class="en">${c.nameEn}</div>
+    <div class="tags"><span class="tag">${c.provider}</span></div>
+    <div class="counts">
+      知识点：<b>${members.length}</b> 个<br/>
+      学过的人：<b>${formatPeople(c.learners)}</b><br/>
+      跨越 <b>${byDisc.size}</b> 个专业类
+    </div>
+    <div class="row">${c.blurb}</div>
+    <div class="ltitle">涉及的专业类</div>
+    <div class="tags">${topDisc
+      .map(
+        ([di, n]) =>
+          `<span class="tag"><i class="sw" style="background:${DISC_HEX[di]}"></i>${DISCIPLINES[di].name} · ${n}</span>`,
+      )
+      .join('')}</div>
+    <div class="ltitle">本课知识点（可点击）</div>
+    <div class="tags">${members
+      .map(i => `<span class="tag link" data-node="${i}">${NODES[i].name}</span>`)
+      .join('')}</div>
+    <div class="note">点 ✕ 或 Esc 取消</div>
+  `
+}
+
 export function createPanel(g: Graph, hooks: PanelHooks): Panel {
   const panel = document.getElementById('panel')!
   const legend = document.getElementById('legend')!
@@ -234,37 +272,10 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
      * 「独立的课」卡片（点右侧列表里的课）。
      * ★ 与 showCourseCard 的区别：那门课是**骨架里的**大课程（几百个知识点、按教材编排）；
      *   这里是内容产品，只挑了若干知识点讲 —— 所以直接列 MINI_MEMBERS 的成员。
+     * HTML 与右二面板（#detail）共用 miniCourseCardHtml()。
      */
     showMiniCard(mi) {
-      const c = MINI_COURSES[mi]
-      const members = MINI_MEMBERS[mi]
-      const byDisc = new Map<number, number>()
-      for (const i of members) for (const di of NODE_DISCS[i]) byDisc.set(di, (byDisc.get(di) ?? 0) + 1)
-      const topDisc = [...byDisc.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)
-      card.innerHTML = `
-        <span class="close">✕</span>
-        <h2>${c.name}</h2>
-        <div class="en">${c.nameEn}</div>
-        <div class="tags"><span class="tag">${c.provider}</span></div>
-        <div class="counts">
-          知识点：<b>${members.length}</b> 个<br/>
-          学过的人：<b>${formatPeople(c.learners)}</b><br/>
-          跨越 <b>${byDisc.size}</b> 个专业类
-        </div>
-        <div class="row">${c.blurb}</div>
-        <div class="ltitle">涉及的专业类</div>
-        <div class="tags">${topDisc
-          .map(
-            ([di, n]) =>
-              `<span class="tag"><i class="sw" style="background:${DISC_HEX[di]}"></i>${DISCIPLINES[di].name} · ${n}</span>`,
-          )
-          .join('')}</div>
-        <div class="ltitle">本课知识点（可点击）</div>
-        <div class="tags">${members
-          .map(i => `<span class="tag link" data-node="${i}">${NODES[i].name}</span>`)
-          .join('')}</div>
-        <div class="note">已在树中高亮这 ${members.length} 个知识点；点 ✕ 或 Esc 取消</div>
-      `
+      card.innerHTML = miniCourseCardHtml(mi)
       showContent('card')
     },
   }

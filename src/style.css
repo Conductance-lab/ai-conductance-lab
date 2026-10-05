@@ -29,11 +29,11 @@ canvas { display: block; }
 
 /* ── 左上角：Logo **浮在框外面**（背景全透明），它下方才是模糊的内容框 ──
    所以 #panel 只是定位容器（透明 + 不吃指针），玻璃外观搬到了 #panelBody。
-   ★ 定位用 **right 而不是 left**：右锚定的数值是连续量，才能让「贴到右栏旁边」这一下平滑滑过去
-     （默认态 right = 视口宽 - 16 - 300；docked 态 right = 16 + 320 + 10 = 346）。 */
+   ★ "左一滑出窗口"滑的是 **#panelBody**（只有那块毛玻璃），Logo 留在原地 ——
+     它和右上角徒标一样是常驻标，不属于侧栏内容。 */
 #panel {
   position: fixed;
-  right: calc(100vw - 316px); /* = 贴左边 16px（300 是宽度，见下）*/
+  left: 16px;
   top: 16px;
   bottom: 16px; /* 高度撑满视口：内容多少都保持同一条整栏 */
   z-index: 10;
@@ -42,14 +42,11 @@ canvas { display: block; }
   flex-direction: column;
   gap: 10px;
   pointer-events: none; /* Logo 那一带是空的，不该挡住三维视图 */
-  transition: right .32s cubic-bezier(.4, 0, .2, 1), width .18s ease;
+  transition: width .18s ease;
 }
 #panel > * { pointer-events: auto; }
-/* 右置两级栏：左栏滑到右栏左边紧贴着它（见 main.ts 的 setLayout('docked')） */
-body.is-docked #panel { right: 346px; }
-/* 折叠：只留 Logo（个人页面大栏打开时用它把左栏收起）。
-   ⚠ 折叠后宽高都变内容尺寸，得改回左锚定，否则会以右边缘为基准反向长出 */
-#panel.collapsed { width: auto; bottom: auto; left: 16px; right: auto; }
+/* 折叠：只留 Logo（个人页面大栏打开时用它把左栏收起） */
+#panel.collapsed { width: auto; bottom: auto; }
 #panel.collapsed #panelBody { display: none; }
 
 /* 头部：只有 Logo（原来还有个折叠按钮，已移除 —— 折叠改由动画自动驱动） */
@@ -117,20 +114,42 @@ body.is-docked #panel { right: 346px; }
   box-shadow: 0 10px 34px rgba(0, 0, 0, 0.42);
   overflow-y: auto;
   overflow-x: hidden;
+  /* 退场/入场：先滑出窗口（visibility 延后到滑动结束），回来时立即可见、再滑回来 */
+  transition: transform .3s cubic-bezier(.4, 0, .2, 1), opacity .22s ease, visibility 0s linear 0s;
+}
+/* 左一滑出窗口左侧：整块向左移出（不是往下滑到右边去） */
+body.is-docked #panelBody {
+  transform: translateX(calc(-100% - 48px));
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform .3s cubic-bezier(.4, 0, .2, 1), opacity .26s ease, visibility 0s linear .3s;
 }
 
-/* 卡片：复用外层卡片底，这里只要排版（✕ 关闭需要定位上下文） */
-#card { position: relative; }
-#card h2 { margin: 0 0 2px; font-size: 18px; }
-#card .en { color: #8fa6c4; font-size: 12px; }
-#card .row { margin-top: 10px; font-size: 12px; color: #a9bcd6; }
-#card .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-#card .tag { padding: 2px 8px; border-radius: 999px; font-size: 11px; background: rgba(120, 160, 220, 0.16); }
-#card .tag .sw { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+/* 卡片：复用外层卡片底，这里只要排版（✕ 关闭需要定位上下文）。
+   ★ #detail（右二）装的是**同一段卡片 HTML**（panel.ts 的 miniCourseCardHtml），
+     所以这些规则两个容器共用 —— 别只改 #card 那一半。 */
+#card,
+#detail { position: relative; }
+#card h2,
+#detail h2 { margin: 0 0 2px; font-size: 18px; }
+#card .en,
+#detail .en { color: #8fa6c4; font-size: 12px; }
+#card .row,
+#detail .row { margin-top: 10px; font-size: 12px; color: #a9bcd6; }
+#card .tags,
+#detail .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+#card .tag,
+#detail .tag { padding: 2px 8px; border-radius: 999px; font-size: 11px; background: rgba(120, 160, 220, 0.16); }
+#card .tag .sw,
+#detail .tag .sw { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
 /* 可点击的链接（卡片里的课程名 / 知识点） */
-#card .link { color: #8fd0ff; cursor: pointer; border-bottom: 1px dotted rgba(143, 208, 255, 0.45); transition: background .12s; }
-#card .link:hover { color: #fff; background: rgba(120, 160, 220, 0.26); border-bottom-color: transparent; }
-#card .empty-card {
+#card .link,
+#detail .link { color: #8fd0ff; cursor: pointer; border-bottom: 1px dotted rgba(143, 208, 255, 0.45); transition: background .12s; }
+#card .link:hover,
+#detail .link:hover { color: #fff; background: rgba(120, 160, 220, 0.26); border-bottom-color: transparent; }
+#card .empty-card,
+#detail .empty-card {
   margin-top: 14px;
   padding: 18px 12px;
   border: 1px dashed rgba(140, 170, 210, 0.35);
@@ -139,12 +158,18 @@ body.is-docked #panel { right: 346px; }
   color: #6f8098;
   font-size: 12px;
 }
-#card .counts { margin-top: 12px; font-size: 12px; color: #9fb4d0; line-height: 1.7; }
-#card .counts b { color: #e6ecf5; }
-#card .close { position: absolute; top: 10px; right: 12px; cursor: pointer; color: #7d8ca3; }
-#card .ltitle { margin-top: 14px; font-size: 11px; letter-spacing: .08em; opacity: .6; }
-#card .note { margin-top: 12px; font-size: 11px; color: #6f8098; }
-#card .swatch {
+#card .counts,
+#detail .counts { margin-top: 12px; font-size: 12px; color: #9fb4d0; line-height: 1.7; }
+#card .counts b,
+#detail .counts b { color: #e6ecf5; }
+#card .close,
+#detail .close { position: absolute; top: 10px; right: 12px; cursor: pointer; color: #7d8ca3; }
+#card .ltitle,
+#detail .ltitle { margin-top: 14px; font-size: 11px; letter-spacing: .08em; opacity: .6; }
+#card .note,
+#detail .note { margin-top: 12px; font-size: 11px; color: #6f8098; }
+#card .swatch,
+#detail .swatch {
   display: inline-block;
   width: 12px;
   height: 12px;
@@ -416,11 +441,54 @@ body.is-user #panel.collapsed ~ #hint { left: calc(50% - 323px); }
 #hud .course.active .cblurbIn { color: #9dc9c0; }
 
 /* ══ 布局状态机（见 main.ts 的 setLayout）════════════════════════════════════
-   split ：默认。#panel 贴左（right = 100vw - 316）、#hud 贴右。
-   docked：body.is-docked —— 左栏滑到右栏左边紧贴（right: 346 = 16 + 320 + 10），
-           与右栏拼成"右置两级栏"；这一下是有动画的（#panel 的 transition）。
+   split ：默认。左一（#panel，贴左）+ 右一（#hud，贴右）。
+   docked：body.is-docked —— 进"右一右二"：
+           ① 左一（#panelBody）向**左滑出窗口**（Logo 留下）
+           ② 右一（#hud）"长出来"：淡入 + 轻微放大（宽度不变）
+           ③ 右二（#detail）从**右一底下**向左滑出来，停在右一左边
    user  ：body.is-user —— 个人页面大栏（#user）出现，宽 630 = 320 + 10 + 300，
-           正好盖住两级栏那块地方；左上 Logo 与右上徽标照旧保留。 */
+           正好盖住右一 + 右二 那块地方；左上 Logo 留下。 */
+
+/* ② 右一"长出来"：fade + 轻微放大。用 backwards 填充：
+   动画结束（及未开始时）不残留 transform/opacity —— 否则会成为 backdrop root，
+   把里面课卡的 backdrop-filter 玻璃效果弄没。 */
+body.is-docked #hud { animation: hudGrow .38s cubic-bezier(.34, 1.15, .36, 1) .05s backwards; }
+@keyframes hudGrow {
+  from { opacity: 0.25; transform: scale(.965) translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ③ 右二：从右一底下向左滑出。
+   起点 translateX(330px) = 从 right:346 推到 right:16 —— 正好叠在右一的位置上；
+   z-index 9 < #hud 的 10 → 它真的在右一"底下"（不是浮在上面）。 */
+#detail {
+  position: fixed;
+  right: 346px; /* = 16 + 320 + 10：紧贴右一左边 */
+  top: 16px;
+  bottom: 16px;
+  z-index: 9;
+  width: 300px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(120, 160, 220, 0.28);
+  background: rgba(12, 18, 32, 0.44);
+  backdrop-filter: blur(10px) saturate(1.15);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.45);
+  overflow-y: auto;
+  overflow-x: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(330px) scale(.98);
+  pointer-events: none;
+  transition: transform .3s cubic-bezier(.4, 0, .2, 1) .2s, opacity .24s ease .2s, visibility 0s linear .5s;
+}
+body.is-docked #detail {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+  transition: transform .36s cubic-bezier(.34, 1.08, .36, 1) .16s, opacity .22s ease .16s, visibility 0s linear 0s;
+}
 
 /* 右上徽标的可点区（点它进/退个人页面大栏） */
 #hudTop { pointer-events: auto; cursor: pointer; }

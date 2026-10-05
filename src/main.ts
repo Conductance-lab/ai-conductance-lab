@@ -4,6 +4,7 @@
 //       本文件只做接线与全局交互状态（mode / modeId / roles）。
 import './style.css'
 import { COURSE_MEMBERS, DATA_SIGNATURE, DISC_HEX, NODE_COURSES, NODES } from './data'
+import { createDetail } from './detail'
 import { buildGraph, rolesOf, type Graph } from './graph'
 import { createHud } from './hud'
 import { layout, snapRootsToCircle, type LayoutMeta } from './layout'
@@ -88,6 +89,12 @@ function selectMini(mi: number) {
 // ── 个人页面（大栏）：内容在 user.ts 里 ──
 const user = createUserPage({ onClose: () => setLayout(layoutBeforeUser) })
 
+// ── 右二（第二级）：从右一底下向左滑出来的课程详情。滑动全在 CSS（body.is-docked）──
+const detail = createDetail({
+  onSelectNode: i => setMode('node', i),
+  onClose: () => clearAll(),
+})
+
 /**
  * ★ 布局状态机（与高亮状态正交，只管"哪几栏显示、在哪里"）。
  *   split  ：默认 —— 左栏（Logo 下的图例/卡片）+ 右栏（课程列表）
@@ -134,8 +141,10 @@ function setMode(next: ViewMode, id: number, members: readonly number[] | null =
   if (next === 'node') panel.showNodeCard(id, roles)
   else if (next === 'disc') panel.showDiscCard(id)
   else if (next === 'course') panel.showCourseCard(id)
-  else if (next === 'set') panel.showMiniCard(id)
-  else panel.showLegend()
+  else if (next === 'set') {
+    panel.showMiniCard(id)
+    detail.showMini(id) // 右二装同一张卡（内容是同一段 HTML）
+  } else panel.showLegend()
   hud.setActive(next === 'set' ? id : -1)
   // ★ 布局：只有"在右栏点选课程"才切到右置两级栏；其它选择（图例 / 卡片链接 / 树节点）
   //   一律回到双栏。在个人页面里不改布局（退出来的时候再回到进去前的样子）。
@@ -244,6 +253,7 @@ console.log(
   panel,
   hud,
   user,
+  detail,
   miniCourses: MINI_COURSES,
   getLayout: () => ({ layout: layoutMode, layoutBeforeUser, bodyClass: document.body.className }),
   setLayout,
