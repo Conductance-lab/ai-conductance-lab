@@ -160,6 +160,11 @@ type LegacyWheel = WheelEvent & { wheelDeltaX?: number; wheelDeltaY?: number }
 const PAN_DAMP = 0.08
 // 无关的线：同为默认线的约 60%，看得出"退到后面"，又不会断成一片黑
 const A_EDGE_DIM = 0.24
+/**
+ * 单点聚焦时的"近景倍率"：画幅判定需要至少两个点才能解，
+ * 只有一个知识点时改用"当前距离 × 它"（越小越近）。
+ */
+const FOCUS_SINGLE_FACTOR = 0.35
 
 /** 滚轮/触控板的映射：auto = 按档位信息自动判；zoom / pan = 强制（换设备兜底，见 ?wheel=） */
 export type WheelMode = 'auto' | 'zoom' | 'pan'
@@ -185,6 +190,33 @@ export class View {
   private readonly touchPts = new Map<number, { x: number; y: number }>()
   /** 上一次测到的两指间距（0 = 不足两指） */
   private pinchPrev = 0
+  /**
+   * 侧栏感知的取景锚点（见 setFrameAnchor）：
+   *   offsetX/Y = "视觉中心"相对画布中心的偏移（CSS 像素，正 = 右 / 下）
+   *   spanW/H   = 未被侧栏遮住的那条自由带的尺寸（CSS 像素）
+   * 取景（frameCamera / focusOn）会把这四条算进"内容是否装得下"的判定，
+   * 渲染则用 offset 做 setViewOffset（**平移画面**，不是动相机）。
+   */
+  private anchor = { offsetX: 0, offsetY: 0, spanW: 0, spanH: 0 }
+  /** 已经写进相机投影矩阵的那个偏移（整数像素；与实际不一致时才重写投影） */
+  private appliedShift = { x: 0, y: 0 }
+  /** 缓动中的聚焦目标（focusOn 设置；每帧逼近，用户一动就取消） */
+  private focusCenter: THREE.Vector3 | null = null
+  private focusDist = 0
+  /**
+   * 聚焦缓动期间**锁定的视线方向**（单位向量，target → camera）。
+   * ★ 不能每帧用 `camera.position - target` 现算：target 正在移动，方向会跟着漂，
+   *   最终画幅就与 fitDistance 算的那一个对不上（实测贴合度会从 0.97 掉到 0.81）。
+   *   锁定后既保证贴合，也保证"缩放过程不转视角"。
+   */
+  private readonly focusDir = new THREE.Vector3()
+  /** fitDistance 里的临时向量（每帧可能调，避免反复分配） */
+  private readonly tmpFit = new THREE.Vector3()
+  /**
+   * 全览距离（frameCamera 算出来的那个）。单点聚焦的倍率以**它**为基准 ——
+   * 若以"当前距离"为基准，连点几个知识点就会越缩越近、最后贴到脸上。
+   */
+  private frameDist = 0
   /** 节点材质：需要在默认态临时打开 depthWrite（见 setView 里的说明） */
   private nodeMat!: THREE.MeshLambertMaterial
   /** 边材质：同上 */
@@ -285,6 +317,9 @@ export class View {
     // ★ 鼠标映射（改行为只看这一行）：左键 = 旋转、右键 = 平移（也就是 OrbitControls 的
     //   默认值，写出来是为了自文档）。中键的 DOLLY 被 enableZoom=false 关掉，不再用。
     this.controls.mouseButtons = { LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN }
+    // ★ 任何手动操作（旋转 / 平移 / 滚轮 / 触屏手势）都立即放弃程序化聚焦 ——
+    //   镜头缓动只是"帮你一眼看过去"，用户一动就无条件让位。
+    this.controls.addEventListener('start', () => this.cancelFocus())
     const el = this.renderer.domElement
     el.addEventListener('wheel', e => this.onWheel(e), { passive: false })
     // 触摸屏：单指旋转 / 双指拖动平移由 OrbitControls 负责，这里只补两指**捏合缩放**
@@ -848,12 +883,11 @@ export class View {
   }
 
   /**
-   * 默认取景。★ 只用**一条**判据：**所有节点都在画面内**（没有任何节点投影出界）。
-   *   比"包围球内切视锥"准：这里是按真实投影解的，自动把画幅比与俯角都算进去。
-   *   距离用不动点迭代解（投影尺寸与距离非正比，8 次内必收敛）。
+   * 默认取景。★ 只用**一条**判据：**所有节点都落在自由区里**（自由区 = 画布去掉侧栏遮挡后
+   *   剩下的那条带，见 setFrameAnchor；侧栏都没开时它就是整个画布）。
    * 俯角 ~22°（略微平视，比 34° 更接近水平视角）。
    */
-  private frameCamera() {
+  private frameCamera(instant = true) {
     const box = new THREE.Box3()
     const p = new THREE.Vector3()
     const nodes: number[] = [] // 取景点：全部节点（x,y,z 平铺）
@@ -865,48 +899,215 @@ export class View {
       nodes.push(x, y, z)
     }
     const center = box.getCenter(new THREE.Vector3())
-    const radius = box.getBoundingSphere(new THREE.Sphere()).radius
     // 俯角 ~22°（"略微平视"）：比之前的 34° 更接近水平看过去，树看着更"立起来"
     const dir = new THREE.Vector3(0.55, 0.37, 0.73).normalize()
-
-    const place = (d: number) => {
-      this.camera.position.copy(center).addScaledVector(dir, d)
-      this.camera.lookAt(center)
-      this.camera.updateMatrixWorld(true)
+    const dist = this.fitDistance(nodes, center, dir)
+    this.frameDist = dist
+    this.camera.near = Math.max(1, dist * 0.01)
+    this.camera.far = dist * 4 + 500
+    this.camera.updateProjectionMatrix()
+    // 缩放范围：别推穿到树心（距离 0），也别退到什么都看不见。
+    // ★ 下界必须**远小于**全览距离（这里取 2%）：课程/知识点的"贴合画幅"距离往往只有
+    //   全览的十分之一量级，若下界取 0.15×（曾经就是），程序化聚焦会被夹住、根本推不近。
+    this.controls.minDistance = Math.max(1, dist * 0.02)
+    this.controls.maxDistance = dist * 8
+    if (instant) {
+      this.placeCamera(center, dir, dist)
+      this.controls.target.copy(center)
+      this.controls.update()
+    } else {
+      // 缓动模式：只登记目标，交给 applyDampedFocus 逐帧逼近（开局用，避免"量到错的
+      // 自由带 → 瞬间贴到错误画幅 → 动画结束后又跳一下"）
+      this.beginFocus(center, dist, dir)
     }
-    /** 全部节点投影后的最大 |NDC|（>1 = 出界）；project 需要 matrixWorld 已更新 */
-    const maxNdc = () => {
+  }
+
+  /** 把相机摆在 center 沿 dir 方向距离 dist 处（顺带更新 matrixWorld —— project() 要用） */
+  private placeCamera(center: THREE.Vector3, dir: THREE.Vector3, dist: number): void {
+    this.camera.position.copy(center).addScaledVector(dir, dist)
+    this.camera.lookAt(center)
+    this.camera.updateMatrixWorld(true)
+  }
+
+  /**
+   * 解一个距离：让 `pts`（x,y,z 平铺的世界点）**全部落进自由区**。
+   * 判据：自由区在 NDC 里是 [cx−hw, cx+hw] × [cy−hh, cy+hh]（±1 = 画布边缘），
+   *   m = 所有点里 max(|px−cx|/hw, |py−cy|/hh)，越界就 >1；目标是 m = FIT_NODE_MAX（顶满不越界）。
+   * 求解：**二分**（m 关于 dist 单调递减），24 次即可到 ~1e-7 相对精度。
+   *   ⚠ 别用 `dist ← dist·m/FIT_NODE_MAX` 那种乘性不动点迭代：近距离时 m 陡升，
+   *     它会左右震荡永不收敛（实测在 86 ↔ 203 之间来回弹，最后停在完全不贴合的 203）。
+   * ⚠ 自由区由 setFrameAnchor 给，侧栏一开就能把内容"挤"到没被遮住的那一侧 —— 这是有意的。
+   */
+  private fitDistance(pts: readonly number[], center: THREE.Vector3, dir: THREE.Vector3): number {
+    const el = this.renderer.domElement
+    const W = el.clientWidth || 1
+    const H = el.clientHeight || 1
+    // ★ 测量靠"把相机真的放到候选位置再量投影"，所以会临时搬动相机；
+    //   结尾必须原样还回去 —— 否则调用方（focusOn）的缓动起点已经被挪到终点了，缓动形同虚设。
+    const keepPos = this.camera.position.clone()
+    const keepQuat = this.camera.quaternion.clone()
+    // 自由区中心（NDC）与半宽高（NDC；= 自由区尺寸 / 画布尺寸）
+    const cx = (this.anchor.offsetX * 2) / W
+    const cy = (-this.anchor.offsetY * 2) / H
+    const hw = Math.max(0.2, (this.anchor.spanW || W) / W)
+    const hh = Math.max(0.2, (this.anchor.spanH || H) / H)
+    const p = this.tmpFit
+    const maxOut = () => {
       let m = 0
-      for (let i = 0; i < nodes.length; i += 3) {
-        p.set(nodes[i], nodes[i + 1], nodes[i + 2]).project(this.camera)
-        const v = Math.max(Math.abs(p.x), Math.abs(p.y))
+      for (let i = 0; i < pts.length; i += 3) {
+        p.set(pts[i], pts[i + 1], pts[i + 2]).project(this.camera)
+        const v = Math.max(Math.abs(p.x - cx) / hw, Math.abs(p.y - cy) / hh)
         if (v > m) m = v
       }
       return m
     }
-
-    // 初值：把整个包围球装进竖直视锥（从足够远处开始收敛）
-    let dist = (radius / Math.sin(THREE.MathUtils.degToRad(this.camera.fov) / 2)) * 1.08
-    for (let it = 0; it < 8; it++) {
-      place(dist)
-      const m = maxNdc()
-      if (!(m > 0)) break
-      const next = dist * (m / FIT_NODE_MAX)
-      if (Math.abs(next - dist) < dist * 1e-3) {
-        dist = next
-        break
-      }
-      dist = next
+    // 在某个距离上量一次越界比（会摆相机）
+    const measure = (dist: number): number => {
+      this.placeCamera(center, dir, dist)
+      return maxOut()
     }
-    place(dist)
-    this.camera.near = Math.max(1, dist * 0.02)
-    this.camera.far = dist * 4 + 500
-    this.camera.updateProjectionMatrix()
-    this.controls.target.copy(center)
-    // 缩放范围：别推穿到树心（距离 0），也别退到什么都看不见
-    this.controls.minDistance = dist * 0.15
-    this.controls.maxDistance = dist * 8
-    this.controls.update()
+    // 包围球半径 → 定二分区间
+    let radius = 0
+    for (let i = 0; i < pts.length; i += 3) {
+      const d = p.set(pts[i] - center.x, pts[i + 1] - center.y, pts[i + 2] - center.z).length()
+      if (d > radius) radius = d
+    }
+    // 高界：从包围球初值往外推，直到内容真的装得下（m ≤ FIT_NODE_MAX）
+    let hi = (radius / Math.sin(THREE.MathUtils.degToRad(this.camera.fov) / 2)) * 1.08
+    for (let k = 0; k < 24 && measure(hi) > FIT_NODE_MAX; k++) hi *= 1.35
+    // 低界：取高界的一个零头即可（不去试探 0：太近时投影数值会给得很夸张，且没必要）
+    let lo = hi * 1e-3
+    for (let k = 0; k < 24; k++) {
+      const mid = (lo + hi) / 2
+      if (measure(mid) > FIT_NODE_MAX) lo = mid
+      else hi = mid
+    }
+    // 还原相机（只还位置/朝向；target 由调用方决定，这里从头到尾没碰过）
+    this.camera.position.copy(keepPos)
+    this.camera.quaternion.copy(keepQuat)
+    this.camera.updateMatrixWorld(true)
+    return hi
+  }
+
+  /**
+   * ★ 侧栏感知的取景锚点（每帧由装配层传入，见 main.ts 的 tick / sidebar.anchor()）。
+   * 只用 offset 做**画面平移**：`camera.setViewOffset` 改的是**投影视锥**，
+   * 相机位置/朝向一点没动 —— 也就是"3D 渲染图的平移"，而不是摄像机的平移。
+   *   offsetX > 0 → 画面整体右移（正好把原本在画布中心的图挪到"视觉中心"上）
+   *   spanW/H     → 取景（fitDistance）用的自由区尺寸
+   * ⚠ 只在对不齐整像素时才重写投影矩阵（每帧调用也不贵，但没必要白改）。
+   */
+  setFrameAnchor(a: { offsetX: number; offsetY: number; spanW: number; spanH: number }): void {
+    this.anchor = a
+    const x = Math.round(a.offsetX)
+    const y = Math.round(a.offsetY)
+    if (x === this.appliedShift.x && y === this.appliedShift.y) return
+    this.appliedShift = { x, y }
+    this.applyViewOffset()
+  }
+
+  /** 把 appliedShift 写进投影视锥（尺寸变了也要重写，所以 resize 里也会调） */
+  private applyViewOffset(): void {
+    const el = this.renderer.domElement
+    const w = el.clientWidth
+    const h = el.clientHeight
+    if (!w || !h) return
+    const { x, y } = this.appliedShift
+    if (x || y) this.camera.setViewOffset(w, h, -x, y, w, h)
+    else this.camera.clearViewOffset()
+    // setViewOffset / clearViewOffset 内部都会 updateProjectionMatrix()
+  }
+
+  /**
+   * 缓动缩放到"某个模式下的那批内容"（侧栏**明确点选**时才调，见 sidebar.ts）。
+   *   · 中心 = 这批点的包围盒中心；
+   *   · 距离 = 沿**当前视线方向**把内容装满自由区（fitDistance）；
+   *   · 缓动 = 与旋转/平移同一阻尼系数逐帧逼近，**不改观察角度**（不打断用户）；
+   *   · 只有一个点时无法求"装进画幅"，改用固定近景倍率（FOCUS_SINGLE_FACTOR）。
+   * ★ 这是**一次性动作**，不是状态：不记任何"已缩放"，也不会在别处自动恢复；
+   *   用户一动手（旋转/平移/滚轮）立刻取消，交还给用户。
+   */
+  focusOn(mode: ViewMode, id: number, members: readonly number[] | null = null): void {
+    if (mode === 'none' || id < 0) return
+    const idx: number[] = []
+    if (mode === 'disc') {
+      for (let i = 0; i < this.g.n; i++) if (NODE_DISCS[i].includes(id)) idx.push(i)
+    } else if (mode === 'course') {
+      idx.push(...(COURSE_MEMBERS[id] ?? []))
+    } else if (mode === 'set') {
+      idx.push(...(members ?? []))
+    } else {
+      idx.push(id)
+    }
+    if (!idx.length) return
+    // 包围盒中心
+    const box = new THREE.Box3()
+    const p = new THREE.Vector3()
+    const pts: number[] = []
+    for (const i of idx) {
+      const x = this.pos[i * 3]
+      const y = this.pos[i * 3 + 1]
+      const z = this.pos[i * 3 + 2]
+      box.expandByPoint(p.set(x, y, z))
+      pts.push(x, y, z)
+    }
+    if (pts.length < 6) {
+      // 只有一个点：没法定画幅 —— 中心对准它 + 固定近景倍率（相对**全览**距离，稳定可预期）
+      const c = this.controls
+      const base = this.frameDist || this.camera.position.distanceTo(c.target)
+      const dir = this.tmpDir.copy(this.camera.position).sub(c.target).normalize()
+      this.beginFocus(p.set(pts[0], pts[1], pts[2]).clone(), base * FOCUS_SINGLE_FACTOR, dir)
+      return
+    }
+    const center = box.getCenter(new THREE.Vector3())
+    // 方向用当前视线（target → 相机），所以缩放过程不会转视角
+    const dir = this.tmpDir.copy(this.camera.position).sub(this.controls.target).normalize().clone()
+    this.beginFocus(center, this.fitDistance(pts, center, dir), dir)
+  }
+
+  /** 记下缓动目标（距离夹进 min/maxDistance），剩下的交给 applyDampedFocus 每帧逼近 */
+  private beginFocus(center: THREE.Vector3, dist: number, dir: THREE.Vector3): void {
+    const c = this.controls
+    this.focusCenter = center
+    this.focusDist = Math.min(c.maxDistance, Math.max(c.minDistance, dist))
+    this.focusDir.copy(dir)
+    this.zoomTarget = 0 // 别和滚轮缩放的阻尼打架
+    this.panPending.set(0, 0, 0)
+  }
+
+  /** 用户一动手就放弃程序化的聚焦（滚轮 / 拖拽 / 触屏手势都会调它） */
+  private cancelFocus(): void {
+    this.focusCenter = null
+  }
+
+  /** 每帧向聚焦目标逼近（在 controls.update() 之后调，理由同 applyDampedZoom） */
+  private applyDampedFocus(): void {
+    const target = this.focusCenter
+    if (!target) return
+    const c = this.controls
+    const f = c.enableDamping ? PAN_DAMP : 1
+    c.target.lerp(target, f)
+    // 方向锁定（见 focusDir）：只有距离在变，所以最终画幅与 fitDistance 算的一致
+    const cur = this.camera.position.distanceTo(c.target)
+    const next = cur + (this.focusDist - cur) * f
+    this.camera.position.copy(c.target).addScaledVector(this.focusDir, next)
+    // 足够近就吸附收尾（避免无限逼近）
+    if (c.target.distanceTo(target) < this.focusDist * 2e-3 && Math.abs(next - this.focusDist) < this.focusDist * 2e-3) {
+      c.target.copy(target)
+      this.camera.position.copy(target).addScaledVector(this.focusDir, this.focusDist)
+      this.focusCenter = null
+    }
+  }
+
+  /**
+   * 按当前锚点重新全览（启动时用）。
+   *   instant=true  瞬时到位（用户主动触发的重取景）；
+   *   instant=false 阻尼缓动 —— 开局专用：此时侧栏还在入场动画中，自由带一直在变，
+   *                 瞬时取景会先贴到一个错的画幅再跳，而缓动会平滑地跟到最后那个正确值。
+   */
+  reframe(instant = true): void {
+    this.cancelFocus()
+    this.frameCamera(instant)
   }
 
   /**
@@ -1091,6 +1292,9 @@ export class View {
    */
   pick(clientX: number, clientY: number, onlyInteractive = false): number {
     const rect = this.renderer.domElement.getBoundingClientRect()
+    // ★ 画面虽然被 setViewOffset 平移过，这里也**不需要**补偿：
+    //   `setFromCamera` 走的是与渲染完全相同的投影矩阵（P'），所以同样的 NDC 一定
+    //   对应该 NDC 在屏幕上画出来的那条射线 —— 多减一个偏移反而会错位（踩过）。
     this.pointer.set(
       ((clientX - rect.left) / rect.width) * 2 - 1,
       -((clientY - rect.top) / rect.height) * 2 + 1,
@@ -1109,11 +1313,14 @@ export class View {
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
     this.renderer.setSize(w, h)
+    // ★ 尺寸变了，setViewOffset 的 fullSize 也得重写（否则偏移量会按旧尺寸换算）
+    this.applyViewOffset()
   }
 
   render() {
     this.controls.update()
     this.applyDampedZoom()
+    this.applyDampedFocus()
     this.applyDampedPan()
     this.renderer.render(this.scene, this.camera)
   }
@@ -1183,6 +1390,8 @@ export class View {
    * 分开这两件事只用**一条**判据（原理与平台依据见文件上方「输入与交互」第二/三条）。
    */
   private onWheel(e: WheelEvent) {
+    // 用户一滚，程序化的聚焦缓动就交还给用户
+    this.cancelFocus()
     const c = this.controls
     if (!c.enabled) return
     e.preventDefault() // 同时拦住浏览器的页面缩放与两指返回手势

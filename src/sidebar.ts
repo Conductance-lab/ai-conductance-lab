@@ -82,6 +82,12 @@ export type Sidebar = {
   nodeFromCanvas(i: number): void
   /** 画布空白 / Esc / 右栏列表里的空白 */
   blank(): void
+  /**
+   * ★ 侧栏感知的取景锚点（main 的渲染循环每帧取一次，见 createSidebar 里的 anchor()）：
+   *   offsetX/Y = "视觉中心"相对画布中心的偏移（CSS 像素）；
+   *   spanW/H   = 未被侧栏遮住的那条自由带的尺寸。View 用它平移画面 + 判定取景画幅。
+   */
+  anchor(vw: number, vh: number): { offsetX: number; offsetY: number; spanW: number; spanH: number }
   /** 只读状态快照（自检与调试用，**不要**拿它做业务判断） */
   state(): {
     leftOpen: boolean
@@ -132,10 +138,20 @@ export function createSidebar(
   // ★ 它们的回调**直接**调下面的函数（TDZ 安全：回调都在用户交互时才执行）。
   const panel = createPanel(g, {
     // 左栏三级导航：点什么都**只改左侧** —— 右侧排布与两侧开合一律不动（铁则 ②）
-    onSelectDisc: di => setMode('disc', di),
-    onSelectCourse: ci => setMode('course', ci),
-    onSelectNode: i => setMode('node', i),
-    // 状态条里的「类别」= 唯一的"回最外层根目录"入口
+    // ★ 这四条都是"侧栏里明确点选"，所以都跟上一次镜头缓动缩放（见 focusCurrent）
+    onSelectDisc: di => {
+      setMode('disc', di)
+      focusCurrent()
+    },
+    onSelectCourse: ci => {
+      setMode('course', ci)
+      focusCurrent()
+    },
+    onSelectNode: i => {
+      setMode('node', i)
+      focusCurrent()
+    },
+    // 状态条里的「类别」= 唯一的"回最外层根目录"入口（回全面，不缩放）
     onSelectCat: () => leftToRoot(),
     // 知识点里的「推荐课程」（chip 与二级屏顶部的框）→ 场景 B 的排布
     onSelectMini: mi => openCourse(mi),
@@ -162,10 +178,11 @@ export function createSidebar(
 
   // 详情卡：is-pair 时从清单底下滑出停在清单左边；is-detail 时占右 1 位（清单滑出）
   const detail = createDetail({
-    // 场景 B：卡里点知识点 → 展开左栏 + 右栏整体向右（卡站到右 1 的位置）
+    // 场景 B：卡里点知识点 → 展开左栏 + 右栏整体向右（卡站到右 1 的位置）；也是明确点选 → 缩放
     onSelectNode: i => {
       setMode('node', i)
       openLeft()
+      focusCurrent()
     },
     // 卡右上角图标：→ 见 sceneC()；✕ 只关掉这张卡
     onClose: () => cardBackButton(),
@@ -325,6 +342,7 @@ export function createSidebar(
   function selectMini(mi: number): void {
     hud.setTab(MINI_COURSES[mi].recommended ? 'rec' : 'mine')
     setMode('set', mi, MINI_MEMBERS[mi])
+    focusCurrent() // 点课卡 / 点推荐课程 都是明确点选 → 缩放
   }
 
   /**
@@ -410,10 +428,83 @@ export function createSidebar(
     else foldAll()
   }
 
-  /** 3D 画布上点了节点（点 4：左栏要展开显示它；高亮当然也跟着切） */
+  /** 3D 画布上点了节点（点 4：左栏要展开显示它；高亮当然也跟着切）
+   *  ⚠ 这里**不**调 focusCurrent()：镜头缩放只由"侧栏里明确点选"触发（要求 B/2）。 */
   function nodeFromCanvas(i: number): void {
     setMode('node', i)
     openLeft()
+  }
+
+  /**
+   * ★ 镜头缓动缩放：把取景收到"当前内容"上（侧栏**明确点选**条目时才调）。
+   *   ⚠ 只在点选了 学科 / 标准课程 / 知识点 / 独立课 这四条路径上调：
+   *     画布点节点、折叠展开、点空白、恢复高亮都不调 ——
+   *     所以缩放是"一次性动作"而非状态，不会有"再点一下就把镜头弹回去"这种事（要求 2 / 3）。
+   *   具体距离/中心/缓动都交给 View.focusOn（它还得把"自由带"算进去）。
+   */
+  function focusCurrent(): void {
+    if (mode === 'none') return
+    view.focusOn(mode, modeId, mode === 'set' ? MINI_MEMBERS[modeId] : null)
+  }
+
+  /**
+   * ★ 侧栏感知的取景锚点（每帧由 main 的渲染循环取一次，传入**画布**尺寸）：
+   *   算出"没被侧栏遮住的那条自由带"的中心与尺寸（CSS 像素）。
+   *     offsetX/Y = 自由带中心相对画布中心的偏移 → View 用它做 setViewOffset（**平移画面**）
+   *     spanW/H   = 自由带尺寸 → View 用它判定"内容装不装得进画幅"
+   *   做法：把**看得见**的侧栏矩形从画布宽度里扣掉，取剩下的**最宽那段**。
+   *   · 逐帧调用（侧栏滑动过程中几何一直在变），所以只读几次 rect、不分配数组；
+   *   · "看得见"用 getComputedStyle 判（与滚轮守卫同一套道理）：面板滑出期间
+   *     visibility 要到动画结束才变，所以锚点会**跟着面板一起滑**，不会在开始就跳；
+   *   · ⚠ 尺寸必须用**画布**的 clientWidth/Height（window.innerWidth 与实际画布能差几像素，
+   *     会让右侧面板的坐标偏掉）；
+   *   · 上下不参与（侧栏都贴边），所以 offsetY 恒为 0、spanH = 画布高。
+   */
+  function anchor(vw: number, vh: number): { offsetX: number; offsetY: number; spanW: number; spanH: number } {
+    const spans: number[] = [] // [l, r, l, r, …] 扁平存，避免每帧建对象数组
+    for (const sel of ['#panelBody', '#hudBody', '#detail', '#user']) {
+      const el = document.querySelector(sel)
+      if (!el) continue
+      const cs = getComputedStyle(el)
+      if (cs.visibility === 'hidden' || cs.display === 'none') continue
+      const r = el.getBoundingClientRect()
+      if (r.width > 0 && r.right > 0 && r.left < vw) spans.push(r.left, r.right)
+    }
+    // 按左边界插入排序后扫描"最宽的缝"
+    for (let i = 2; i < spans.length; i += 2) {
+      const l = spans[i]
+      const r = spans[i + 1]
+      let j = i - 2
+      while (j >= 0 && spans[j] > l) {
+        spans[j + 2] = spans[j]
+        spans[j + 3] = spans[j + 1]
+        j -= 2
+      }
+      spans[j + 2] = l
+      spans[j + 3] = r
+    }
+    let bestL = 0
+    let bestR = 0
+    let cur = 0
+    for (let i = 0; i < spans.length; i += 2) {
+      const l = spans[i]
+      const r = spans[i + 1]
+      if (l > cur && l - cur > bestR - bestL) {
+        bestL = cur
+        bestR = l
+      }
+      if (r > cur) cur = r
+    }
+    if (vw - cur > bestR - bestL) {
+      bestL = cur
+      bestR = vw
+    }
+    if (bestR - bestL < 1) {
+      bestL = 0
+      bestR = vw // 画面全被遮住（理论上不会）：退回整幅
+    }
+    const cx = (bestL + bestR) / 2
+    return { offsetX: cx - vw / 2, offsetY: 0, spanW: Math.max(160, bestR - bestL), spanH: vh }
   }
 
   // ══ 7. 常驻控件的监听（把手 / 右栏列表里的空白）═════════════════════
@@ -449,6 +540,7 @@ export function createSidebar(
     },
     nodeFromCanvas,
     blank,
+    anchor,
     state: () => ({
       leftOpen,
       rightOpen,
