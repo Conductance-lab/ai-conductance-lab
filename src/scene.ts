@@ -72,13 +72,15 @@ const CAM_ELEV = (11 * Math.PI) / 180
  * ★ 星辰机位三件套（用户要求："摄像机上升 / 与 target 距离变小 / 视角向上看（平视偏上）"）：
  *   进入时把 rig 整体放到
  *     · target 沿 +Y 抬 STAR_RISE_FACTOR × 全览距离（上升）
- *     · 相机沿 STAR_ELEV 退到 STAR_DIST_FACTOR × 原距离（**距离变小 = 拉近**）
+ *     · 相机退到 **固定的** STAR_DIST 世界单位（**距离变小 = 拉近**；
+ *       用户明确：不是"原距离的几成"，就是一个固定的、比较近的值，≈100）
  *     · STAR_ELEV 取**负值** → 相机落在 target 下方 → 视线朝上（平视偏上）
  *   三件事同时动，画面里树沉到下方只剩树冠、其余是星野 —— "向上穿梭"的观感就在这。
  *   ★ 退出同一条缓动反向跑回 `starHome`（进之前记下的机位），所以是**逐项复原**，不是近似。
  */
 const STAR_RISE_FACTOR = 0.42
-const STAR_DIST_FACTOR = 0.55
+/** 星辰模式下相机与 target 的**固定**距离（世界单位，越近越有"钻进星野"的感觉） */
+const STAR_DIST = 100
 const STAR_ELEV = (-7 * Math.PI) / 180
 /** 秒：进 / 出星辰模式的缓动时长 */
 const STAR_DUR = 2.4
@@ -1459,7 +1461,7 @@ export class View {
       this.startMove(
         to,
         this.dirFrom(azimuth, STAR_ELEV, this.tmpB),
-        this.starHome.dist * STAR_DIST_FACTOR,
+        STAR_DIST,
         null,
         FIT_NODE_MAX,
         STAR_DUR,
