@@ -58,10 +58,9 @@ export type Panel = {
   /** 图例当前激活的 chip（-1 = 全不激活） */
   setActiveDisc(di: number): void
   /**
-   * 折叠 / 展开面板。
-   * ★ 目前**没有任何 UI 触发**：这项动效将来由入场/退场动画在时间轴上调用 setCollapsed()。
+   * ★ 这一栏**没有**开合 API —— 折叠/展开完全由 main.ts 的布局状态机负责
+   *  （body.is-left + #panelBody 的 transform 过渡）。本模块只管内容。
    */
-  setCollapsed(collapsed: boolean): void
   /** 第 0 层：类别（图例） */
   showLegend(): void
   /** 第 1 层：某专业类的课程列表 */
@@ -361,10 +360,10 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
     renderCrumbs(COURSES[ci].name)
   }
 
-  // ── 折叠逻辑（保留，但没有 UI 触发）：将来由动画调用 setCollapsed() ──
-  function setCollapsed(collapsed: boolean): void {
-    panel.classList.toggle('collapsed', collapsed)
-  }
+  // ── 折叠逻辑：已彻底删除 ──
+  // 原来这里有个 setCollapsed() 挂 #panel.collapsed（用 display:none 硬切），
+  // 与现在"只改 body 类 + transform 过渡"的开合机制冲突，而且没有任何 UI 用它 → 删掉。
+  // 开合现在**只**由 main.ts 的 applyLayout() 控制（见 style.css 的布局状态机那段）。
 
   // ── 第 0 层：图例。只列"实际用到的学科"（骨架有 92 个专业类，未收录的不占版面）──
   const used = new Set<number>()
@@ -433,8 +432,6 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
         el.classList.toggle('active', di >= 0 && Number(el.dataset.disc) === di)
       }
     },
-
-    setCollapsed,
 
     showLegend() {
       go(0)

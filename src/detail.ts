@@ -1,14 +1,16 @@
-// 右二面板（#detail）：在「右一右二」状态下，从右一底下向左滑出来的第二级。
-// ★ 它只装一样东西：**某一门「独立的课」的详情卡**（与左栏那张同源 —— panel.ts 的
-//   miniCourseCardHtml，CSS 也是 `#card, #detail` 成对写的）。
-// 显隐/滑动**全在 CSS 里**（靠 body.is-docked），这里只负责填内容和转发点击，
+// 课程详情卡（#detail）：
+//   · body.is-pair   → 它从课程清单底下向左滑出来，停在清单左边（场景 A）
+//   · body.is-detail → 它滑到**右 1 的位置**、真实课程清单向右滑出（场景 B / C 的双状态）
+// 显隐/滑动**全在 CSS 里**，这里只负责填内容与转发点击，
 // 所以 main.ts 不需要管"什么时候动、动多久"。
+// ★ 卡片内容用的是 panel.ts 那个共用函数 miniCourseCardHtml(mi, back)：
+//   唯一区别就是右上角图标 —— back=false 是 ✕（关掉详情）、back=true 是 →（回到右 1 / 右 2）。
 import { miniCourseCardHtml } from './panel'
 
 export type DetailHooks = {
-  /** 点卡片里的知识点（与左栏卡片一致：切到该节点的聚焦视图） */
+  /** 点卡片里的知识点（左栏会随之展开显示这个知识点，见 main.ts 的 detail.onSelectNode） */
   onSelectNode(i: number): void
-  /** 点 ✕ */
+  /** 点右上角图标（✕ 关掉详情 / → 回到右 1 右 2，两种含义由 main.ts 按当前排布定） */
   onClose(): void
 }
 

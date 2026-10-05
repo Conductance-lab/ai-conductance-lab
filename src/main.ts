@@ -74,7 +74,7 @@ const hud = createHud({
   // ★ 场景 A：在右 1 清单里点课 → 右 2 从清单底下滑出来，**同时把左 1 折叠**
   onSelectMini: mi => {
     selectMini(mi)
-    showDetail('pair')
+    sceneA()
   },
   // 「立即开始学习」：POC 里最接近"开始学"的动作就是把该课的知识点在树里点亮
   // （真接上学习页时，把这里换成跳转即可）
@@ -84,8 +84,10 @@ const hud = createHud({
   },
   // 点右上角徒标（头像 / 昵称 / 点·元）→ 进/退「个人页面」大栏
   onToggleUser: () => setUser(!userOpen),
-  // 手动切页签 = 想看清单了 → 只把详情卡收起来（**只动右栏**，左栏开合与内容不变）
-  onTabChange: () => closeCard(),
+  // ★ 手动切页签（发现课程 / 我的课程）＝ "我要看清单"：
+  //   只需把排布从 detail 退回 pair（详情卡滑回清单左边），**不清选课、不动左栏**。
+  //   以前这里是 closeCard()（会清掉选课 + 关掉详情），点个页签代价太大，容易让人觉得"乱了"。
+  onTabChange: () => showList(),
 })
 // 顶部正中搜索钮的色环：与 Logo 字母共用底盘七色（顺序也一致）
 hud.paintSearchRing(view.deckHex)
@@ -112,6 +114,18 @@ function openCourse(mi: number) {
   applyLayout()
 }
 
+/**
+ * ★ 场景 A：右栏清单里点课（或点它封面上的按钮）——
+ *   ① 详情卡滑到"清单左边"（rightStack = 'pair'）
+ *   ② **把左 1 折叠**（用户明确要求：右 2 出现时左栏让位）
+ *   ⚠ 即使原本左栏就没开，折叠也是幂等的（不会产生额外动画）。
+ */
+function sceneA(): void {
+  showDetail('pair')
+  leftOpen = false
+  applyLayout()
+}
+
 // ── 个人页面（大栏）：内容在 user.ts 里 ──
 createUserPage({ onClose: () => setUser(false) })
 
@@ -126,30 +140,57 @@ const detail = createDetail({
   },
   onClose: () => {
     // → = 从详情回到"右 1 右 2"，并把左 1 再次折叠（场景 C）；✕ = 只关掉这张详情卡
-    if (rightStack === 'detail') {
-      rightStack = 'pair'
-      leftOpen = false
-      applyLayout()
-    } else closeCard()
+    sceneC()
   },
 })
 
 /**
- * ★ 两侧栏的布局模型（用户要求：显示状态各自独立、持久保存，折叠不动内容）。
+ * ★★★ 两侧栏布局模型 —— 全项目**唯一**决定"哪一栏在哪儿、收起还是展开"的地方。
  *
- *   leftOpen  ：左栏展开？（**默认收起**）—— 收起 = 内容块滑出窗口左侧，Logo 与左把手留在原地
- *   rightOpen ：右栏展示？（**默认打开**）—— 收起 = 整块向右滑出窗口
- *   rightStack：右栏三种排布（只影响"清单 ↔ 详情卡"怎么摆）
- *     · list   只有清单（默认）= 右 1
- *     · pair   清单 + 详情并列 —— 场景 A（点课 → 右 2 滑出，同时左 1 折叠）
- *     · detail 详情卡占**右 1 位**、清单向右滑出 —— 场景 B/C 的双状态
- *   cardMi    ：详情卡里装的是哪门课（-1 = 没卡）。与"三维在聚焦什么"解耦，见 setMode
- *   userOpen  ：个人页面大栏
+ * ── 三个开关（这就是全部状态）────────────────────────────────
+ *   leftOpen  左栏展开？        默认 **false（收起）**
+ *   rightOpen 右栏展示？        默认 **true（打开）**
+ *   rightStack 右栏的三种排布：
+ *      'list'   只有课程清单                     ← 默认，= 用户口中的"右 1"
+ *      'pair'   清单 + 课程详情卡并列（卡在清单左边）  ← 场景 A 结束后的样子
+ *      'detail' 详情卡占**右 1 的位置**，真实清单向右滑出 ← 场景 B / C 的双状态
+ *   另：cardMi（详情卡里是哪门课，-1 = 没卡）、userOpen（个人页大栏）
+ *   ★ 两侧的**内容状态**不在这里：左栏在哪一级存在 panel.ts，右栏的页签/选中存在 hud.ts。
+ *     开合与内容**完全解耦** —— 收起只是滑出窗口，内容一律保留（用户要求）。
  *
- * ★ 两条铁则：
- *   ① 只动一侧时另一侧不动：左栏的点选只动 panel，右栏的点选只动 hud，两边互不干涉
- *   ② 折叠 ≠ 清空：任何开合动作都保留两侧各自的内容状态（层级 / 页签 / 选中 / 滚动位置）；
- *      只有"取消选择"（点空白第一步、点状态条的「类别」）才回到根目录。
+ * ── applyLayout()：把上面几个开关写成 body 类（CSS 负责所有位移/淡入淡出）──
+ *   is-left / is-right / is-pair / is-detail / is-folded / is-user
+ *   个人页一开，两层栏就按"收起"算（不再单独用 is-user 去盖它们，省得优先级打架）。
+ *
+ * ── 两条铁则 ─────────────────────────────────────────────
+ *   ① 只动一侧时另一侧不动：左栏的点选只调 setMode（不碰布局）；右栏的点选只改上面三个开关。
+ *   ② 折叠 ≠ 清空：任何开合动作都不动 panel / hud 的内容，也不动三维高亮。
+ *      只有"取消选择"（点空白第一步 / 点状态条的「类别」）才回根目录。
+ *
+ * ── 点击地图（谁负责什么）─────────────────────────────────
+ *   3D 画布空白       → blankAction()          （阶梯：取消选择 → 全部折叠 → 全部展开）
+ *   3D 画布上的节点   → setMode('node') + openLeft()      （点 4：左栏要展开显示它）
+ *   左栏：图例/课程/知识点 → setMode(...)         （**只动左栏**，右侧与开合都不变）
+ *   左栏：推荐课程 chip    → openCourse(mi)      （场景 B 的排布 + 左栏保持展开）
+ *   左栏：状态条「类别」    → returnToRoot()      （回最外层根目录）
+ *   右栏：课卡            → selectMini + showDetail('pair')（场景 A：右 2 滑出 + 左 1 折叠）
+ *   右栏：课卡上的按钮      → 加入（纯前端状态）/ 立即开始学习 → openCourse
+ *   右栏：页签            → 只切批次 + showList() （把清单叫回来，不清选课）
+ *   右栏：卡里知识点        → setMode('node') + openLeft()（场景 B）
+ *   右栏：卡右上角图标       → detail.onClose：在 detail 时回 pair 并折叠左 1（场景 C）；否则关掉卡
+ *   右栏：列表里的空白      → blankAction()      （和画布空白同一个语义，见下）
+ *   两侧边缘把手          → openLeft/closeLeft、toggleRight（**只开合，不动内容**）
+ *   右上徽标              → setUser(!userOpen)
+ *   顶部搜索钮            → 未接后端，给一个 toast 可见回应
+ *
+ * ── "空白"到底指哪儿（重要）───────────────────────────────
+ *   · 画布空白、以及**右栏卡片之间的缝 / 列表下方空白 / 页签与列表之间那条缝** → blankAction()
+ *     （后者本来就漏不下去，见 #hudBody 的 pointer-events:auto）
+ *   · 左栏面板内部的空白 → **什么都不做**（用户明确要求：左栏是浮在画布上的卡片，
+ *     缝隙很大，误点就"退一级"体验很差）。panel.ts 的点击委托里**没有** fallback 分支。
+ *   · 详情卡内部的空白 → 无操作（它是一块实体面板，和左栏同性）。
+ *   ⚠ **绝不要**再让任何"看起来是装饰"的大盒子默认 pointer-events:auto —— #hint 就是这样
+ *     静默吃掉过画布底部一整条（547×58）的点击，表现为"点空白不折叠、点有的东西没反应"。
  */
 let leftOpen = false
 let rightOpen = true
@@ -200,11 +241,36 @@ function setUser(on: boolean): void {
   applyLayout()
 }
 
-/** 把详情卡摆到指定排布（场景 A 的 'pair' / 场景 B、7 的 'detail'）；`openLeft` 另调 */
+/** 只负责"把详情卡摆到哪种排布"（不碰左栏）—— 场景 A / B / C 的差异都写在调用处 */
 function showDetail(stack: 'pair' | 'detail'): void {
   if (cardMi < 0) return // 没有选中任何课，没东西可展示
   rightOpen = true
   rightStack = stack
+  applyLayout()
+}
+
+/**
+ * ★ 场景 C：从课程详情返回 —— 点卡片右上角的 →
+ *   ① 回到"右 1（清单）+ 右 2（详情卡）"的并列排布
+ *   ② **再次把左 1 折叠**（与场景 A 对偶）
+ * 如果当前不在 detail 排布（即图标是 ✕），那就只是关掉这张卡（左栏完全不动）。
+ */
+function sceneC(): void {
+  if (rightStack === 'detail') {
+    rightStack = cardMi >= 0 ? 'pair' : 'list'
+    leftOpen = false
+  } else {
+    closeCard()
+    return
+  }
+  applyLayout()
+}
+
+/** 把课程清单叫回视野（从 detail 退回 pair）；
+ *  已经在 list/pair 就什么也不做。**绝不清选课、绝不动左栏**。 */
+function showList(): void {
+  if (rightStack !== 'detail') return
+  rightStack = cardMi >= 0 ? 'pair' : 'list'
   applyLayout()
 }
 
@@ -390,11 +456,15 @@ canvas.addEventListener('click', e => {
   blankAction()
 })
 
-// ★ 右一课程列表的容器现在会接到指针（见 CSS 里 #hud .hudScroll 的 pointer-events:auto）——
-//   换来的好处是"卡片之间的缝"与"列表下方的空白"都走**原生滚动**，和卡片上手感一致。
-//   代价是那些地方不再漏到画布，所以在这里把空白点击的语义补回来。
-document.querySelector('#hud .hudScroll')?.addEventListener('click', e => {
-  if ((e.target as HTMLElement).closest('.course')) return // 点卡片是选课，不是空白
+// ★ 右栏这几块是**接指针**的（见 CSS：#hudBody / #hud .hudScroll 都是 pointer-events:auto），
+//   换来的好处是"卡片之间的缝"与"列表下方的空白"都走**原生滚动**，和卡片上手的感一致。
+//   代价是那些地方不再漏到画布 —— 所以在这里把"空白点击"的语义补回来（与画布空白同一个语义）。
+//   ⚠ 挂在 #hudBody 整体上（不是 .hudScroll）：这样页签与列表之间那条 10px 缝也算空白，
+//     不会出现"两块面板之间那一小条点了没反应"。
+//   ⚠ 卡片、页签、徽标都是可点控件，在这里一律放过（它们自己有自己的处理器）。
+document.getElementById('hudBody')?.addEventListener('click', e => {
+  const el = e.target as HTMLElement
+  if (el.closest('.course, .tab, .ubadge, .cbtns')) return
   blankAction()
 })
 
@@ -405,11 +475,27 @@ window.addEventListener('keydown', e => {
 })
 
 // ★ 两侧统一的折叠把手（见 index.html 的 #railL / #railR）：
-//   左侧——展开 / 收起（收起时若在"详情占右1位"，会同步回到"右1右2"，见 closeLeft）
-//   右侧——只开合右栏，左栏与内容全部不动
+//   左侧 —— 展开 / 收起（收起时若在"详情占右1位"，会同步回到"右1右2"，见 closeLeft）
+//   右侧 —— 只开合右栏，左栏与内容全部不动
 //   ⚠ 它们**不属于任何一栏**（常驻控件），所以直接挂在这里，不经过 panel / hud。
 document.getElementById('railL')?.addEventListener('click', () => (leftOpen ? closeLeft() : openLeft()))
 document.getElementById('railR')?.addEventListener('click', toggleRight)
+
+// ── 顶部正中的搜索钮：POC 未接后端 ──
+// ★ 但**不能默默无响应**（用户反馈过"部分元素可点击但无响应"）：这里给一个可见的轻提示。
+//   真接上搜索时，把 toast 换成打开搜索浮层即可。
+const toastEl = document.getElementById('toast')!
+let toastTimer = 0
+function toast(msg: string): void {
+  toastEl.textContent = msg
+  toastEl.classList.add('on')
+  window.clearTimeout(toastTimer)
+  toastTimer = window.setTimeout(() => toastEl.classList.remove('on'), 1800)
+}
+document.getElementById('searchTop')?.addEventListener('click', () => {
+  console.info('[课] 搜索（POC 未接后端）')
+  toast('搜索功能未接入（POC 演示）')
+})
 
 window.addEventListener('resize', () => view.resize(app.clientWidth, app.clientHeight))
 
