@@ -121,6 +121,12 @@ const A_NODE_RELATED = 0.8
 // 定格在 0.2 —— 明显退到后面，但依旧看得见个体。
 const A_NODE_DIM = 0.2
 const A_EDGE_LIT = 1
+/**
+ * ★ 深度预写通道的"实心"门槛：实例 alpha ≥ 它才算实心、才写深度。
+ *   高亮态的所有角色 alpha 都是 0.7~1（SELF/LIT/DOWN/RELATED），无关节点是 0.2，
+ *   所以 0.5 恰好把"高亮出来的"与"压暗的"分开（见 nodeSolid 的说明）。
+ */
+const DEPTH_SOLID_MIN = 0.5
 // ═════════════════════════════════════════════════════════════════════════════
 //  输入与交互 —— **改这一块之前请先读完整块**（后续可能由其他 AI 重构）
 // ═════════════════════════════════════════════════════════════════════════════
@@ -284,6 +290,8 @@ export class View {
   /** 边材质：同上 */
   private lineMat!: THREE.LineBasicMaterial
   private nodeMesh: THREE.InstancedMesh
+  /** 高亮态的节点深度预写（与 nodeMesh 共用几何与 instanceMatrix；见构造函数里的说明） */
+  private nodeSolid!: THREE.InstancedMesh
   /** 逐实例透明度（InstancedMesh 的 instanceColor 只有 RGB，透明度得另加属性） */
   private nodeAlpha!: THREE.InstancedBufferAttribute
   private lineColor: THREE.BufferAttribute
@@ -433,6 +441,33 @@ export class View {
     if (this.nodeMesh.instanceColor) this.nodeMesh.instanceColor.needsUpdate = true
     this.nodeMesh.renderOrder = 1 // 先画边、再画节点（固定顺序，不依赖自动排序）
     this.scene.add(this.nodeMesh)
+
+    // ── ★ 高亮态的"节点深度预写"通道（只写深度、不写颜色）──
+    // 为什么需要：高亮态必须把 nodeMat.depthWrite 关掉（半透明片元写深度会把后面的亮点
+    //   “挖空”），于是**方向文字（Sprite）就失去了遮挡依据** —— 文字的 renderOrder 比节点大、
+    //   又没人写过深度，结果它永远盖在树上（用户反馈：“默认态前后关系对，一选中就错，
+    //   连高亮部分也不对”）。
+    // 做法：同一个几何 + **共用同一份 instanceMatrix**（不做复制、选中时也无需同步），
+    //   只把"实心"的实例（alpha ≥ DEPTH_SOLID_MIN，即高亮出来的那些）写进深度缓冲，
+    //   压暗的（0.2）直接 discard —— 于是文字能被高亮节点正确挡住，压暗的云依旧透得过去。
+    // 默认态节点自己就写深度（depthWrite=true），所以这条通道在默认态直接关掉，不做无用功。
+    const solidMat = new THREE.MeshBasicMaterial({ colorWrite: false })
+    solidMat.onBeforeCompile = shader => {
+      shader.vertexShader =
+        'attribute float aAlpha;\nvarying float vAlpha;\n' +
+        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vAlpha = aAlpha;')
+      shader.fragmentShader =
+        'varying float vAlpha;\n' +
+        shader.fragmentShader.replace(
+          'void main() {',
+          `void main() {\n  if (vAlpha < ${DEPTH_SOLID_MIN.toFixed(3)}) discard;`,
+        )
+    }
+    this.nodeSolid = new THREE.InstancedMesh(this.nodeMesh.geometry, solidMat, n)
+    this.nodeSolid.instanceMatrix = this.nodeMesh.instanceMatrix
+    this.nodeSolid.renderOrder = 0.9 // 在节点之前、边之后（要让节点与文字都能测到它写的深度）
+    this.nodeSolid.visible = false
+    this.scene.add(this.nodeSolid)
 
     // ── 边（前置边，扁平索引对）──
     // ⚠ 颜色属性用 **itemSize 4（RGBA）**：three 见到 4 分量 color 会启用 USE_COLOR_ALPHA，
@@ -1471,6 +1506,9 @@ export class View {
     //   高亮态压暗节点 alpha 0.2，挖空达 80%，会把后面的亮点直接挡没，所以不开。
     //   边不写深度：边 alpha 仅 0.4，靠多层叠加做“薄雾”，挖空代价太大。
     this.nodeMat.depthWrite = mode === 'none'
+    // ★ 高亮态改用"只让实心节点写深度"的预写通道补上遮挡（见构造函数的 nodeSolid）：
+    //   这样方向文字能被高亮节点挡住，而压暗的节点仍不写深度、不会“挖空”后面的亮点。
+    this.nodeSolid.visible = mode !== 'none'
     // 边不写深度：实测「边也写深度」会让树心区 3.5% 的像素改变——
     //   0.4 alpha 的边靠多层叠加做薄雾，一旦写深度，后面的边段被直接丢掉（挖空 60%）。
     //   侧效果：近处的边不再被远处的点盖住（点与点的顺序已经正确了，交叉处肉眼几乎看不出）
