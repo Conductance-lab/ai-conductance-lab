@@ -52,6 +52,34 @@ const esc = (s: string): string =>
 const MAX_REL = 8
 
 /**
+ * ★ 从 v 出发沿 parents（前置）/ children（下游）做 BFS，返回到每个节点的**跳数**（-1 = 不可达）。
+ *   用于"离它越近排越前"：1 跳 = 直接前置 / 直接下游。
+ *   （邻接表在 graph 里已经建好，BFS 一次 ~ O(E)，点击时才跑，毫秒级）
+ */
+function hopDepth(g: Graph, v: number, side: 'up' | 'down'): Int32Array {
+  const dist = new Int32Array(g.n).fill(-1)
+  const list = side === 'up' ? g.parents : g.children
+  const queue: number[] = []
+  for (const x of list[v]) {
+    if (dist[x] < 0) {
+      dist[x] = 1
+      queue.push(x)
+    }
+  }
+  for (let head = 0; head < queue.length; head++) {
+    const x = queue[head]
+    const d = dist[x] + 1
+    for (const y of list[x]) {
+      if (dist[y] < 0) {
+        dist[y] = d
+        queue.push(y)
+      }
+    }
+  }
+  return dist
+}
+
+/**
  * ★ 描述文本的流式速度（字/秒）：40–90 字的知识点约 0.45–1s 吐完 ——
  *   慢到看得出"在生成"，快到不必等。总时长 = 字数 / DESC_CPS。
  */
@@ -257,6 +285,14 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
         else if (r === R_SELF) void 0
       }
     }
+    // ★ 就近排序（用户要求）：前置看"沿前置边往上几跳"，下游看"沿前置边往下几跳"，
+    //   跳数小的排前面（1 跳 = 直接前置 / 直接下游）；同跳数按下标保持稳定。
+    //   角色划分仍然用 rolesOf（它算的是"祖先后代闭包"），这里只决定**展示顺序**。
+    const dUp = hopDepth(g, i, 'up')
+    const dDown = hopDepth(g, i, 'down')
+    buckets[R_UP].sort((a, b) => dUp[a] - dUp[b] || a - b)
+    buckets[R_DOWN].sort((a, b) => dDown[a] - dDown[b] || a - b)
+    buckets[R_RELATED].sort((a, b) => a - b) // 关联只有直接边（无跳数可言）
     const group = (title: string, list: number[]): string =>
       list.length
         ? sec(
