@@ -64,9 +64,8 @@ export type Panel = {
   showDiscCourses(di: number): void
   /** 第 2 层：某标准课程的知识点列表 */
   showCourseNodes(ci: number): void
-  /** 第 2 层：按知识点反查它所在的课再展示，并就地展开该知识点的详情块
-   *  （roles 用来分前置 / 下游 / 同课程 / 关联，由 sidebar.ts 用 rolesOf 算好传入） */
-  showNode(i: number, roles: Uint8Array | null): void
+  /** 第 2 层：按知识点反查它所在的课再展示，并就地展开该知识点的详情块 */
+  showNode(i: number): void
 }
 
 /** Logo 大字掺白比例：七个颜色不跟底盘抢眼 */
@@ -75,7 +74,7 @@ const LOGO_WHITE = 0.22
 /** 知识点详情里每一类相关项最多列这么多（其余用「…还有 N 个」带过）
    ★ 6 而不是 24：详情块要短（用户要求“别占那么长”），且这些 chip 本身就能点着跳。
    名字长的时候一个 chip 就占一整行，所以数量得再收一点。 */
-const MAX_REL = 6
+/* 知识点详情块只用三行（英文名 / 学科 / 所属课程），不再列前置·下游·关联，所以没有上限常量 */
 
 function lighten(hex: string): string {
   const n = parseInt(hex.slice(1), 16)
@@ -175,49 +174,19 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
 
   /**
    * 选中知识点的详情 —— **就地展开在它那一行下面**（左栏永远只有一栏，没有"左二"）。
-   * ★ 内容刻意压短（用户要求"别占那么长"）：只留
-   *   ① 英文名 · 学科  ② 所属课程（可点）  ③ 前置 / 下游 / 关联 三组可点 chip
-   *   ④ 同课程**不列 chip** —— 它就是下面那些列表行本身，只报个数。
-   * 每组最多 MAX_REL 个，剩下的用「…还有 N 个」带过。
+   * ★ 内容极简（用户要求）：只留 ① 英文名 ② 学科（专业类，多个用 / 分隔） ③ 所属课程（可点）。
+   *   前置 / 下游 / 关联 / 同课程四组已按要求移除 —— 关系看三维高亮就够了，
+   *   右栏的介绍卡（intro.ts）里另有完整的可点清单，两边不重复。
    */
-  function nodeInfoHtml(i: number, roles: Uint8Array | null): string {
-    const up: number[] = []
-    const down: number[] = []
-    const rel: number[] = []
-    let same = 0
-    if (roles) {
-      for (let k = 0; k < roles.length; k++) {
-        const r = roles[k]
-        if (r === R_UP) up.push(k)
-        else if (r === R_DOWN) down.push(k)
-        else if (r === R_COURSE) same++
-        else if (r === R_RELATED) rel.push(k)
-      }
-    }
-    const chips = (list: number[]): string => {
-      const head = list
-        .slice(0, MAX_REL)
-        .map(
-          k =>
-            `<span class="tag link" data-node="${k}"><i class="sw" style="background:${DISC_HEX[NODE_DISC[k]]}"></i>${NODES[k].name}</span>`,
-        )
-      const rest = list.length - head.length
-      if (rest > 0) head.push(`<span class="tag rest">…还有 ${rest} 个</span>`)
-      return head.join('')
-    }
-    const group = (title: string, list: number[]): string =>
-      list.length ? `<div class="ltitle">${title} · ${list.length}</div><div class="tags">${chips(list)}</div>` : ''
+  function nodeInfoHtml(i: number): string {
     const courses = NODE_COURSES[i]
       .map(ci => `<span class="link" data-course="${ci}">${COURSES[ci].name}</span>`)
       .join('<i class="sep">·</i>')
     const n = NODES[i]
     return `<div class="nd">
-      <div class="meta">${n.nameEn}<i class="sep">·</i>${n.disciplines.map(disciplineNameOf).join(' / ')}</div>
+      <div class="meta">${n.nameEn}</div>
+      <div class="meta">${n.disciplines.map(disciplineNameOf).join(' / ')}</div>
       <div class="meta">所属课程：${courses}</div>
-      ${group('前置（要先学会）', up)}
-      ${group('下游（学会后能到）', down)}
-      ${group('关联知识点', rel)}
-      <div class="hintline">同课程 ${same} 个（就是下面这些）</div>
     </div>`
   }
 
@@ -239,7 +208,7 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
   }
 
   /** 第 2 层（知识点列表）的实际绘制 */
-  function renderNodes(ci: number, sel: number, roles: Uint8Array | null): void {
+  function renderNodes(ci: number, sel: number): void {
     // ★ 切换知识点时，把**旧的详情块克隆一份**插回原位、加上 .ghost —— 它自己渐地收到 0 高。
     //   直接重建 HTML 会让旧块"瞬间消失"，下面内容一下子跳上去，看着就是错位。
     const prevNd = s3.querySelector<HTMLElement>('.nd')
@@ -259,7 +228,7 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
         .map(
           i =>
             `<div class="row${i === sel ? ' active' : ''}" data-node="${i}"><i class="dotc" style="background:${DISC_HEX[NODE_DISC[i]]}"></i><span class="nm">${NODES[i].name}</span></div>` +
-            (i === sel ? nodeInfoHtml(i, roles) : ''),
+            (i === sel ? nodeInfoHtml(i) : ''),
         )
         .join('')}</div>
     `
@@ -288,11 +257,11 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
     if (on) {
       const sr = s3.getBoundingClientRect()
       const rowTop = on.getBoundingClientRect().top - sr.top
-      // 目标位置：面板内点击 → 回到\"刚才点的位置\"；从画布点的 → 顶到最上（留 6px）贴合视线
+      // 目标位置：面板内点击 → 回到"刚才点的位置"；从画布点的 → 顶到最上（留 6px）贴合视线
       const target = anchor >= 0 ? Math.min(anchor, Math.max(0, s3.clientHeight - 100)) : sel >= 0 ? 6 : -1
       if (target >= 0) {
         s3.scrollTop += rowTop - target
-        // ★ 旧块是\"渐渐收起\"的，光靠一次性补偿会随着它变矮而漂移 → 动画期间一直按住这一行。
+        // ★ 旧块是"渐渐收起"的，光靠一次性补偿会随着它变矮而漂移 → 动画期间一直按住这一行。
         //   （没地方可滚时会被浏览器夹到 0，那时内容必然上移，只能靠动画本身平滑）
         holdAnchor(on, target, 480)
       } else {
@@ -412,12 +381,12 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
       setCourse(ci)
       anchorTop = -1 // 整个列表都换了，没有可锚的位置
       go(2) // 先定层（renderCrumbs 要靠它判断画几格）
-      renderNodes(ci, -1, null)
+      renderNodes(ci, -1)
       s3.scrollTop = 0
     },
 
     /** 第 2 层：从知识点反查它所在的课（当前这门课就含它则不换课） */
-    showNode(i, roles) {
+    showNode(i) {
       const same = curCourse >= 0 && NODE_COURSES[i].includes(curCourse)
       const ci = same ? curCourse : (NODE_COURSES[i][0] ?? -1)
       if (ci < 0) return
@@ -425,7 +394,7 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
       // 换了课就等于换了整个列表，锚点没意义（否则会把无关的行摆到刚才的位置上）
       if (!same) anchorTop = -1
       go(2) // 同上：先定层再画（renderNodes 里会画状态条）
-      renderNodes(ci, i, roles)
+      renderNodes(ci, i)
     },
   }
 }

@@ -170,7 +170,7 @@ export function createSidebar(
     if (!next) panel.showLegend()
     else if (next.kind === 'disc') panel.showDiscCourses(next.id)
     else if (next.kind === 'course') panel.showCourseNodes(next.id)
-    else panel.showNode(next.id, roles)
+    else panel.showNode(next.id)
 
     // —— 右栏（介绍）——
     intro.show(next)

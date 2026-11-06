@@ -64,7 +64,7 @@ canvas { display: block; }
   top: 16px;
   bottom: 16px; /* 高度撑满视口：内容多少都保持同一条整栏 */
   z-index: 10;
-  width: 300px;
+  width: 272px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -220,10 +220,10 @@ body.is-left #panelBody {
    ⚠ 两侧是**镜像**的：基础 .chev 画的是 "‹"，所以右栏要比左栏反过来用 ——
      别把左栏那两行直接抄给右栏（抄过一次，箭头就反了）。 */
 /* 展开时贴到这一栏的内边缘（316 = 16 + 300，即左栏右边缘） */
-body.is-left #railL { left: 316px; }
+body.is-left #railL { left: 288px; }
 body.is-left #railL .chev { transform: rotate(0deg); }
 /* 右栏内边缘随排布变：只有清单 → 911；清单+详情 → 601；详情占右1位 → 931 */
-body.is-right #railR { right: 316px; }
+body.is-right #railR { right: 288px; }
 #railR .chev { transform: rotate(0deg); } /* 右栏收起 → ‹（指向屏幕内 = 拉出来） */
 body.is-right #railR .chev { transform: rotate(180deg); } /* 右栏展开 → ›（指向屏幕外 = 推回去） */
 
@@ -468,9 +468,7 @@ body.is-right #railR .chev { transform: rotate(180deg); } /* 右栏展开 → �
   position: fixed;
   pointer-events: none;
   /* 居中在"两边卡片之间剩下的那条缝"里，避免压到任何一块。
-     ★ 三列宽度统一为 300（左栏 16..316 · 右栏 931..1231 · 详情卡 300）——
-       所以"两边都在"时缝 = [316, 931]，中心正好落在视口中心。
-     其它布局占掉的宽度不同，逐种列在下面（均为 1247 宽下实测）。 */
+     ★ 左右两栏列宽统一 272 ⇒ "两边都在"时缝 = [288, vw−288]，中心正好落在视口中心。 */
   left: 50%;
   bottom: 14px;
   transform: translateX(-50%);
@@ -478,12 +476,12 @@ body.is-right #railR .chev { transform: rotate(180deg); } /* 右栏展开 → �
   font-size: 12px;
   color: #7f92ab;
   /* 中缝变窄后允许折行（原来的 nowrap 会被卡片压住） */
-  max-width: calc(100vw - 700px);
+  max-width: calc(100vw - 640px);
   text-align: center;
   line-height: 1.6;
 }
-/* 左栏收起（默认）：只剩右边那一块，缝 = [0, 931] */
-body:not(.is-left) #hint { left: calc(50% - 158px); }
+/* 左栏收起：只剩右边那一块，缝 = [0, vw−288] */
+body:not(.is-left) #hint { left: calc(50% - 144px); }
 /* 右栏也收起（一键全部折叠）：两边都没有东西，居中 */
 body.is-folded #hint { left: 50%; }
 
@@ -497,8 +495,9 @@ body.is-folded #hint { left: 50%; }
   top: 16px;
   bottom: 16px;
   z-index: 10;
-  /* ★ 左右两栏列宽**统一 300**（用户要求）。改这个数字要同步：#railR 的偏移、#hint 的各偏移。 */
-  width: 300px;
+  /* ★ 左右两栏列宽**统一 272**（用户要求：比 300 略窄）。改这个数字要同步：
+     #railR 的偏移（= 16 + 272）、#hint 的各偏移。 */
+  width: 272px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -511,7 +510,10 @@ body.is-folded #hint { left: 50%; }
    原来这里是用户徽标（头像 / 昵称 / 点·元）—— 用户系统已移除，现在只是一块留白。 */
 #hudTop {
   flex: 0 0 auto;
-  height: 40px;
+  /* ★ 28 = 54 − 16 − 10：#panelBody 的上边是 16(顶距) + 28(Logo) + 10(缝) = 54，
+     这里给同样的量，两侧内容框的**顶边就落在同一条水平线上**（用户要求）。
+     AI 星芒高 31、底边到 47 < 54，不会压到内容。 */
+  height: 28px;
   pointer-events: none; /* 整条空白不吃事件（也就能把滚轮漏给三维视图） */
 }
 
@@ -523,44 +525,46 @@ body.is-folded #hint { left: 50%; }
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 16px 16px 18px;
-  border-radius: 14px;
+  padding: 12px 13px 14px;
+  border-radius: 12px;
   border: 1px solid rgba(120, 160, 220, 0.26);
   background: rgba(12, 18, 32, 0.5);
   backdrop-filter: blur(10px) saturate(1.15);
   box-shadow: 0 10px 34px rgba(0, 0, 0, 0.42);
   pointer-events: auto;
 }
-#intro .ivKind { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: 0.08em; color: #9fb2cb; }
-#intro .ivDot { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; }
-#intro .ivH2 { margin: 8px 0 0; font-size: 22px; letter-spacing: 0.14em; font-weight: 700; color: #f1f6ff; }
-#intro .ivH2 .ivThin { font-weight: 300; color: #9fb2cb; margin-left: 4px; letter-spacing: 0.26em; }
-#intro .ivH3 { margin: 6px 0 0; font-size: 19px; font-weight: 600; color: #f1f6ff; line-height: 1.32; }
-#intro .ivEn { margin-top: 3px; font-size: 11.5px; color: #8ea6c6; }
-#intro .ivLead { margin: 10px 0 0; font-size: 12.5px; line-height: 1.72; color: #c3d3e8; }
+/* ★ 密度：右栏可点条目的字号/内边距**对齐左侧图例的等级**（11px 级别），
+   否则同一屏里左边密、右边稀，视觉重心偏（用户要求 4）。 */
+#intro .ivKind { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; letter-spacing: 0.08em; color: #9fb2cb; }
+#intro .ivDot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; }
+#intro .ivH2 { margin: 6px 0 0; font-size: 19px; letter-spacing: 0.13em; font-weight: 700; color: #f1f6ff; }
+#intro .ivH2 .ivThin { font-weight: 300; color: #9fb2cb; margin-left: 4px; letter-spacing: 0.24em; }
+#intro .ivH3 { margin: 5px 0 0; font-size: 16px; font-weight: 600; color: #f1f6ff; line-height: 1.32; }
+#intro .ivEn { margin-top: 2px; font-size: 11px; color: #8ea6c6; }
+#intro .ivLead { margin: 8px 0 0; font-size: 11.5px; line-height: 1.65; color: #c3d3e8; }
 #intro .ivLead b { color: #eaf3ff; }
-#intro .ivStats { display: flex; gap: 8px; margin: 14px 0 2px; }
-#intro .ivStat { flex: 1 1 0; padding: 9px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(140, 180, 240, 0.16); }
-#intro .ivStat b { display: block; font-size: 18px; font-weight: 700; color: #eaf3ff; font-variant-numeric: tabular-nums; }
-#intro .ivStat span { font-size: 11px; color: #93a8c4; }
-#intro .ivSec { margin-top: 16px; }
-#intro .ivTitle { font-size: 11px; letter-spacing: 0.12em; color: #8fa6c4; margin-bottom: 7px; }
-#intro .ivSteps { margin: 0; padding-left: 16px; font-size: 12.5px; line-height: 1.75; color: #c3d3e8; }
-#intro .ivSteps li + li { margin-top: 4px; }
+#intro .ivStats { display: flex; gap: 6px; margin: 10px 0 0; }
+#intro .ivStat { flex: 1 1 0; padding: 6px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(140, 180, 240, 0.16); }
+#intro .ivStat b { display: block; font-size: 15px; font-weight: 700; color: #eaf3ff; font-variant-numeric: tabular-nums; }
+#intro .ivStat span { font-size: 10.5px; color: #93a8c4; }
+#intro .ivSec { margin-top: 12px; }
+#intro .ivTitle { font-size: 10.5px; letter-spacing: 0.12em; color: #8fa6c4; margin-bottom: 5px; }
+#intro .ivSteps { margin: 0; padding-left: 14px; font-size: 11.5px; line-height: 1.7; color: #c3d3e8; }
+#intro .ivSteps li + li { margin-top: 2px; }
 #intro .ivSteps b { color: #eaf3ff; }
-#intro .ivChips { display: flex; flex-wrap: wrap; gap: 6px; }
-#intro .ivChip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(140, 180, 240, 0.22); background: rgba(255, 255, 255, 0.04); color: #dce9fb; font: inherit; font-size: 12px; cursor: pointer; transition: background 0.16s ease, border-color 0.16s ease; }
+#intro .ivChips { display: flex; flex-wrap: wrap; gap: 4px; }
+#intro .ivChip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 999px; border: 1px solid rgba(140, 180, 240, 0.22); background: rgba(255, 255, 255, 0.04); color: #dce9fb; font: inherit; font-size: 11px; cursor: pointer; transition: background 0.16s ease, border-color 0.16s ease; }
 #intro .ivChip:hover { background: rgba(120, 200, 255, 0.15); border-color: rgba(150, 225, 255, 0.5); }
-#intro .ivMore { align-self: center; font-size: 11.5px; color: #7f93ad; padding: 0 2px; }
-#intro .ivList { display: flex; flex-direction: column; gap: 4px; }
-#intro .ivRow { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 9px; border: 0; border-radius: 8px; background: transparent; color: #dce9fb; font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; transition: background 0.12s; }
+#intro .ivMore { align-self: center; font-size: 10.5px; color: #7f93ad; padding: 0 2px; }
+#intro .ivList { display: flex; flex-direction: column; gap: 1px; }
+#intro .ivRow { display: flex; align-items: center; gap: 6px; width: 100%; padding: 3px 6px; margin: 0 -6px; border: 0; border-radius: 5px; background: transparent; color: #dce9fb; font: inherit; font-size: 11.5px; text-align: left; cursor: pointer; transition: background 0.12s; }
 #intro .ivRow:hover { background: rgba(120, 200, 255, 0.14); }
 #intro .ivRowT { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#intro .ivArrow { color: #6d82a0; font-size: 14px; }
+#intro .ivArrow { color: #6d82a0; font-size: 12px; }
 #intro .ivRow:hover .ivArrow { color: #cfe6ff; }
-#intro .ivTags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-#intro .ivTag { padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(140, 180, 240, 0.3); font-size: 11px; color: #bcd0e8; }
-#intro .ivFoot { margin-top: 14px; font-size: 11.5px; color: #7f93ad; }
+#intro .ivTags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+#intro .ivTag { padding: 1px 7px; border-radius: 999px; border: 1px solid rgba(140, 180, 240, 0.3); font-size: 10.5px; color: #bcd0e8; }
+#intro .ivFoot { margin-top: 10px; font-size: 10.5px; color: #7f93ad; }
 
 /* ② 侧边栏 #hudBody：可滑动的一整块（里面是 #intro 介绍卡）。
    ★ 右侧栏默认**打开**；被收起（或进星辰模式）时向右滑出窗口，与左栏严格对称。 */
@@ -761,15 +765,16 @@ body.is-ask {
   --slide-dur: var(--ask-dur);
   --slide: var(--ask-dur) cubic-bezier(.33, 1, .68, 1);
 }
-/* ★ 收起态 = **一颗星芒**：56×46 的小胶囊，星心正好落在顶部搜索钮那颗星上，
-   开启时一边下滑一边展宽成 min(720px, 自由带) 的长条。
+/* ★ 收起态 = **一颗星芒**：56×46 的小胶囊，星心正好落在**右上角那颗 AI 星芒**上，
+   开启时一边向左下滑、一边展宽成 min(720px, 100vw) 的长条 —— 即"从右上角浮现"（用户要求）。
    用 transition 而不是 keyframes ⇒ "收回"就是同一段过渡倒着跑（缩回星芒），进出天然对称。
-   ⚠ 宽度是布局属性，但这个条只有一行、又完全不受侧栏影响（自由带恒 ≥560px），
-     每帧 reflow 的代价可忽略，换来的是"星芒展开成长条"这个形状变化本身。 */
+   X 偏移说明：条是 left:50% + translateX(-50%) 居中的；要对齐到右上角那颗星
+   （right:16、直径 31 ⇒ 星心在 vw−31.5），就需要再往右挪 (50vw − 31.5px)。
+   ⚠ 宽度是布局属性，但这个条只有一行、又完全不受侧栏影响，每帧 reflow 的代价可忽略。 */
 #askBar {
   top: var(--ask-top);
   width: 56px;
-  transform: translateX(-50%) translateY(calc(8.5px - var(--ask-top)));
+  transform: translateX(calc(-50% + 50vw - 31.5px)) translateY(calc(8.5px - var(--ask-top)));
 }
 /* 回复窗不参与形变：只在长条下方淡入一点点（延后一点，等条先滑到位） */
 #askPanel {
