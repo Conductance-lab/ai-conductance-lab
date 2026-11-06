@@ -541,6 +541,29 @@ body.is-folded #hint { left: 50%; }
 #intro .ivH2 .ivThin { font-weight: 300; color: #9fb2cb; margin-left: 4px; letter-spacing: 0.24em; }
 #intro .ivH3 { margin: 5px 0 0; font-size: 16px; font-weight: 600; color: #f1f6ff; line-height: 1.32; }
 #intro .ivEn { margin-top: 2px; font-size: 11px; color: #8ea6c6; }
+/* ★ 描述正文：进入时由 JS 逐字吐出（见 intro.ts 的 typeOut）。
+   pre-wrap 让数据里的换行生效（最多一个分段）；.typing 末尾挂一个闪烁光标。 */
+#intro .ivDesc {
+  margin-top: 7px;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: #c8d7ea;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+#intro .ivDesc.typing::after {
+  content: '▌';
+  margin-left: 1px;
+  color: var(--rail-a, #5eead4);
+  animation: caretBlink .9s steps(1, end) infinite;
+}
+@keyframes caretBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #intro .ivDesc.typing::after { animation: none; }
+}
 #intro .ivLead { margin: 8px 0 0; font-size: 11.5px; line-height: 1.65; color: #c3d3e8; }
 #intro .ivLead b { color: #eaf3ff; }
 #intro .ivStats { display: flex; gap: 6px; margin: 10px 0 0; }

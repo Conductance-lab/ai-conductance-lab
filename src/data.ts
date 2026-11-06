@@ -15,6 +15,12 @@ export interface Discipline {
   group: string
   name: string
   nameEn?: string
+  /**
+   * ★ 文本介绍（80–140 字，纯文本，可含最多一个换行）。
+   *   只讲"这个学科研究什么"，**不列课程/知识点名**；右栏的学科卡会流式显示它。
+   *   缺省 ⇒ 右栏自动跳过这一段（不会留空框）。
+   */
+  desc?: string
 }
 export interface Major {
   id: string
@@ -28,6 +34,8 @@ export interface Course {
   stage: string
   disciplines: string[]
   prereqCourses: string[]
+  /** 文本介绍（60–120 字，纯文本）。只讲这门课解决什么问题、学完能做什么，**不列知识点** */
+  desc?: string
 }
 export interface KNode {
   id: string
@@ -36,6 +44,8 @@ export interface KNode {
   disciplines: string[]
   courses: string[]
   tags: string[]
+  /** 文本介绍（40–90 字，纯文本）。只讲这个概念是什么/为什么重要/用在哪，**不提前置下游** */
+  desc?: string
 }
 export interface KEdge {
   from: string

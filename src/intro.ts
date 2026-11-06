@@ -51,8 +51,50 @@ const esc = (s: string): string =>
 /** 每类相关项最多列这么多（与左栏一致：详情要短，chip 本身可点着跳） */
 const MAX_REL = 8
 
+/**
+ * ★ 描述文本的流式速度（字/秒）：40–90 字的知识点约 0.45–1s 吐完 ——
+ *   慢到看得出"在生成"，快到不必等。总时长 = 字数 / DESC_CPS。
+ */
+const DESC_CPS = 92
+
+/** 正在跑的流式动画（同时只会有一条） */
+let streamRaf = 0
+
 export function createIntro(g: Graph, hooks: IntroHooks): Intro {
   const hud = document.getElementById('hud')!
+  /** 本次 show() 要流式吐出的描述（由各 renderXxx 写入；空 = 不显示这一段） */
+  let pendingDesc = ''
+
+  /**
+   * ★ 流式显示：像 AI 逐字生成。细节：
+   *   · 用 rAF 按**时间**推进（不是每帧固定几字）⇒ 掉帧时也不会变慢，总时长恒定；
+   *   · 先在文本末尾挂一个闪烁光标（CSS 的 .typing::after），吐完自动去掉；
+   *   · 尊重 prefers-reduced-motion ⇒ 直接给全文，不做动画；
+   *   · 每次 show() 先 cancel 上一轮，快速连点不会两段文字叠在一起。
+   */
+  function typeOut(el: HTMLElement, text: string): void {
+    cancelAnimationFrame(streamRaf)
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+    if (still) {
+      el.textContent = text
+      return
+    }
+    el.classList.add('typing')
+    el.textContent = ''
+    let shown = 0
+    const t0 = performance.now()
+    const step = (now: number) => {
+      const want = Math.min(text.length, Math.round(((now - t0) / 1000) * DESC_CPS))
+      if (want > shown) {
+        shown = want
+        el.textContent = text.slice(0, shown)
+      }
+      if (shown < text.length) streamRaf = requestAnimationFrame(step)
+      else el.classList.remove('typing')
+    }
+    streamRaf = requestAnimationFrame(step)
+  }
+
 
   // 顶部留白：#hudTop 是给"右上角那颗 AI 星芒"让出来的位置（它 fixed 在屏幕右上，
   // 视觉上压在这里，所以这块区域不放内容）。下面才是可滚动的介绍本体。
@@ -100,6 +142,7 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
 
   // ══ 1. 总览（什么都没选）：AICLASS CENTER 介绍 ══════════════════════════
   function renderBrand(): string {
+    pendingDesc = ''
     const dCount = DISCIPLINES.length
     const cCount = COURSES.length
     const nCount = NODES.length
@@ -137,6 +180,7 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
   // ══ 2. 学科介绍 ════════════════════════════════════════════════════════
   function renderDisc(di: number): string {
     const d = DISCIPLINES[di]
+    pendingDesc = (d.desc ?? '').trim()
     const cs = coursesOfDisc(di)
     const ns = nodesOfDisc(di)
     const rows = cs.map(ci => ({
@@ -149,6 +193,7 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
         <div class="ivKind"><i class="ivDot" style="background:${DISC_HEX[di]}"></i>${ROOT_KINDS.disc}</div>
         <h2 class="ivH3">${esc(d.name)}</h2>
         <div class="ivEn">${esc(d.nameEn ?? '')}</div>
+        <div class="ivDesc"></div>
       </div>
       ${stats([
         ['课程', cs.length],
@@ -169,6 +214,7 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
   // ══ 3. 课程介绍 ════════════════════════════════════════════════════════
   function renderCourse(ci: number): string {
     const c = COURSES[ci]
+    pendingDesc = (c.desc ?? '').trim()
     const ns = COURSE_MEMBERS[ci] ?? []
     const discs = [...new Set(ns.flatMap(i => NODE_DISCS[i]))]
     const rows = ns.map(i => ({
@@ -181,6 +227,7 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
         <div class="ivKind"><i class="ivDot" style="background:#8fd0ff"></i>${ROOT_KINDS.course}</div>
         <h2 class="ivH3">${esc(c.name)}</h2>
         <div class="ivEn">${esc(c.nameEn ?? '')}${c.stage ? ` · ${esc(c.stage)}` : ''}</div>
+        <div class="ivDesc"></div>
       </div>
       ${stats([
         ['知识点', ns.length],
@@ -198,6 +245,7 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
   // ══ 4. 知识点介绍 ══════════════════════════════════════════════════════
   function renderNode(i: number): string {
     const n = NODES[i]
+    pendingDesc = (n.desc ?? '').trim()
     const roles = rolesOf(g, i, NODE_COURSES, COURSE_MEMBERS)
     const buckets: Record<number, number[]> = { [R_UP]: [], [R_DOWN]: [], [R_RELATED]: [] }
     let same = 0
@@ -233,6 +281,7 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
         <div class="ivKind"><i class="ivDot" style="background:${DISC_HEX[NODE_DISC[i]]}"></i>${ROOT_KINDS.node}</div>
         <h2 class="ivH3">${esc(n.name)}</h2>
         <div class="ivEn">${esc(n.nameEn ?? '')}</div>
+        <div class="ivDesc"></div>
         <div class="ivTags">${n.disciplines
           .map(id => `<span class="ivTag" style="border-color:${DISC_HEX[NODE_DISC[i]]}66">${esc(disciplineNameOf(id))}</span>`)
           .join('')}</div>
@@ -257,6 +306,12 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
     show(focus) {
       scroll.innerHTML =
         !focus ? renderBrand() : focus.kind === 'disc' ? renderDisc(focus.id) : focus.kind === 'course' ? renderCourse(focus.id) : renderNode(focus.id)
+      // ★ 描述走流式（模拟 AI 实时生成）；没有 desc 就把占位的空块整个拿掉，不留空隙
+      const descEl = scroll.querySelector<HTMLElement>('.ivDesc')
+      if (descEl) {
+        if (pendingDesc) typeOut(descEl, pendingDesc)
+        else descEl.remove()
+      }
       scroll.scrollTop = 0
       // 顶部那行"知识地图 / 学科 / 课程 / 知识点"的色条跟着走，整栏一眼知道自己在看哪一层
       hud.dataset.kind = focus ? focus.kind : 'brand'
