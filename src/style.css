@@ -128,6 +128,44 @@ canvas { display: block; }
   color: #fff;
 }
 
+/* ══ ★★ 两侧栏的**统一排版标尺**（左 #panelBody / 右 #intro 共用）════════════════
+   两栏里“同一类元素”必须长得一样：同一个字号级、同一种行高、同一套色阶。
+   改这里 = 两边一起变；新增任何侧栏元素请直接用这些 token，不要再写魔法数字。
+   · 字号只三档：hero 19 / title 16 / body 11.5 / label 10.5（hero 只在品牌页用一次）
+   · 行与 chip 统一高度 24（左栏图例 chip、列表行、右栏可点行与关系 chip 全部 24）
+   · 色阶五级：fg1 主 / fg2 正文 / fg3 次级 / fg4 标签 / fg5 最弱 */
+#panelBody,
+#intro {
+  --sb-fs-hero: 19px;
+  --sb-fs-title: 16px;
+  --sb-fs-body: 11.5px;
+  --sb-fs-label: 10.5px;
+  --sb-lh-body: 1.7;
+  --sb-row-h: 24px;
+  --sb-row-pad: 2px 7px;
+  --sb-row-radius: 6px;
+  --sb-gap-row: 2px;
+  --sb-dot: 8px;
+  --sb-gap-sec: 12px;
+  --sb-label-gap: 6px;
+  --sb-fg1: #eaf3ff;
+  --sb-fg2: #c8d7ea;
+  --sb-fg3: #a9bcd6;
+  --sb-fg4: #8fa6c4;
+  --sb-fg5: #7f93ad;
+  --sb-link: #8fd0ff;
+  --sb-line: rgba(120, 160, 220, 0.26);
+  --sb-bg: rgba(12, 18, 32, 0.48);
+  --sb-hover: rgba(120, 160, 220, 0.2);
+  --sb-active-bg: rgba(120, 220, 210, 0.14);
+  --sb-active-line: rgba(140, 240, 225, 0.42);
+  --sb-pad-card: 12px 13px 14px;
+  --sb-radius-card: 12px;
+  font-size: var(--sb-fs-body);
+  line-height: var(--sb-lh-body);
+  color: var(--sb-fg2);
+}
+
 /* 内容区：左侧唯一的模糊框，也是三级导航的**裁剪窗口**。
    ★ 三级（类别 / 课程 / 知识点）排成一条 300% 宽的 track 在 #navView 里平移，
      所以这层必须 overflow:hidden；纵向滚动交给每一屏自己（.screen）。
@@ -140,11 +178,10 @@ canvas { display: block; }
   flex-direction: column;
   /* 顶部状态条绝对定位要在它里面定位 */
   position: relative;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(120, 160, 220, 0.28);
-  /* 只要"模糊 + 略微变暗"，不铺深色底 */
-  background: rgba(12, 18, 32, 0.4);
+  padding: var(--sb-pad-card);
+  border-radius: var(--sb-radius-card);
+  border: 1px solid var(--sb-line);
+  background: var(--sb-bg);
   backdrop-filter: blur(10px) saturate(1.15);
   box-shadow: 0 10px 34px rgba(0, 0, 0, 0.42);
   /* ★ overflow: clip（而不是 hidden）：clip 连"可编程滚动"都不允许。
@@ -230,23 +267,13 @@ body.is-right #railR .chev { transform: rotate(180deg); } /* 右栏展开 → �
 
 /* 左栏里就地展开的知识点详情块 .nd（右栏现在走 src/intro.ts 的介绍卡，不再有第二块面板）。 */
 
-.nd .en { color: #8fa6c4; font-size: 12px; }
-
-/* 左栏里那行"学科：…"用 .meta，**不能叫 .row** —— .row 是左栏列表行的类（有 hover/光标/内边距） */
-.nd .meta { margin-top: 6px; font-size: 11px; color: #a9bcd6; }
+/* 左栏里就地展开的知识点详情块 .nd：现在只显示三行（英文名 / 学科 / 所属课程），
+   所以只剩 .meta 与 .link 两条规则（其余 tag/ltitle/counts/note 已随"前置·下游"一起移除）。 */
+.nd .meta { margin-top: 4px; font-size: var(--sb-fs-body); color: var(--sb-fg3); }
 .nd .meta:first-child { margin-top: 0; }
-.nd .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
-.nd .tag { padding: 2px 8px; border-radius: 999px; font-size: 11px; background: rgba(120, 160, 220, 0.16); }
-.nd .tag .sw { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
-/* 「…还有 N 个」这类占位：不可点，更淡一点 */
-.nd .tag.rest { color: #6f8098; background: transparent; border: 1px dashed rgba(140, 170, 210, 0.32); cursor: default; }
-/* 可点击的链接（卡片里的课程名 / 知识点） */
-.nd .link { color: #8fd0ff; cursor: pointer; border-bottom: 1px dotted rgba(143, 208, 255, 0.45); transition: background .12s; }
-.nd .link:hover { color: #fff; background: rgba(120, 160, 220, 0.26); border-bottom-color: transparent; }
-.nd .counts { margin-top: 11px; font-size: 11px; color: #9fb4d0; line-height: 1.7; }
-.nd .counts b { color: #e6ecf5; }
-.nd .ltitle { margin-top: 13px; font-size: 11px; letter-spacing: .08em; opacity: .6; }
-.nd .note { margin-top: 11px; font-size: 11px; color: #6f8098; }
+/* 可点击的课程名 */
+.nd .link { color: var(--sb-link); cursor: pointer; border-bottom: 1px dotted rgba(143, 208, 255, 0.45); transition: background .12s; }
+.nd .link:hover { color: #fff; background: var(--sb-hover); border-bottom-color: transparent; }
 
 /* ★ 左栏里就地展开的知识点详情（在选中那行**下面**，不再另开"左二"栏）
    —— 左栏永远只有一栏：列表本身 + 选中行的标识 + 紧跟它的详情块。
@@ -314,6 +341,8 @@ body.is-right #railR .chev { transform: rotate(180deg); } /* 右栏展开 → �
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
+  font-size: var(--sb-fs-body);
+  line-height: var(--sb-lh-body);
   /* ★ 顶部状态条是绝对定位盖在列表上方的（见 #crumbsBar）：用等高的内边距把内容顶下来，
      高度由 panel.ts 实测状态条后写进 --barh。
      为什么是 padding：滚轮只认**滚动区（= 内边距盒）**，用 border 的话它那条带子不算滚动区，
@@ -330,7 +359,7 @@ body.is-right #railR .chev { transform: rotate(180deg); } /* 右栏展开 → �
    · 不占流：它那层高度用 --barh 还给列表（.screen 的透明上边框），所以视觉上与“占位”时完全一样。 */
 #crumbsBar {
   position: absolute;
-  inset: 12px 14px auto; /* = #panelBody 的内边距，正好贴在列外顶端 */
+  inset: 12px 13px auto; /* = #panelBody 的内边距（--sb-pad-card 上/右），正好贴在列外顶端 */
   /* ★ 对鼠标透明：滚轮要能穿到它下面的列表上（命中列表 = 原生滚动直接生效）。
      里间可点的格子（类别 / 专业类 / 专业类更多）自己开 auto —— 和本项目其它侧栏小块一致。
      ⚠ 带子里的空白点击不会再落到"被它盖住的行"上（那行是看不见的），见 panel.ts 的点击委托。 */
@@ -350,9 +379,11 @@ body.is-right #railR .chev { transform: rotate(180deg); } /* 右栏展开 → �
   display: flex;
   align-items: center;
   gap: 5px;
+  min-height: 16px;
   margin-bottom: 8px;
-  font-size: 11px;
-  line-height: 1.5;
+  font-size: var(--sb-fs-label);
+  line-height: 16px;
+  color: var(--sb-fg4);
   min-width: 0;
 }
 /* 各格默认可收缩（超长截断）；箭头不参与伸缩，保证永远看得见 */
@@ -360,8 +391,8 @@ body.is-right #railR .chev { transform: rotate(180deg); } /* 右栏展开 → �
 /* 最后一格吃剩余宽度，长名才截得晚一点 */
 .cb.last { flex: 1 1 auto; }
 /* 当前位置（已选定的课程） */
-.cb.cur { color: #e6ecf5; font-weight: 600; }
-.cb.link { color: #8fd0ff; cursor: pointer; border-bottom: 1px dotted rgba(143, 208, 255, 0.45); }
+.cb.cur { color: var(--sb-fg1); font-weight: 600; }
+.cb.link { color: var(--sb-link); cursor: pointer; border-bottom: 1px dotted rgba(143, 208, 255, 0.45); }
 .cb.link:hover { color: #fff; background: rgba(120, 160, 220, 0.26); border-bottom-color: transparent; }
 .cb.more { color: #9be7d8; cursor: pointer; border-bottom: 1px dotted rgba(155, 231, 216, 0.5); }
 .cb.more:hover { color: #fff; }
@@ -387,49 +418,55 @@ body.is-right #railR .chev { transform: rotate(180deg); } /* 右栏展开 → �
 .moreList { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: -2px 0 8px; font-size: 11px; }
 
 /* ── 课程 / 知识点列表 ── */
-.stat { margin-bottom: 7px; font-size: 11px; color: #8fa6c4; }
-.stat b { color: #e6ecf5; }
-.rows { display: flex; flex-direction: column; gap: 3px; }
+/* 「专业类更多」展开后的全部专业类 */
+.moreList { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: -2px 0 8px; font-size: var(--sb-fs-body); }
+
+/* ── 课程 / 知识点列表（行条目：与右栏 .ivRow 完全同一套几何）── */
+.stat { margin-bottom: var(--sb-label-gap); font-size: var(--sb-fs-label); line-height: 16px; color: var(--sb-fg4); }
+.stat b { color: var(--sb-fg1); }
+.rows { display: flex; flex-direction: column; gap: var(--sb-gap-row); }
 .row {
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 5px 7px;
-  border-radius: 7px;
-  font-size: 12px;
-  color: #c8d6ea;
+  min-height: var(--sb-row-h);
+  padding: var(--sb-row-pad);
+  border-radius: var(--sb-row-radius);
+  font-size: var(--sb-fs-body);
+  color: var(--sb-fg2);
   cursor: pointer;
-  transition: background .12s, box-shadow .12s;
+  transition: background .12s, box-shadow .12s, color .12s;
 }
-.row:hover { background: rgba(120, 160, 220, 0.22); color: #fff; }
-.row.active { background: rgba(120, 220, 210, 0.16); box-shadow: inset 0 0 0 1px rgba(140, 240, 225, 0.45); color: #fff; }
-.row .dotc { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; }
+.row:hover { background: var(--sb-hover); color: #fff; }
+.row.active { background: var(--sb-active-bg); box-shadow: inset 0 0 0 1px var(--sb-active-line); color: #fff; }
+.row .dotc { flex: 0 0 auto; width: var(--sb-dot); height: var(--sb-dot); border-radius: 50%; }
 .row .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row .kn { flex: 0 0 auto; margin-left: auto; font-size: 10px; color: #7f92ab; }
+.row .kn { flex: 0 0 auto; margin-left: auto; font-size: var(--sb-fs-label); color: var(--sb-fg5); }
 
 /* 图例：纯内容，没有折叠（整块由 .screen 滚） */
-#legend { font-size: 11px; line-height: 1.7; color: #b6c6dc; }
-#legend .g { display: flex; gap: 8px; align-items: baseline; margin-top: 4px; }
+#legend { font-size: var(--sb-fs-body); line-height: var(--sb-lh-body); color: var(--sb-fg3); }
+#legend .g { display: flex; gap: 8px; align-items: baseline; margin-top: 2px; }
 /* 学科名（哲学 / 经济学 / 教育学 …）**不许折行**：
    原来写死 flex: 0 0 30px，而 11px 字体的 3 个汉字要 33px → "经济学"被挤成两行。
    改成按内容占宽（min-width 保证两字/三字名左边界对齐）。 */
-#legend .gname { flex: 0 0 auto; min-width: 34px; white-space: nowrap; opacity: .5; }
-#legend .chips { display: flex; flex-wrap: wrap; gap: 1px 10px; min-width: 0; }
-/* 第 0 层（图例）里的专业类 chip：点它 = 筛这个专业类（也可以点状态条里的专业类回到它） */
+#legend .gname { flex: 0 0 auto; min-width: 34px; white-space: nowrap; color: var(--sb-fg4); }
+#legend .chips { display: flex; flex-wrap: wrap; gap: 2px 6px; min-width: 0; }
+/* 第 0 层（图例）里的专业类 chip：点它 = 筛这个专业类。
+   几何与色阶跟列表行/右栏条目**同一套**（24 高、6 圆角、0 6px 内边距、同一个 hover/active）。 */
 #legend .chip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-height: var(--sb-row-h);
   white-space: nowrap;
   cursor: pointer;
-  border-radius: 4px;
-  padding: 0 4px;
-  margin: 0 -4px; /* 负外边距：让 hover 底色溢到相邻间距里，看着更像一整块可点区域 */
-  transition: background .12s;
+  border-radius: var(--sb-row-radius);
+  padding: 0 6px;
+  transition: background .12s, box-shadow .12s;
 }
-#legend .chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-#legend .chip:hover { background: rgba(120, 160, 220, 0.22); }
-#legend .chip.active { background: rgba(140, 180, 240, 0.3); color: #fff; box-shadow: inset 0 0 0 1px rgba(180, 210, 255, 0.5); }
+#legend .chip i { width: var(--sb-dot); height: var(--sb-dot); border-radius: 50%; display: inline-block; flex: 0 0 auto; }
+#legend .chip:hover { background: var(--sb-hover); }
+#legend .chip.active { background: var(--sb-active-bg); box-shadow: inset 0 0 0 1px var(--sb-active-line); color: var(--sb-fg1); }
 #legend .chip.active i { box-shadow: 0 0 8px currentColor; }
 
 /* ── 统一滚动条：细、半透明、与主题同色（WebKit 与 Firefox 都管）──
@@ -525,29 +562,29 @@ body.is-folded #hint { left: 50%; }
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 12px 13px 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(120, 160, 220, 0.26);
-  background: rgba(12, 18, 32, 0.5);
+  padding: var(--sb-pad-card);
+  border-radius: var(--sb-radius-card);
+  border: 1px solid var(--sb-line);
+  background: var(--sb-bg);
   backdrop-filter: blur(10px) saturate(1.15);
   box-shadow: 0 10px 34px rgba(0, 0, 0, 0.42);
   pointer-events: auto;
 }
 /* ★ 密度：右栏可点条目的字号/内边距**对齐左侧图例的等级**（11px 级别），
    否则同一屏里左边密、右边稀，视觉重心偏（用户要求 4）。 */
-#intro .ivKind { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; letter-spacing: 0.08em; color: #9fb2cb; }
-#intro .ivDot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; }
-#intro .ivH2 { margin: 6px 0 0; font-size: 19px; letter-spacing: 0.13em; font-weight: 700; color: #f1f6ff; }
-#intro .ivH2 .ivThin { font-weight: 300; color: #9fb2cb; margin-left: 4px; letter-spacing: 0.24em; }
-#intro .ivH3 { margin: 5px 0 0; font-size: 16px; font-weight: 600; color: #f1f6ff; line-height: 1.32; }
-#intro .ivEn { margin-top: 2px; font-size: 11px; color: #8ea6c6; }
+#intro .ivKind { display: inline-flex; align-items: center; gap: 5px; min-height: 16px; font-size: var(--sb-fs-label); line-height: 16px; letter-spacing: 0.08em; color: var(--sb-fg4); }
+#intro .ivDot { flex: 0 0 auto; width: var(--sb-dot); height: var(--sb-dot); border-radius: 50%; }
+#intro .ivH2 { margin: 6px 0 0; font-size: var(--sb-fs-hero); letter-spacing: 0.13em; font-weight: 700; color: var(--sb-fg1); line-height: 1.3; }
+#intro .ivH2 .ivThin { font-weight: 300; color: var(--sb-fg4); margin-left: 4px; letter-spacing: 0.24em; }
+#intro .ivH3 { margin: 5px 0 0; font-size: var(--sb-fs-title); font-weight: 600; color: var(--sb-fg1); line-height: 1.32; }
+#intro .ivEn { margin-top: 2px; font-size: var(--sb-fs-label); color: var(--sb-fg4); }
 /* ★ 描述正文：进入时由 JS 逐字吐出（见 intro.ts 的 typeOut）。
    pre-wrap 让数据里的换行生效（最多一个分段）；.typing 末尾挂一个闪烁光标。 */
 #intro .ivDesc {
   margin-top: 7px;
-  font-size: 11.5px;
-  line-height: 1.7;
-  color: #c8d7ea;
+  font-size: var(--sb-fs-body);
+  line-height: var(--sb-lh-body);
+  color: var(--sb-fg2);
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -564,40 +601,40 @@ body.is-folded #hint { left: 50%; }
 @media (prefers-reduced-motion: reduce) {
   #intro .ivDesc.typing::after { animation: none; }
 }
-#intro .ivLead { margin: 8px 0 0; font-size: 11.5px; line-height: 1.65; color: #c3d3e8; }
-#intro .ivLead b { color: #eaf3ff; }
+#intro .ivLead { margin: 8px 0 0; font-size: var(--sb-fs-body); line-height: var(--sb-lh-body); color: var(--sb-fg2); }
+#intro .ivLead b { color: var(--sb-fg1); }
 #intro .ivStats { display: flex; gap: 6px; margin: 10px 0 0; }
-#intro .ivStat { flex: 1 1 0; padding: 6px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(140, 180, 240, 0.16); }
-#intro .ivStat b { display: block; font-size: 15px; font-weight: 700; color: #eaf3ff; font-variant-numeric: tabular-nums; }
-#intro .ivStat span { font-size: 10.5px; color: #93a8c4; }
-#intro .ivSec { margin-top: 12px; }
-#intro .ivTitle { font-size: 10.5px; letter-spacing: 0.12em; color: #8fa6c4; margin-bottom: 5px; }
+#intro .ivStat { flex: 1 1 0; padding: 6px 8px; border-radius: var(--sb-row-radius); background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(140, 180, 240, 0.16); }
+#intro .ivStat b { display: block; font-size: var(--sb-fs-title); font-weight: 700; color: var(--sb-fg1); font-variant-numeric: tabular-nums; line-height: 1.3; }
+#intro .ivStat span { font-size: var(--sb-fs-label); color: var(--sb-fg4); }
+#intro .ivSec { margin-top: var(--sb-gap-sec); }
+#intro .ivTitle { font-size: var(--sb-fs-label); letter-spacing: 0.12em; line-height: 16px; color: var(--sb-fg4); margin-bottom: var(--sb-label-gap); }
 /* ★ 小节标题前一条方向色竖条：上游蓝 / 下游青 / 关联紫（三组同一套语言） */
 #intro .ivTitle { display: flex; align-items: center; gap: 6px; }
 #intro .ivTitle::before { content: ''; flex: 0 0 auto; width: 3px; height: 9px; border-radius: 2px; background: rgba(140, 180, 240, 0.45); }
 #intro .ivSec--up .ivTitle::before { background: #8fd0ff; }
 #intro .ivSec--down .ivTitle::before { background: #5eead4; }
 #intro .ivSec--rel .ivTitle::before { background: #a78bfa; }
-#intro .ivSteps { margin: 0; padding-left: 14px; font-size: 11.5px; line-height: 1.7; color: #c3d3e8; }
+#intro .ivSteps { margin: 0; padding-left: 14px; font-size: var(--sb-fs-body); line-height: var(--sb-lh-body); color: var(--sb-fg2); }
 #intro .ivSteps li + li { margin-top: 2px; }
-#intro .ivSteps b { color: #eaf3ff; }
+#intro .ivSteps b { color: var(--sb-fg1); }
 #intro .ivChips { display: flex; flex-wrap: wrap; gap: 4px; }
-#intro .ivChip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 999px; border: 1px solid rgba(140, 180, 240, 0.22); background: rgba(255, 255, 255, 0.04); color: #dce9fb; font: inherit; font-size: 11px; cursor: pointer; transition: background 0.16s ease, border-color 0.16s ease; }
-#intro .ivChip:hover { background: rgba(120, 200, 255, 0.15); border-color: rgba(150, 225, 255, 0.5); }
-#intro .ivMore { align-self: center; font-size: 10.5px; color: #7f93ad; padding: 0 2px; }
+#intro .ivChip { display: inline-flex; align-items: center; gap: 5px; min-height: var(--sb-row-h); padding: 0 6px; border-radius: var(--sb-row-radius); border: 1px solid rgba(140, 180, 240, 0.22); background: rgba(255, 255, 255, 0.04); color: var(--sb-fg2); font: inherit; font-size: var(--sb-fs-body); cursor: pointer; transition: background 0.16s ease, border-color 0.16s ease; }
+#intro .ivChip:hover { background: rgba(120, 200, 255, 0.15); border-color: rgba(150, 225, 255, 0.5); color: var(--sb-fg1); }
+#intro .ivMore { align-self: center; font-size: var(--sb-fs-label); color: var(--sb-fg5); padding: 0 2px; }
 /* ★ 上游 / 下游 / 关联三组：**同一套**胶囊（同高 20px、同 11px 字、同内边距、单行省略），
    只用主题色区分方向。不逐点染学科色 —— 一列五颜六色会抢戏，也和"同一个方向"的语义不符。
    （学科/课程卡里的那些带色点 chip 语义是"属于哪个学科"，那套保持原样。） */
-#intro .ivChips--rel { gap: 5px; }
+#intro .ivChips--rel { gap: 4px; }
 #intro .ivChip--up,
 #intro .ivChip--down,
 #intro .ivChip--rel {
   display: inline-flex;
   align-items: center;
-  height: 20px;
+  height: var(--sb-row-h);
   max-width: 100%;
-  padding: 0 8px;
-  font-size: 11px;
+  padding: 0 6px;
+  font-size: var(--sb-fs-body);
   line-height: 1;
   background: rgba(255, 255, 255, 0.045);
 }
@@ -608,15 +645,16 @@ body.is-folded #hint { left: 50%; }
 #intro .ivChip--down:hover { background: rgba(94, 234, 212, 0.16); border-color: rgba(94, 234, 212, 0.72); }
 #intro .ivChip--rel { border-color: rgba(167, 139, 250, 0.42); color: #ddd3ff; }
 #intro .ivChip--rel:hover { background: rgba(167, 139, 250, 0.16); border-color: rgba(167, 139, 250, 0.72); }
-#intro .ivList { display: flex; flex-direction: column; gap: 1px; }
-#intro .ivRow { display: flex; align-items: center; gap: 6px; width: 100%; padding: 3px 6px; margin: 0 -6px; border: 0; border-radius: 5px; background: transparent; color: #dce9fb; font: inherit; font-size: 11.5px; text-align: left; cursor: pointer; transition: background 0.12s; }
-#intro .ivRow:hover { background: rgba(120, 200, 255, 0.14); }
+#intro .ivList { display: flex; flex-direction: column; gap: var(--sb-gap-row); }
+/* ★ 与左栏 .row 完全同一套几何（高度/内边距/圆角/字号/色阶/悬停），两栏逐行对齐 */
+#intro .ivRow { display: flex; align-items: center; gap: 7px; width: 100%; min-height: var(--sb-row-h); padding: var(--sb-row-pad); margin: 0; border: 0; border-radius: var(--sb-row-radius); background: transparent; color: var(--sb-fg2); font: inherit; font-size: var(--sb-fs-body); text-align: left; cursor: pointer; transition: background 0.12s, color 0.12s; }
+#intro .ivRow:hover { background: var(--sb-hover); color: #fff; }
 #intro .ivRowT { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#intro .ivArrow { color: #6d82a0; font-size: 12px; }
-#intro .ivRow:hover .ivArrow { color: #cfe6ff; }
+#intro .ivArrow { color: var(--sb-fg5); font-size: 12px; }
+#intro .ivRow:hover .ivArrow { color: var(--sb-fg1); }
 #intro .ivTags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-#intro .ivTag { padding: 1px 7px; border-radius: 999px; border: 1px solid rgba(140, 180, 240, 0.3); font-size: 10.5px; color: #bcd0e8; }
-#intro .ivFoot { margin-top: 10px; font-size: 10.5px; color: #7f93ad; }
+#intro .ivTag { padding: 1px 7px; border-radius: var(--sb-row-radius); border: 1px solid rgba(140, 180, 240, 0.3); font-size: var(--sb-fs-label); color: var(--sb-fg3); }
+#intro .ivFoot { margin-top: 10px; font-size: var(--sb-fs-label); color: var(--sb-fg5); }
 
 /* ② 侧边栏 #hudBody：可滑动的一整块（里面是 #intro 介绍卡）。
    ★ 右侧栏默认**打开**；被收起（或进星辰模式）时向右滑出窗口，与左栏严格对称。 */
