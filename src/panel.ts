@@ -99,6 +99,8 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
   let curCourse = -1 // 当前看的是哪门课
   let curDiscs: number[] = [] // 当前课涉及的专业类（>1 时显示「专业类更多」）
   let moreOpen = false // 「专业类更多」展开与否
+  /** 当前展开详情的知识点（-1 = 没选）。只为了状态条那一格要不要变成可点的「退回课程」 */
+  let curSel = -1
   /**
    * ★ 展开/收起的「视觉锚点」：在面板里点某个东西（行 / 详情块里的 chip）时，
    *   记下它相对列表视口的 y；重绘后把**新选中的行**放回同一个位置。
@@ -130,6 +132,10 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
    * ★ 只写**真实选中的项**，不写层级占位名（用户要求：别出现「知识点」这类等级名）。
    *   选中的知识点由下方列表的高亮行表示。
    * 可点：类别（回总目录重选）、专业类（回该类的课程列表）、「专业类更多」（展开）。
+   * ★ 已选中知识点时，最后一格（课程名）**也是可点的**：点它 = 取消知识点、退回课程态
+   *   （用户要求：“上面地址的最后几个应该也可以再点”）。它同时是“当前位置”，所以保留白字粗体，
+   *   只借可点格子的底色/悬停反馈 —— 靠 `data-back` 区分语义（不是 data-course，免得和详情块里的
+   *   “所属课程” chip 混淆）。
    */
   function renderCrumbs(courseName: string | null): void {
     const multi = curDiscs.length > 1
@@ -142,7 +148,13 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
           ? `<span class="cb more${courseName ? '' : ' last'}" data-more="1">专业类更多<i>${curDiscs.length}</i></span>`
           : `<span class="cb link${courseName ? '' : ' last'}" data-disc="${lastDisc}">${DISCIPLINES[lastDisc].name}</span>`,
       )
-      if (courseName) segs.push(`<span class="cb last cur">${courseName}</span>`)
+      if (courseName) {
+        segs.push(
+          curSel >= 0
+            ? `<span class="cb last cur link" data-back="${curCourse}">${courseName}</span>`
+            : `<span class="cb last cur">${courseName}</span>`,
+        )
+      }
     }
     const more =
       multi && moreOpen && level > 0
@@ -209,6 +221,7 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
 
   /** 第 2 层（知识点列表）的实际绘制 */
   function renderNodes(ci: number, sel: number): void {
+    curSel = sel // 状态条要据此决定最后一格是不是「退回课程」按钮
     // ★ 切换知识点时，把**旧的详情块克隆一份**插回原位、加上 .ghost —— 它自己渐地收到 0 高。
     //   直接重建 HTML 会让旧块"瞬间消失"，下面内容一下子跳上去，看着就是错位。
     const prevNd = s3.querySelector<HTMLElement>('.nd')
@@ -308,6 +321,12 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
       refreshCrumbs()
       return
     }
+    // ★ 已选中知识点时，最后一格（课程名）= 「退回课程」：取消知识点、回到这门课的列表
+    const back = el.closest<HTMLElement>('.cb[data-back]')
+    if (back) {
+      anchorTop = -1 // 详情块要收起，整个列表的版式都变了
+      return hooks.onSelectCourse(Number(back.dataset.back))
+    }
     const cd = el.closest<HTMLElement>('.cb[data-disc]')
     if (cd) return hooks.onSelectDisc(Number(cd.dataset.disc))
     // ★ 状态条是绝对定位盖在列表上方的，且对鼠标透明（好让滚轮穿到列表上）——
@@ -348,6 +367,7 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
 
     showLegend() {
       go(0)
+      curSel = -1
       renderCrumbs(null)
     },
 
@@ -355,6 +375,7 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
     showDiscCourses(di) {
       lastDisc = di
       curCourse = -1
+      curSel = -1
       curDiscs = [di]
       moreOpen = false
       const members: number[] = []
