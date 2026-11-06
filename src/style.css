@@ -354,20 +354,28 @@ body.is-right #railR .chev { transform: rotate(180deg); } /* 右栏展开 → �
      为什么是 padding：滚轮只认**滚动区（= 内边距盒）**，用 border 的话它那条带子不算滚动区，
      滚轮凑上去依然没有可滚目标（踩过）；而 padding 能保证内容在滚动区里，滚轮落地就是这一屏。 */
   padding-top: var(--barh, 0px);
+  /* ★ 内容滚到状态条下面时**自己淡出**（0 → --barh 完全透明 → 不透明）。
+     这样状态条就不需要用一层深色底去“盖住”它了（那层底就是之前那块不透明色块的来源）。
+     ⚠ 中间的停靠点必须写 `calc(--barh * .55)`，**不能写 55%** —— 百分比是相对整个滚动区高度算的，
+     会把淡出区拉成半屏（踩过）。静态时内容正好从 --barh 开始，那一点 mask 已是 1 ⇒ 看不出变化。 */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, rgba(0, 0, 0, 0.55) calc(var(--barh, 0px) * 0.55), #000 var(--barh, 0px));
+  mask-image: linear-gradient(to bottom, transparent 0, rgba(0, 0, 0, 0.55) calc(var(--barh, 0px) * 0.55), #000 var(--barh, 0px));
 }
 
 /* 顶部地址栏（#crumbsBar，由 panel.ts 的 renderCrumbs 生成）：
    · 绝对定位盖在列表上方（不占流），高度实测后写进 --barh 还给列表（.screen 的 padding-top）；
    · pointer-events:none 让滚轮穿到列表上；只有可点的格子自己开 auto；
-   · ★ 底色接近不透明 + 底部一条 hairline：它既是“标题区 / 内容区”的分界，
-     也避免鼠标落在格子间空隙时**穿透到下面的行**（行亮了却点不动 = 命中与高亮错位）。 */
+   · ★ **不铺底色、不加分隔线、也不做 backdrop-filter**：它本来就坐在 #panelBody 那块磨砂玻璃上，
+     再叠一层哪怕只是半透明的深色，算下来都会比周围暗一截 —— 看上去就是一块实心色块，
+     跟面板 / 卡片 / 胶囊那套玻璃外观都对不上。
+     （实测：加了 blur(14px) 的 backdrop-filter 也几乎不改变像素 —— #panelBody 自己是 backdrop root，
+      子元素只能滤到那块均匀的玻璃，叠上去纯属白花钱，所以一并去掉。）
+   · 需要“内容从它下面滚过时别叠字”时不要用底色：改由 `.screen` 的 mask 让内容在顶部淡出。 */
 #crumbsBar {
   position: absolute;
   inset: 12px 13px auto; /* = #panelBody 的内边距（--sb-pad-card 上/右），正好贴在列外顶端 */
   pointer-events: none;
-  background: rgba(11, 17, 30, 0.9);
-  backdrop-filter: blur(12px) saturate(1.12);
-  border-bottom: 1px solid var(--sb-line);
+  background: none;
 }
 #crumbsBar .cb.link,
 #crumbsBar .cb.more {
