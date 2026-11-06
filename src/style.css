@@ -224,75 +224,29 @@ body.is-left #railL { left: 316px; }
 body.is-left #railL .chev { transform: rotate(0deg); }
 /* 右栏内边缘随排布变：只有清单 → 911；清单+详情 → 601；详情占右1位 → 931 */
 body.is-right #railR { right: 316px; }
-body.is-right.is-pair #railR { right: 626px; }
-body.is-right.is-detail #railR { right: 316px; }
 #railR .chev { transform: rotate(0deg); } /* 右栏收起 → ‹（指向屏幕内 = 拉出来） */
 body.is-right #railR .chev { transform: rotate(180deg); } /* 右栏展开 → ›（指向屏幕外 = 推回去） */
-/* 个人页大栏盖住了右半边（z-index 更高），把手先淡出 */
-body.is-user .rail { opacity: 0; pointer-events: none; }
 
-/* 右一**向右滑出窗口**：旧布局的 rightout 已删除（点知识点不再隐藏右栏，
-   右栏要变的是"清单 ↔ 详情卡"的排布，见 body.is-pair / body.is-detail）。 */
 
-/* 详情卡的排版：右二 #detail（独立的课）与左栏里就地展开的知识点详情 .nd 共用同一套。
-   ⚠ 两者共用选择器组，别只改一半；新增容器也往这里加。 */
-#detail h2 { margin: 0 0 2px; font-size: 18px; }
-#detail .en,
+/* 左栏里就地展开的知识点详情块 .nd（右栏现在走 src/intro.ts 的介绍卡，不再有第二块面板）。 */
+
 .nd .en { color: #8fa6c4; font-size: 12px; }
-#detail .row { margin-top: 10px; font-size: 12px; color: #a9bcd6; }
+
 /* 左栏里那行"学科：…"用 .meta，**不能叫 .row** —— .row 是左栏列表行的类（有 hover/光标/内边距） */
 .nd .meta { margin-top: 6px; font-size: 11px; color: #a9bcd6; }
 .nd .meta:first-child { margin-top: 0; }
-#detail .tags,
 .nd .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
-#detail .tag,
 .nd .tag { padding: 2px 8px; border-radius: 999px; font-size: 11px; background: rgba(120, 160, 220, 0.16); }
-#detail .tag .sw,
 .nd .tag .sw { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
 /* 「…还有 N 个」这类占位：不可点，更淡一点 */
-#detail .tag.rest,
 .nd .tag.rest { color: #6f8098; background: transparent; border: 1px dashed rgba(140, 170, 210, 0.32); cursor: default; }
 /* 可点击的链接（卡片里的课程名 / 知识点） */
-#detail .link,
 .nd .link { color: #8fd0ff; cursor: pointer; border-bottom: 1px dotted rgba(143, 208, 255, 0.45); transition: background .12s; }
-#detail .link:hover,
 .nd .link:hover { color: #fff; background: rgba(120, 160, 220, 0.26); border-bottom-color: transparent; }
-#detail .empty-card {
-  margin-top: 14px;
-  padding: 18px 12px;
-  border: 1px dashed rgba(140, 170, 210, 0.35);
-  border-radius: 8px;
-  text-align: center;
-  color: #6f8098;
-  font-size: 12px;
-}
-#detail .counts,
 .nd .counts { margin-top: 11px; font-size: 11px; color: #9fb4d0; line-height: 1.7; }
-#detail .counts b,
 .nd .counts b { color: #e6ecf5; }
-#detail .close {
-  /* ★ 面板内容一长就会滚，而 ✕ 必须随时能点到：
-     用 sticky 而不是 absolute —— absolute 会跟着内容一起滚出面板顶。 */
-  position: sticky;
-  top: 0;
-  float: right;
-  margin: -2px -2px 0 10px;
-  cursor: pointer;
-  color: #7d8ca3;
-}
-#detail .close:hover { color: #fff; }
-#detail .ltitle,
 .nd .ltitle { margin-top: 13px; font-size: 11px; letter-spacing: .08em; opacity: .6; }
-#detail .note,
 .nd .note { margin-top: 11px; font-size: 11px; color: #6f8098; }
-#detail .swatch {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-  margin-right: 8px;
-  vertical-align: baseline;
-}
 
 /* ★ 左栏里就地展开的知识点详情（在选中那行**下面**，不再另开"左二"栏）
    —— 左栏永远只有一栏：列表本身 + 选中行的标识 + 紧跟它的详情块。
@@ -480,7 +434,7 @@ body.is-user .rail { opacity: 0; pointer-events: none; }
 
 /* ── 统一滚动条：细、半透明、与主题同色（WebKit 与 Firefox 都管）──
    ★★ 规矩：**凡是会纵向滚动的侧栏块，都必须进这一组**。
-   漏一个就会露出浏览器默认的宽滚动条（曾经漏掉 #detail）——
+   漏一个就会露出浏览器默认的宽滚动条 ——
    所以不要再各自写一份 "与左面板同一套"，全项目就这一处定义。 */
 .screen,
 #intro,
@@ -505,8 +459,7 @@ body.is-user .rail { opacity: 0; pointer-events: none; }
   background: rgba(150, 190, 240, 0.55);
   background-clip: content-box;
 }
-/* ⚠ 例外（有意为之，别顺手"统一"）：#hud .hudScroll（右一课程列表）用 scrollbar-width:none ——
-   那边要的是"虚拟滑动"的观感，卡片自己往上走，不留滚动条。 */
+
 
 /* ⚠⚠ 提示条是**纯装饰**，必须对鼠标透明 —— 它的盒子有 547×58（文字居中但盒子是满宽），
    曾经因为默认的 pointer-events:auto 而把画布底部那一条（以及左栏下沿、详情卡下沿）的
@@ -533,12 +486,6 @@ body.is-user .rail { opacity: 0; pointer-events: none; }
 body:not(.is-left) #hint { left: calc(50% - 158px); }
 /* 右栏也收起（一键全部折叠）：两边都没有东西，居中 */
 body.is-folded #hint { left: 50%; }
-/* 清单 + 详情并列（右侧整块 610 = 300 + 10 + 300 被占）：缝 = [0, 621]（左栏也在时 [316,621]）
-   ⚠ 要带上 is-right：右栏收起时这些排布类还留着（见 applyLayout），但那时候应居中。 */
-body.is-right.is-pair:not(.is-left) #hint { left: calc(50% - 313px); }
-body.is-right.is-left.is-pair #hint { left: calc(50% - 155px); }
-/* 详情占右 1 位：右边只占 [931,1231] */
-body.is-right.is-detail:not(.is-left) #hint { left: calc(50% - 158px); }
 
 /* ── 右上角悬浮卡片：用户状态 + 课列表 ──
    ★ 这里**没有整块大面板**：容器完全透明、不吃指针事件，
@@ -550,9 +497,7 @@ body.is-right.is-detail:not(.is-left) #hint { left: calc(50% - 158px); }
   top: 16px;
   bottom: 16px;
   z-index: 10;
-  /* ★ 三个列表列宽**统一 300**（用户要求）：左栏 #panel、右栏 #hud、详情卡 #detail。
-     个人页 #user = 单列的 2 倍 = 600。改这个数字要同步：
-     #detail 的 right/translateX、#railR 的偏移、#hint 各偏移、#user 宽度。 */
+  /* ★ 左右两栏列宽**统一 300**（用户要求）。改这个数字要同步：#railR 的偏移、#hint 的各偏移。 */
   width: 300px;
   display: flex;
   flex-direction: column;
@@ -561,16 +506,6 @@ body.is-right.is-detail:not(.is-left) #hint { left: calc(50% - 158px); }
   font-size: 12px;
 }
 
-/* 玻璃外观：**右上徽标与侧边栏都不在这里**，只有这两个是模糊块 */
-#hud .tab,
-#hud .course {
-  pointer-events: auto;
-  border-radius: 12px;
-  border: 1px solid rgba(120, 160, 220, 0.26);
-  background: rgba(12, 18, 32, 0.42);
-  backdrop-filter: blur(10px) saturate(1.15);
-  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.38);
-}
 
 /* ① 右上角空白 #hudTop：给**右上角那颗 AI 星芒**让位（它 fixed 在屏幕右上、视觉上压在这里）。
    原来这里是用户徽标（头像 / 昵称 / 点·元）—— 用户系统已移除，现在只是一块留白。 */
@@ -648,16 +583,6 @@ body.is-right #hudBody {
   pointer-events: auto;
   transition: transform var(--slide), opacity .2s ease, visibility 0s linear 0s;
 }
-/* ⚠⚠ 双状态（is-detail）下必须把 #hudBody 变成不吃指针 ——
-   #hud 的 z-index(10) **高于** #detail(9)（卡片是从清单底下滑出来的），
-   所以整块 300×699 的空容器正好盖在卡片右半边上面；它一旦是 auto，
-   卡片里那些落在 x>911 的控件（右上角 → 就是）点不到，反而被转成了"点空白"。
-   ⇒ 这里改成 none，让点击穿到卡片；可见的两个胶囊有自己的 pointer-events:auto，
-     不会因为父层 none 而失效（pointer-events 允许子元素覆盖）。 */
-body.is-detail #hudBody { pointer-events: none; }
-
-/* ①②③ 侧边栏顶部一行：两个入口胶囊（搜索钮已搬到页面顶部正中，见 .searchBtn） */
-#hud .hudTabs { flex: 0 0 auto; display: flex; gap: 8px; }
 
 /* 轻提示（toast）：贴在顶部搜索钮下方。纯装饰 → pointer-events:none，绝不吃点击。 */
 #toast {
@@ -1100,167 +1025,6 @@ body.is-ask #hint { opacity: 0; transition: opacity var(--slide) ease; }
 .askPick .pkGo { margin-left: auto; color: rgba(180, 220, 255, 0.7); }
 .askThink { padding: 6px 0 2px; font-size: 12px; color: rgba(200, 220, 245, 0.62); }
 
-#hud .tab {
-  flex: 1 1 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 7px 10px;
-  border-radius: 999px;
-  cursor: pointer;
-  color: #b6c6dc;
-  font: inherit;
-  font-size: 12px;
-  transition: background .14s, color .14s, border-color .14s;
-}
-#hud .tab i { font-style: normal; font-size: 10px; padding: 0 5px; border-radius: 999px; background: rgba(120, 160, 220, 0.25); }
-#hud .tab:hover { color: #e6ecf5; border-color: rgba(150, 190, 240, 0.45); }
-#hud .tab.active {
-  color: #fff;
-  border-color: rgba(120, 200, 255, 0.5);
-  background: linear-gradient(135deg, rgba(94, 234, 212, 0.22), rgba(96, 165, 250, 0.28)), rgba(12, 18, 32, 0.42);
-}
-
-/* ── 二级屏（某标准课程的知识点列表）顶部的「推荐课程」小框 ──
-   内容由 panel.ts 的 renderNodes 算出来（知识点交叠最多的那门独立课，见 bestMiniForCourse），
-   chip 就是 .tag.link + data-mini，点它 = 走 openCourse（场景 B 的排布）。 */
-.screen .recbox {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 10px;
-  padding: 8px 10px;
-  border-radius: 9px;
-  border: 1px solid rgba(120, 160, 220, 0.3);
-  background: rgba(120, 160, 220, 0.1);
-  font-size: 11px;
-}
-.screen .recbox .rb { letter-spacing: 0.08em; color: #9fb2cb; }
-
-/* ③ 课列表：容器**完全看不见**，能看到的只有一张张独立的课卡。
-   · 没有滚动条（scrollbar-width: none / ::-webkit-scrollbar 0）→ “虚拟滑动”的观感靠卡片自己往上滑
-   · overscroll-behavior: contain → 滑到头不会把滚动链传给页面
-   · scroll-snap 让停下时卡片正好落位（proximity：短列表/少量内容时不强行吸附）
-   · overflow-x 仍显式 hidden（理由见 #panelBody） */
-#hud .hudScroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  overflow-y: auto;
-  overflow-x: hidden;
-  overscroll-behavior: contain;
-  scroll-snap-type: y proximity;
-  scrollbar-width: none;
-  /* ★ 接管指针（#hud 本身是 pointer-events:none）：这样**卡片之间的缝、列表下方的空白**
-     都不是空洞，滚轮凑到那里走的就是这套容器自己的**原生滚动**（带 snap 缓动），
-     与在卡片上滚完全一致；否则那几道缝里命中的是画布，原生滚动没有目标，
-     只能手动改 scrollTop —— 一帧到位，手感和卡片上明显不同（踩过）。
-     代价：缝里点击不再漏到画布，所以 main.ts 给这个容器补了一个空白点击的处理
-     （见 canvas 的 click 里 blankAction()）*/
-  pointer-events: auto;
-}
-#hud .hudScroll::-webkit-scrollbar { width: 0; height: 0; }
-#hud .hudEmpty {
-  padding: 26px 8px;
-  text-align: center;
-  color: #6f8098;
-  font-size: 12px;
-  border: 1px dashed rgba(140, 170, 210, 0.3);
-  border-radius: 12px;
-}
-
-/* 课卡：横向小卡 —— 左 4:3 封面 + 右文字，选中时**下方展开简介**（卡片变高）。
-   ★ 没有「速通」这类角标，也不写"已高亮"；选中用左侧渐变竖条 + 青色描边 + 外发光做强标识。 */
-#hud .course {
-  position: relative;
-  flex: 0 0 auto;
-  overflow: hidden;
-  cursor: pointer;
-  scroll-snap-align: start;
-  transition: background .16s, border-color .16s, box-shadow .16s;
-}
-#hud .course:hover { border-color: rgba(150, 190, 240, 0.55); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
-#hud .course:focus-visible { outline: 2px solid rgba(120, 200, 255, 0.7); outline-offset: 2px; }
-#hud .course.active {
-  background: rgba(14, 36, 44, 0.55);
-  border-color: rgba(94, 234, 212, 0.8);
-  box-shadow: 0 0 0 2px rgba(94, 234, 212, 0.35), 0 10px 28px rgba(0, 0, 0, 0.5);
-}
-#hud .course::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  background: linear-gradient(180deg, #5eead4, #38bdf8);
-  opacity: 0;
-  transition: opacity .16s;
-}
-#hud .course.active::before { opacity: 1; }
-
-#hud .crow { display: flex; gap: 10px; padding: 10px; }
-/* 封面固定 4:3（宽 112 → 高 84） */
-#hud .coverWrap {
-  position: relative;
-  flex: 0 0 auto;
-  width: 112px;
-  aspect-ratio: 4 / 3;
-  border-radius: 8px;
-  overflow: hidden;
-}
-#hud svg.cover { display: block; width: 100%; height: 100%; }
-
-/* 悬浮 / 选中才浮出的两个按钮（铺在封面上，不做成常驻按钮） */
-#hud .cbtns {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 5px;
-  padding: 7px;
-  background: rgba(6, 12, 24, 0.66);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity .16s;
-}
-#hud .course:hover .cbtns,
-#hud .course.active .cbtns { opacity: 1; pointer-events: auto; }
-#hud .cbtn {
-  font: inherit;
-  font-size: 11px;
-  padding: 3px 6px;
-  border-radius: 6px;
-  cursor: pointer;
-  color: #dbe8ff;
-  background: rgba(20, 32, 54, 0.8);
-  border: 1px solid rgba(150, 190, 240, 0.45);
-  transition: background .12s, color .12s, filter .12s;
-}
-#hud .cbtn:hover { background: rgba(40, 70, 110, 0.95); color: #fff; }
-#hud .cbtn.go {
-  color: #04212a;
-  font-weight: 600;
-  border-color: transparent;
-  background: linear-gradient(135deg, #38bdf8, #5eead4);
-}
-#hud .cbtn.go:hover { filter: brightness(1.1); }
-#hud .cbtn[disabled] { opacity: 0.5; cursor: default; }
-#hud .cbtn[disabled]:hover { background: rgba(20, 32, 54, 0.8); color: #dbe8ff; }
-
-#hud .cbody { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
-#hud .cbody h4 { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.35; }
-#hud .prov { margin-top: 4px; font-size: 11px; color: #8fa6c4; }
-#hud .nums { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px; margin-top: 6px; font-size: 11px; color: #a9bcd6; }
-#hud .nums b { color: #e6ecf5; font-variant-numeric: tabular-nums; }
-#hud .nums .dot { color: #55657d; }
-/* 课卡**不再展示简介**，选中也不改变高度（曾经用 cblurb 的 max-height 做展开，已完全撤掉）。
-   简介仍然存在于数据里，只在右侧详情面板/左栏卡片那些“看详情”的地方出现。 */
 
 /* ══════════════════════════════════════════════════════════════════════════
    布局状态机 —— 全项目**唯一**决定"哪一栏在哪儿"的地方
@@ -1272,228 +1036,20 @@ body.is-ask #hint { opacity: 0; transition: opacity var(--slide) ease; }
      ② 只动一侧时另一侧不动
      ③ 折叠**不碰 display / 不碰内容 DOM**，只改 body 类 + transform/opacity/visibility
 
-   ★ body 上的类（applyLayout 唯一的输出）
-     is-left   ：左栏展开。没有它 = 左栏收起（**默认**，内容块滑到窗口左侧外 -100%-48px）
-     is-right  ：右栏展示。没有它 = 右栏收起（滑到窗口右侧外 +100%+48px）
-     is-pair   ：右栏排布 = 清单 + 详情卡并列（场景 A：点课 → 卡从清单底下滑出）
-     is-detail ：右栏排布 = 详情卡占**右 1 的位置**、真实清单向右滑出（场景 B/C 双状态）
+   ★ body 上的类（applyLayout 唯一的输出；两侧**同步**开合）
+     is-left   ：两侧展开。没有它 = 两侧收起（内容块滑出窗口左右两侧，把手留在边缘）
+     is-right  ：与 is-left 永远同进同出（同时写/同时不写）—— 这就是"绑定"的落点
      is-folded ：两侧都收起（只给提示条居中用；两个把手此时都贴到屏幕边缘）
-     is-user   ：个人页大栏（此时 is-left/is-right 都不会写，两层栏按"收起"渲染）
+     is-ask    ：星辰模式（两侧按收起算，`open` 不被改写 ⇒ 退出后自动回到原开合）
 
    ★ pointer-events 契约（本文件里踩过大坑，务必守住）
      · 容器一律透明不吃指针：#panel / #hud / #panelTop / #hudTop / #crumbsBar / #hint / #toast
      · 真正看得见、可点的块**自己**写 pointer-events:auto：
-       #panelBody、#hud .tab、#hud .course、.ubadge、#detail、#user、#railL/#railR、
-       以及状态条里的 .cb.link / .cb.more
-     · #hudBody / #hud .hudScroll 是个例外：它们故意接管指针，好让"卡片之间的缝、
-       列表下方空白"走原生滚动 + 空白点击
-       （见 sidebar.ts 里挂在 #hudBody 上的那个 click 处理器）
+       #panelBody、#intro、#railL/#railR，以及状态条里的 .cb.link / .cb.more
+     · #hudBody 只承载右侧介绍卡，卡片内部滚动由 #intro 自己负责（与左栏同一规格）
      · 隐藏态必须显式 pointer-events:none（否则滑出窗口的栏会在屏外继续吃点击）
-     · ★ 反转状态要一起反转 pointer-events：is-detail 下 #hudBody 必须 none
-       （它 z-index 更高、盖在详情卡上面，会把卡片的点击吃掉 —— 真实踩过）
      ⚠ 新加任何"看起来是装饰"的大盒子（提示条、toast 之类）**必须** pointer-events:none。
        两处真实教训：#hint 静默吃掉过画布底部一整条 547×58；#hudBody 在双状态下
        吃掉过详情卡右半边的点击 —— 都是"看起来没东西、实际可点"的空盒子导致的。
    ══════════════════════════════════════════════════════════════════════════ */
 
-/* 详情卡（#detail）：基础位 right:326 = 紧贴清单左边（16 + 300 + 10），
-   起点再 translateX(310px)（= 326 − 16）→ 正好叠在右 1 的位置上
-   （z-index 9 < #hud 的 10 → 它真的在清单"底下"）；
-   节奏与左栏完全一致（同 --slide、零延迟），两边同起同止。
-   ⚠ 三个列表（左栏 / 清单 / 详情卡）宽度**统一 300**，改列宽要同步改：
-     这里的 right / translateX、两个 #railR 的偏移、#hint 的各偏移、#user 的 2× 宽。
-   ⚠ 知识点详情**没有**第二块面板：它就地展开在左栏列表里（见 panel.ts 的 nodeInfoHtml / .nd）。 */
-#detail {
-  position: fixed;
-  right: 326px; /* = 16 + 300 + 10：紧贴清单左边 */
-  top: 105px; /* ← 只是初始值，detail.ts 会实测课程列表顶部再对齐（不写死） */
-  bottom: 16px;
-  z-index: 9;
-  width: 300px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(120, 160, 220, 0.28);
-  background: rgba(12, 18, 32, 0.44);
-  backdrop-filter: blur(10px) saturate(1.15);
-  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.45);
-  overflow-y: auto;
-  overflow-x: hidden;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateX(310px) scale(.98);
-  pointer-events: none;
-  transition: transform var(--slide), opacity .2s ease, visibility 0s linear var(--slide-dur);
-}
-/* 场景 A（body.is-pair）：从清单底下向左滑出来，停在清单左边。
-   ⚠ 必须同时有 is-right —— 右栏收起（一键折叠 / 点右侧把手）时这两个排布类
-     是**留着**的（见 sidebar.ts 的 applyLayout），但卡片得跟着一起消失，
-     否则右栏收起后它会孤零零留在原地。 */
-body.is-right.is-pair #detail {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-  pointer-events: auto;
-  transition: transform var(--slide), opacity .2s ease, visibility 0s linear 0s;
-}
-
-/* ★ 场景 B / C（body.is-detail）—— 左 1（知识点）+ 右 1 位上的课程详情：
-   · 右栏里的**课程清单向右滑出**（连同它自己的 snap 滚动一起带走）
-   · 课程卡滑到**右 1 的位置**：基础位 right:326 再 translateX(310px) → right:16
-   两条 transform 用同一个 --slide、零延迟，所以看上去就是"整体向右滑"。
-   ⚠ 这条**不**带 is-right：右栏收起时清单必须**继续留在屏外**（否则会先跳回来
-     再折出去 —— 用户报过"折叠时课程列表突然跳出来闪一下"）。
-     容器 #hudBody 自己会随 is-right 消失，两者叠加就是"清单从头到尾没见过"。 */
-body.is-detail #hud .hudScroll {
-  transform: translateX(calc(100% + 32px));
-  opacity: 0;
-  pointer-events: none;
-  transition: transform var(--slide), opacity .2s ease;
-}
-body.is-right.is-detail #detail {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: translateX(310px);
-  transition: transform var(--slide), opacity .2s ease, visibility 0s linear 0s;
-}
-/* 右栏收起（一键全部折叠 / 点右侧把手）时，详情卡也跟着滑出窗口右侧 ——
-   与两层栏同一个 --slide，看上去就是"两侧一起收"。
-   （起点是基础位 right:326，位移 310 + 自身宽 300 + 32 = 642 → 左边缘落在 1263，完全出窗）
-   ⚠ 必须放在上面两条可见规则**之后**（同样的选择器权重，靠顺序取胜）。 */
-body.is-pair:not(.is-right) #detail,
-body.is-detail:not(.is-right) #detail {
-  transform: translateX(calc(310px + 100% + 32px));
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: transform var(--slide), opacity .2s ease, visibility 0s linear var(--slide-dur);
-}
-
-/* 右上徽标里唯一可点的那块（点它进/退个人页面大栏） */
-#hudTop .ubadge:hover .name { color: #fff; }
-#hudTop .ubadge:focus-visible { outline: 2px solid rgba(120, 200, 255, 0.7); outline-offset: 3px; }
-
-/* ── 个人页面「大栏」（user.ts 生成内容）──
-   宽度 = **单列表宽的 2 倍**（用户要求：三列都是 300 → 这里 600），right 与右栏对齐。
-   ⚠ 大栏打开时两层侧栏都是"收起"状态（见 applyLayout），所以它下面是空的，
-     不需要再和两级栏精确对齐。 */
-#user {
-  position: fixed;
-  right: 16px;
-  top: 16px;
-  bottom: 16px;
-  z-index: 11; /* 盖过 #panel / #hud */
-  width: min(600px, calc(100vw - 32px));
-  padding: 16px 18px 18px;
-  border-radius: 12px;
-  border: 1px solid rgba(120, 160, 220, 0.28);
-  background: rgba(12, 18, 32, 0.5);
-  backdrop-filter: blur(12px) saturate(1.15);
-  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.45);
-  overflow-y: auto;
-  overflow-x: hidden;
-  /* ★ 不再用 display 切换（那会瞬间硬切，从个人页返回时就闪一下）：
-     改成透明度+位移过渡，与侧栏互相交叉淡入淡出。 */
-  opacity: 0;
-  visibility: hidden;
-  transform: translateX(14px) scale(.99);
-  pointer-events: none;
-  transition: transform var(--slide), opacity .2s ease, visibility 0s linear var(--slide-dur);
-}
-body.is-user #user {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-  pointer-events: auto;
-  transition: transform var(--slide), opacity .2s ease, visibility 0s linear 0s;
-}
-
-/* 页头 */
-#user .uhead { display: flex; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid rgba(120, 160, 220, 0.16); }
-#user .uavatar { flex: 0 0 auto; width: 54px; height: 54px; }
-#user .uavatar svg { display: block; width: 100%; height: 100%; }
-#user .uwho { flex: 1 1 auto; min-width: 0; }
-#user .uwho h2 { margin: 0; font-size: 18px; }
-#user .usub { margin-top: 3px; font-size: 12px; color: #9fb2cb; }
-#user .usub b { color: #e6ecf5; font-variant-numeric: tabular-nums; }
-#user .uedit {
-  flex: 0 0 auto;
-  padding: 5px 12px;
-  border-radius: 999px;
-  cursor: pointer;
-  font: inherit;
-  font-size: 12px;
-  color: #dbe8ff;
-  background: rgba(120, 160, 220, 0.14);
-  border: 1px solid rgba(150, 190, 240, 0.4);
-}
-#user .uedit:hover { background: rgba(120, 160, 220, 0.26); color: #fff; }
-#user .uclose { flex: 0 0 auto; padding: 0 4px; cursor: pointer; color: #7d8ca3; font-size: 14px; }
-#user .uclose:hover { color: #fff; }
-
-/* 设置分区：两列网格，用上 600 的宽度 */
-#user .ugrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 26px; margin-top: 14px; }
-#user .ublock h3 { margin: 0 0 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #7f92ab; }
-#user .urow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 0;
-  font-size: 12px;
-  border-top: 1px solid rgba(120, 160, 220, 0.1);
-}
-#user .uk { flex: 0 0 auto; color: #a9bcd6; }
-#user .uv { flex: 1 1 auto; min-width: 0; text-align: right; color: #7f92ab; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#user .ubtn {
-  flex: 0 0 auto;
-  padding: 3px 9px;
-  border-radius: 6px;
-  cursor: pointer;
-  font: inherit;
-  font-size: 11px;
-  color: #8fd0ff;
-  background: rgba(120, 160, 220, 0.12);
-  border: 1px solid rgba(120, 160, 220, 0.28);
-}
-#user .ubtn:hover { background: rgba(120, 160, 220, 0.26); color: #fff; }
-/* 开关：真的能拨（纯前端状态） */
-#user .uswitch {
-  flex: 0 0 auto;
-  margin-left: auto;
-  position: relative;
-  width: 34px;
-  height: 18px;
-  border-radius: 999px;
-  cursor: pointer;
-  background: rgba(120, 160, 220, 0.22);
-  border: 1px solid rgba(120, 160, 220, 0.3);
-  transition: background .16s, border-color .16s;
-}
-#user .uswitch::after {
-  content: '';
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #b6c6dc;
-  transition: transform .16s, background .16s;
-}
-#user .uswitch.on { background: linear-gradient(135deg, rgba(56, 189, 248, 0.75), rgba(94, 234, 212, 0.75)); border-color: rgba(94, 234, 212, 0.6); }
-#user .uswitch.on::after { transform: translateX(16px); background: #04212a; }
-#user .uswitch:focus-visible { outline: 2px solid rgba(120, 200, 255, 0.7); outline-offset: 2px; }
-
-#user .ufoot { display: flex; align-items: center; gap: 12px; margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(120, 160, 220, 0.16); }
-#user .udanger {
-  padding: 5px 14px;
-  border-radius: 999px;
-  cursor: pointer;
-  font: inherit;
-  font-size: 12px;
-  color: #ffb4b4;
-  background: rgba(220, 80, 80, 0.14);
-  border: 1px solid rgba(220, 120, 120, 0.4);
-}
-#user .udanger:hover { background: rgba(220, 80, 80, 0.26); color: #fff; }
-#user .uver { font-size: 11px; color: #6f8098; }
