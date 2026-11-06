@@ -271,9 +271,20 @@ body.is-right #railR .chev { transform: rotate(180deg); } /* 右栏展开 → �
    所以只剩 .meta 与 .link 两条规则（其余 tag/ltitle/counts/note 已随"前置·下游"一起移除）。 */
 .nd .meta { margin-top: 4px; font-size: var(--sb-fs-body); color: var(--sb-fg3); }
 .nd .meta:first-child { margin-top: 0; }
-/* 可点击的课程名 */
-.nd .link { color: var(--sb-link); cursor: pointer; border-bottom: 1px dotted rgba(143, 208, 255, 0.45); transition: background .12s; }
-.nd .link:hover { color: #fff; background: var(--sb-hover); border-bottom-color: transparent; }
+/* 可点击的课程名：与 chip 同一套外观（不再是下点线，跟全局统一） */
+.nd .link {
+  display: inline-block;
+  margin: 0 1px;
+  padding: 1px 6px;
+  border-radius: var(--sb-row-radius);
+  color: var(--sb-link);
+  background: rgba(143, 208, 255, 0.1);
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+.nd .link:hover { color: #fff; background: var(--sb-hover); }
+/* 多个课程之间的「·」：chips 并排时不再需要分隔点 */
+.nd .sep { display: none; }
 
 /* ★ 左栏里就地展开的知识点详情（在选中那行**下面**，不再另开"左二"栏）
    —— 左栏永远只有一栏：列表本身 + 选中行的标识 + 紧跟它的详情块。
@@ -306,13 +317,8 @@ body.is-right #railR .chev { transform: rotate(180deg); } /* 右栏展开 → �
   pointer-events: none; /* 它里面的 chip 不能点（完整克隆过来的） */
   animation: ndClose .36s cubic-bezier(.33, 1, .68, 1) forwards;
 }
-/* 详情块里的 chip 比右二那张卡再紧凑一档（左栏窄、名字长，一行常常只放得下一个） */
-.nd .tags { gap: 4px; margin-top: 5px; }
-.nd .tag { padding: 1px 7px; font-size: 10.5px; }
-/* 元信息行之间的小分隔符（英文名 · 学科） */
-.nd .sep { margin: 0 5px; font-style: normal; color: #55657d; }
-.nd .hintline { margin-top: 9px; font-size: 11px; color: #6f8098; }
-.nd .ltitle { margin-top: 9px; }
+/* 详情块现在只有三行（英文名 / 学科 / 所属课程），不再有 chip 列表、
+   提示行与「前置·下游」小节标题 —— 那些规则已随功能一起删除。 */
 
 /* ── 三级导航：类别 / 课程 / 知识点 三屏排成一条 track，滑动只发生在面板内部 ──
    track 宽 300%（= 三屏），平移 `-100%/3 * i` —— 这里的 100% 是 track 自身宽度，
@@ -350,76 +356,83 @@ body.is-right #railR .chev { transform: rotate(180deg); } /* 右栏展开 → �
   padding-top: var(--barh, 0px);
 }
 
-/* 顶部状态条：
-   · 位置：绝对定位覆盖在列表上方 —— 它在 DOM 上是 #navView 的兄弟，却**伸进列表那条带子**，
-     所以滚轮/点击凑到那里时的命中元素是列表（它是滚动元素自己的子区域），
-     浏览器原生滚动直接就生效了，**不需要任何手动转发滚动的代码**（曾经写过，手感与原生的不一样）。
-   · pointer-events:none：整条对鼠标透明，里间可点的格子（类别 / 专业类 / 专业类更多）自己开 auto，
-     这和本项目其它侧栏小块的做法一致。
-   · 不占流：它那层高度用 --barh 还给列表（.screen 的透明上边框），所以视觉上与“占位”时完全一样。 */
+/* 顶部地址栏（#crumbsBar，由 panel.ts 的 renderCrumbs 生成）：
+   · 绝对定位盖在列表上方（不占流），高度实测后写进 --barh 还给列表（.screen 的 padding-top）；
+   · pointer-events:none 让滚轮穿到列表上；只有可点的格子自己开 auto；
+   · ★ 底色接近不透明 + 底部一条 hairline：它既是“标题区 / 内容区”的分界，
+     也避免鼠标落在格子间空隙时**穿透到下面的行**（行亮了却点不动 = 命中与高亮错位）。 */
 #crumbsBar {
   position: absolute;
   inset: 12px 13px auto; /* = #panelBody 的内边距（--sb-pad-card 上/右），正好贴在列外顶端 */
-  /* ★ 对鼠标透明：滚轮要能穿到它下面的列表上（命中列表 = 原生滚动直接生效）。
-     里间可点的格子（类别 / 专业类 / 专业类更多）自己开 auto —— 和本项目其它侧栏小块一致。
-     ⚠ 带子里的空白点击不会再落到"被它盖住的行"上（那行是看不见的），见 panel.ts 的点击委托。 */
   pointer-events: none;
-  /* 内容会从它下面滑过，所以得像玻璃一样盖住：与 #panelBody 同色 + 更重的模糊
-     （重模糊把穿过来的文字抹成一团，否则会跟面包屑叠字） */
-  background: rgba(12, 18, 32, 0.5);
-  backdrop-filter: blur(16px) saturate(1.1);
+  background: rgba(11, 17, 30, 0.9);
+  backdrop-filter: blur(12px) saturate(1.12);
+  border-bottom: 1px solid var(--sb-line);
 }
 #crumbsBar .cb.link,
 #crumbsBar .cb.more {
   pointer-events: auto;
 }
 
-/* ── 状态条里的一格一格（类别 ▸ 专业类 ▸ 课程）+ 小箭头，过长用省略号 ── */
+/* ── 地址栏的每一格：**自己就是 24 高的胶囊**（与列表行 / 右栏 chip 同一套几何）
+   ⇒ 高亮盒 = 命中盒 = 这同一个元素的 border-box，不可能错位。 */
 .crumbs {
   display: flex;
   align-items: center;
-  gap: 5px;
-  min-height: 16px;
-  margin-bottom: 8px;
+  gap: 2px;
+  min-height: var(--sb-row-h);
+  padding-bottom: 7px;
   font-size: var(--sb-fs-label);
   line-height: 16px;
   color: var(--sb-fg4);
   min-width: 0;
 }
 /* 各格默认可收缩（超长截断）；箭头不参与伸缩，保证永远看得见 */
-.cb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
+.cb {
+  display: block;
+  min-width: 0;
+  min-height: var(--sb-row-h);
+  line-height: var(--sb-row-h);
+  padding: 0 6px;
+  border-radius: var(--sb-row-radius);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 0 1 auto;
+  transition: background .12s, color .12s;
+}
 /* 最后一格吃剩余宽度，长名才截得晚一点 */
 .cb.last { flex: 1 1 auto; }
-/* 当前位置（已选定的课程） */
+/* 当前位置：主色 + 半粗，不加底色（"你在这儿"不必再捡一层背景） */
 .cb.cur { color: var(--sb-fg1); font-weight: 600; }
-.cb.link { color: var(--sb-link); cursor: pointer; border-bottom: 1px dotted rgba(143, 208, 255, 0.45); }
-.cb.link:hover { color: #fff; background: rgba(120, 160, 220, 0.26); border-bottom-color: transparent; }
-.cb.more { color: #9be7d8; cursor: pointer; border-bottom: 1px dotted rgba(155, 231, 216, 0.5); }
-.cb.more:hover { color: #fff; }
+/* 可点：淡链接底（取代旧的下点线），悬停与列表行同一个反馈 */
+.cb.link { color: var(--sb-link); cursor: pointer; background: rgba(143, 208, 255, 0.1); }
+.cb.link:hover { color: #fff; background: var(--sb-hover); }
+.cb.more { color: #9be7d8; cursor: pointer; background: rgba(155, 231, 216, 0.1); }
+.cb.more:hover { color: #fff; background: rgba(155, 231, 216, 0.18); }
 .cb.more i {
   display: inline-block;
   margin-left: 4px;
-  padding: 0 4px;
-  border-radius: 999px;
+  padding: 0 5px;
+  border-radius: var(--sb-row-radius);
   font-style: normal;
-  font-size: 10px;
+  font-size: var(--sb-fs-label);
+  line-height: 14px;
+  vertical-align: 1px;
   background: rgba(155, 231, 216, 0.18);
 }
-/* 小箭头：一个 5×5 的方框只画上+右边框，转 45° 就成了「>」 */
+/* 小箭头：一个 4×4 的方框只画上+右边框，转 45° 就成了「>」 */
 .arw {
   flex: 0 0 auto;
-  width: 5px;
-  height: 5px;
-  border-top: 1.4px solid #55657d;
-  border-right: 1.4px solid #55657d;
+  width: 4px;
+  height: 4px;
+  margin: 0 1px;
+  border-top: 1.2px solid var(--sb-fg5);
+  border-right: 1.2px solid var(--sb-fg5);
   transform: rotate(45deg);
 }
-/* 「专业类更多」展开后的全部专业类 */
-.moreList { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: -2px 0 8px; font-size: 11px; }
-
-/* ── 课程 / 知识点列表 ── */
-/* 「专业类更多」展开后的全部专业类 */
-.moreList { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: -2px 0 8px; font-size: var(--sb-fs-body); }
+/* 「专业类更多」展开后的全部专业类：与主条同一套胶囊 */
+.moreList { display: flex; flex-wrap: wrap; gap: 2px; padding-bottom: 6px; font-size: var(--sb-fs-label); }
 
 /* ── 课程 / 知识点列表（行条目：与右栏 .ivRow 完全同一套几何）── */
 .stat { margin-bottom: var(--sb-label-gap); font-size: var(--sb-fs-label); line-height: 16px; color: var(--sb-fg4); }
