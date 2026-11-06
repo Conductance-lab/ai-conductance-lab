@@ -664,6 +664,10 @@ body.is-folded #hint { left: 50%; }
 #intro .ivSteps { margin: 0; padding-left: 14px; font-size: var(--sb-fs-body); line-height: var(--sb-lh-body); color: var(--sb-fg2); }
 #intro .ivSteps li + li { margin-top: 2px; }
 #intro .ivSteps b { color: var(--sb-fg1); }
+/* 总览页的**散文段落**（用户要求：整站介绍不要条目，写成一段段描述）
+   与小节标题配套：标题已经给了 6px 下边距，所以段落自身不加上边距。 */
+#intro .ivBody { margin: 0; font-size: var(--sb-fs-body); line-height: var(--sb-lh-body); color: var(--sb-fg2); }
+#intro .ivBody b { color: var(--sb-fg1); font-weight: 600; }
 #intro .ivChips { display: flex; flex-wrap: wrap; gap: 4px; }
 #intro .ivChip { display: inline-flex; align-items: center; gap: 5px; min-height: var(--sb-row-h); padding: 0 6px; border-radius: var(--sb-row-radius); border: 1px solid rgba(140, 180, 240, 0.22); background: rgba(255, 255, 255, 0.04); color: var(--sb-fg2); font: inherit; font-size: var(--sb-fs-body); cursor: pointer; transition: background 0.16s ease, border-color 0.16s ease; }
 #intro .ivChip:hover { background: rgba(120, 200, 255, 0.15); border-color: rgba(150, 225, 255, 0.5); color: var(--sb-fg1); }
