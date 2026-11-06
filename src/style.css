@@ -629,12 +629,13 @@ body.is-folded #hint { left: 50%; }
 #intro .ivStat span { font-size: var(--sb-fs-label); color: var(--sb-fg4); }
 #intro .ivSec { margin-top: var(--sb-gap-sec); }
 #intro .ivTitle { font-size: var(--sb-fs-label); letter-spacing: 0.12em; line-height: 16px; color: var(--sb-fg4); margin-bottom: var(--sb-label-gap); }
-/* ★ 小节标题前一条方向色竖条：上游蓝 / 下游青 / 关联紫（三组同一套语言） */
+/* ★ 小节标题前一条方向色竖条：上游蓝 / 下游青 / 关联紫 / 同课程中性（它不是"方向"） */
 #intro .ivTitle { display: flex; align-items: center; gap: 6px; }
 #intro .ivTitle::before { content: ''; flex: 0 0 auto; width: 3px; height: 9px; border-radius: 2px; background: rgba(140, 180, 240, 0.45); }
 #intro .ivSec--up .ivTitle::before { background: #8fd0ff; }
 #intro .ivSec--down .ivTitle::before { background: #5eead4; }
 #intro .ivSec--rel .ivTitle::before { background: #a78bfa; }
+#intro .ivSec--sib .ivTitle::before { background: #93a7c4; }
 #intro .ivSteps { margin: 0; padding-left: 14px; font-size: var(--sb-fs-body); line-height: var(--sb-lh-body); color: var(--sb-fg2); }
 #intro .ivSteps li + li { margin-top: 2px; }
 #intro .ivSteps b { color: var(--sb-fg1); }
@@ -642,13 +643,15 @@ body.is-folded #hint { left: 50%; }
 #intro .ivChip { display: inline-flex; align-items: center; gap: 5px; min-height: var(--sb-row-h); padding: 0 6px; border-radius: var(--sb-row-radius); border: 1px solid rgba(140, 180, 240, 0.22); background: rgba(255, 255, 255, 0.04); color: var(--sb-fg2); font: inherit; font-size: var(--sb-fs-body); cursor: pointer; transition: background 0.16s ease, border-color 0.16s ease; }
 #intro .ivChip:hover { background: rgba(120, 200, 255, 0.15); border-color: rgba(150, 225, 255, 0.5); color: var(--sb-fg1); }
 #intro .ivMore { align-self: center; font-size: var(--sb-fs-label); color: var(--sb-fg5); padding: 0 2px; }
-/* ★ 上游 / 下游 / 关联三组：**同一套**胶囊（同高 20px、同 11px 字、同内边距、单行省略），
-   只用主题色区分方向。不逐点染学科色 —— 一列五颜六色会抢戏，也和"同一个方向"的语义不符。
+/* ★ 上游 / 下游 / 关联 / 同课程四组：**同一套**胶囊（同高 24px、同 11.5px 字、同内边距、单行省略），
+   只用主题色区分方向（同课程 = 中性色，它只是"同一门课"，没有方向语义）。
+   不逐点染学科色 —— 一列五颜六色会抢戏，也和"同一个方向"的语义不符。
    （学科/课程卡里的那些带色点 chip 语义是"属于哪个学科"，那套保持原样。） */
 #intro .ivChips--rel { gap: 4px; }
 #intro .ivChip--up,
 #intro .ivChip--down,
-#intro .ivChip--rel {
+#intro .ivChip--rel,
+#intro .ivChip--sib {
   display: inline-flex;
   align-items: center;
   height: var(--sb-row-h);
@@ -665,6 +668,9 @@ body.is-folded #hint { left: 50%; }
 #intro .ivChip--down:hover { background: rgba(94, 234, 212, 0.16); border-color: rgba(94, 234, 212, 0.72); }
 #intro .ivChip--rel { border-color: rgba(167, 139, 250, 0.42); color: #ddd3ff; }
 #intro .ivChip--rel:hover { background: rgba(167, 139, 250, 0.16); border-color: rgba(167, 139, 250, 0.72); }
+/* 同课程：中性冷灰，与三个“方向”色不抢 */
+#intro .ivChip--sib { border-color: rgba(150, 170, 200, 0.36); color: var(--sb-fg2); }
+#intro .ivChip--sib:hover { background: rgba(150, 170, 200, 0.18); border-color: rgba(180, 200, 230, 0.6); }
 #intro .ivList { display: flex; flex-direction: column; gap: var(--sb-gap-row); }
 /* ★ 与左栏 .row 完全同一套几何（高度/内边距/圆角/字号/色阶/悬停），两栏逐行对齐 */
 #intro .ivRow { display: flex; align-items: center; gap: 7px; width: 100%; min-height: var(--sb-row-h); padding: var(--sb-row-pad); margin: 0; border: 0; border-radius: var(--sb-row-radius); background: transparent; color: var(--sb-fg2); font: inherit; font-size: var(--sb-fs-body); text-align: left; cursor: pointer; transition: background 0.12s, color 0.12s; }
@@ -674,7 +680,6 @@ body.is-folded #hint { left: 50%; }
 #intro .ivRow:hover .ivArrow { color: var(--sb-fg1); }
 #intro .ivTags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 #intro .ivTag { padding: 1px 7px; border-radius: var(--sb-row-radius); border: 1px solid rgba(140, 180, 240, 0.3); font-size: var(--sb-fs-label); color: var(--sb-fg3); }
-#intro .ivFoot { margin-top: 10px; font-size: var(--sb-fs-label); color: var(--sb-fg5); }
 
 /* ② 侧边栏 #hudBody：可滑动的一整块（里面是 #intro 介绍卡）。
    ★ 右侧栏默认**打开**；被收起（或进星辰模式）时向右滑出窗口，与左栏严格对称。 */

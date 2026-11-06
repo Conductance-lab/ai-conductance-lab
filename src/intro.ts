@@ -278,12 +278,13 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
     pendingDesc = (n.desc ?? '').trim()
     const roles = rolesOf(g, i, NODE_COURSES, COURSE_MEMBERS)
     const buckets: Record<number, number[]> = { [R_UP]: [], [R_DOWN]: [], [R_RELATED]: [] }
-    let same = 0
+    /** 同课程的知识点（R_COURSE）—— 和上面三组**一样列成胶囊**（用户要求） */
+    const sameList: number[] = []
     if (roles) {
       for (let k = 0; k < roles.length; k++) {
         const r = roles[k]
         if (r === R_UP || r === R_DOWN || r === R_RELATED) buckets[r].push(k)
-        else if (r === R_COURSE) same++
+        else if (r === R_COURSE) sameList.push(k)
         else if (r === R_SELF) void 0
       }
     }
@@ -296,11 +297,12 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
     buckets[R_DOWN].sort((a, b) => dDown[a] - dDown[b] || a - b)
     buckets[R_RELATED].sort((a, b) => a - b) // 关联只有直接边（无跳数可言）
     /**
-     * ★ 上游 / 下游 / 关联三组的条目**同一套**胶囊样式，尺寸也完全一致（高 20px、11px 字、
-     *   单行省略），只用**主题色**区分方向：上游蓝 #8fd0ff、下游青 #5eead4、关联紫 #a78bfa。
+     * ★ 上游 / 下游 / 关联 / 同课程四组的条目**同一套**胶囊样式，尺寸也完全一致（高 20px、11px 字、
+     *   单行省略），只用**主题色**区分：上游蓝 #8fd0ff、下游青 #5eead4、关联紫 #a78bfa、
+     *   同课程用中性色（它不是一个“方向”，只是“同一门课”）。
      *   不再逐点染学科色 —— 一列五颜六色会抢戏，也跟“同一个方向”这个语义不符。
      */
-    type Tone = 'up' | 'down' | 'rel'
+    type Tone = 'up' | 'down' | 'rel' | 'sib'
     const relChip = (k: number, tone: Tone): string =>
       `<button type="button" class="ivChip ivChip--${tone}" data-node="${k}" title="${esc(NODES[k].name)}"><span class="ivChipT">${esc(NODES[k].name)}</span></button>`
     const group = (title: string, list: number[], tone: Tone): string =>
@@ -337,7 +339,7 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
       ${group('上游（要先学会）', buckets[R_UP], 'up')}
       ${group('下游（学会后能到）', buckets[R_DOWN], 'down')}
       ${group('关联知识点', buckets[R_RELATED], 'rel')}
-      ${same ? `<div class="ivFoot">同课程共 ${same} 个知识点</div>` : ''}`
+      ${group('同课程', sameList, 'sib')}`
   }
 
   // ══ 交互：面板里点任何可点条目都交给 sidebar 统一切换 ═══════════════════
