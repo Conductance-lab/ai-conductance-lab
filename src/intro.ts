@@ -170,58 +170,59 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
       ? `<section class="ivSec${tone ? ' ivSec--' + tone : ''}"><div class="ivTitle">${title}</div>${body}</section>`
       : ''
 
-  // ══ 1. 总览（什么都没选）：人类知识树 / 项目定位 ════════════════════════
+  // ══ 1. 总览（什么都没选）：人类知识树 / 整站介绍 ════════════════════════
   /**
-   * ★ 文案按用户给的四段定位写（不要再往里塞别的介绍）：
-   *   ① 这是 AI 课程教学背后的知识库（知识体系 / 思路 / 知识链的引导资源）；
-   *   ② 全部内容向 AI 开放，只保留**最后一个给人看的页面**——就是这一页；
-   *   ③ 未来形态：AI Plus 新效的知识与牵引关系、面向 Agent 的网页工作台窗口、
-   *      实时生成思维导图与综合笔记（适合教学展示）；
-   *   ④ 工作台以后也做在本站；现阶段是测试 + 招募人类知识创作者。
+   * ★ 整站介绍（用户口述的几件事，重新组织语言后写成四段，顺序以读起来顺为准）：
+   *   ① 这是 AICLASS.CENTER 自己：一张有人类知识关系网的树，作为课程教学的底层资源；
+   *   ② 它全部向 AI 开放，只留一个给人看的页面（就是这一页）；
+   *   ③ 之后长成什么样：完整知识与牵引关系 / 面向 Agent 的窗口 / 实时出图出笔记；
+   *   ④ 现在：测试 + 招募人类知识创作者，工作台后做。
+   *   ⚠ 别再加"按学科进入"之类的入口（学科入口在左栏图例），也别写"AI Plus 新效"——
+   *     用户指的就是 AICLASS.CENTER 本身，不是另一个产品。
    */
   function renderBrand(): string {
     pendingDesc = ''
-    const dCount = DISCIPLINES.length
-    const cCount = COURSES.length
-    const nCount = NODES.length
-    // 只列前 12 个当入口（全量 92 个在左侧图例里，右侧不必再铺一遍）
-    const chips = DISCIPLINES.slice(0, 12)
-      .map((d, di) =>
-        chip(d.name, DISC_HEX[di], `data-disc="${di}" title="${esc(d.nameEn ?? d.name)}"`),
-      )
-      .join('')
-    const rest = DISCIPLINES.length - 12
     return `
       <div class="ivHero">
         <div class="ivKind"><i class="ivDot" style="background:linear-gradient(135deg,#5eead4,#a78bfa)"></i>人类知识树</div>
         <h2 class="ivH2">AICLASS<span class="ivThin">CENTER</span></h2>
-        <p class="ivLead">AI 课程教学背后的<b>知识库</b>：学科、课程、知识点，
-        以及它们之间的牵引关系、知识体系与知识链，作为教学的引导资源。</p>
+        <p class="ivLead">一张<b>给 AI 用</b>的人类知识树：把学科、课程、知识点连成有关系的整体，
+        成为课程教学的底层资源。</p>
       </div>
       ${stats([
-        ['学科', dCount],
-        ['课程', cCount],
-        ['知识点', nCount],
+        ['学科', DISCIPLINES.length],
+        ['课程', COURSES.length],
+        ['知识点', NODES.length],
       ])}
       ${sec(
-        '向 AI 开放',
+        '一张有关系网的知识树',
         `<ul class="ivSteps">
-          <li>这里的内容<b>全部向 AI 开放</b>：知识体系、思路与知识链都能被直接调用。</li>
-          <li>只保留<b>最后一个给人看的页面</b> —— 就是你正在看的这一页。</li>
+          <li>学科、课程、知识点是它的<b>三层</b>；前置、延伸、关联是它们之间的<b>线</b>。</li>
+          <li>有了这些线，"先学什么、学完能去哪"可以被直接读取和推理，而不是靠人翻目录。</li>
         </ul>`,
       )}
       ${sec(
-        '未来形态',
+        '面向 AI 的知识库',
         `<ul class="ivSteps">
-          <li><b>AI Plus 新效</b>：把背后所有知识与相互牵引的关系统一提供出来，
-              让人用 AI 学习时顺着一条更好的继承与趋势逻辑往前走。</li>
-          <li><b>面向 Agent 的窗口</b>：别的 Agent 的窗口可以直接把这块网页工作台调用起来。</li>
-          <li><b>实时生成</b>：实时生成思维导图与综合笔记，是一种适合教学展示知识学习的形态。</li>
+          <li>内容<b>全部向 AI 开放</b>：AI 课程教学讲什么、按什么顺序讲，都从这棵树上取。</li>
+          <li>留给人看的只有一个页面 —— 就是你现在打开的这页。</li>
         </ul>`,
       )}
-      ${sec('工作台', `<p class="ivLead">这个工作台以后也会在这个网站里做出来。</p>`)}
-      ${sec('现阶段', `<p class="ivLead">处于<b>测试</b>与<b>招募人类知识创作者</b>的阶段。</p>`)}
-      ${sec('按学科进入', `<div class="ivChips">${chips}${rest > 0 ? `<span class="ivMore">…共 ${DISCIPLINES.length} 个，完整列表在左侧图例</span>` : ''}</div>`)}`
+      ${sec(
+        '之后会长成什么样',
+        `<ul class="ivSteps">
+          <li>把知识与相互牵引的关系统一提供出来，让人用 AI 学习时顺着更好的继承与趋势逻辑往前走。</li>
+          <li>开放<b>面向 Agent 的窗口</b>：别的 Agent 可以直接把这块网页工作台调起来。</li>
+          <li><b>思维导图与综合笔记实时生成</b>，边学边出图，适合教学展示。</li>
+        </ul>`,
+      )}
+      ${sec(
+        '现在',
+        `<ul class="ivSteps">
+          <li>正在<b>测试</b>，并<b>招募人类知识创作者</b>。</li>
+          <li>配套的工作台之后也会在这个网站里做出来。</li>
+        </ul>`,
+      )}`
   }
 
   // ══ 2. 学科介绍 ════════════════════════════════════════════════════════
