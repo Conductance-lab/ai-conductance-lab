@@ -15,9 +15,11 @@
            开合与内容互不影响 —— 开合开关在 sidebar.ts（leftOpen），内容在 panel.ts。 -->
     <aside id="panel">
       <div id="panelTop">
-        <h1 id="logo" title="AICLASS.CENTER">
+        <h1 id="logo" title="AICLASS.CENTER" aria-label="AICLASS.CENTER">
           <span class="l1"><i>A</i><i>I</i><i>C</i><i>L</i><i>A</i><i>S</i><i>S</i><b class="dot">.</b></span>
-          <span class="cen"><span>CEN</span><span>TER</span></span>
+          <!-- CENTER 拆成 6 个单字母格（3 列 × 2 行）：列中心对齐靠 grid 实现，
+               不靠字距 —— 详见 style.css 的 #logo .cen。 -->
+          <span class="cen"><span>C</span><span>E</span><span>N</span><span>T</span><span>E</span><span>R</span></span>
         </h1>
       </div>
       <div id="panelBody">

@@ -79,18 +79,34 @@ canvas { display: block; }
 /* 头部：只有 Logo（原来还有个折叠按钮，已移除 —— 折叠改由动画自动驱动） */
 #panelTop { display: flex; align-items: flex-start; }
 
-/* Logo = AICLASS. + 右侧两行小字 CEN/TER。
-   整个 Logo **只有一个尺寸旋钮 --logo-h**：大字直接用它，小字三项尺寸全部按它等比推导，
-   以后改大改小只动这一行。
-   小字的比例来自像素标定（Chrome 像素真值），保证两件事：
-     ① CEN/TER 两行的**墨迹**上沿 = AICLASS 大写顶、下沿 = 大写基线（不是行盒对齐！）
-     ② 两行之间留出可见间隙（≈0.079 × --logo-h，28px 时 2.2px），不会粘在一起
-   ⚠ 墨迹对齐无法用纯 CSS 表达，比例是按 "Segoe UI" 字形度量标定的；换字体族需重新标定。 */
+/* Logo = AICLASS. + 右侧两行三列的小字块（CEN / TER）。
+   整个 Logo **只有一个尺寸旋钮 --logo-h**：大字直接用它，小字所有值按它等比推导，改大小只动这一行。
+
+   ── CENTER 的排列逻辑（整体重构过，别再退回"两个字串 + 字距对齐"）─────────────
+   三条目标，按重要性排列：
+     ① 整块的**墨迹**上下边缘 = AICLASS 大写的墨迹上下边缘（大字墨迹高 ≈ 0.714 × 字号）；
+     ② **三列各自中心对齐**：C 与 T、E 与 E、N 与 R 落在同一条竖线上。
+        两行的字宽天生不等（CEN 墨迹 25.7px、TER 只有 22.3px），
+        靠 `text-align`/左右对齐做不到"逐列对齐"，只能各列独立居中；
+     ③ **行间空隙 ≈ 字间空隙**（上下密度与左右密度一致，否则看着"上面松下面紧"）。
+   实现方式（这是关键）：
+     · 6 个字母是 **6 个独立的 grid 单元**（3 列 × 2 行），每格 `text-align:center`
+       → 列宽取该列两字母的较大者，每个字母在自己的列里居中 ⇒ 列中心天然重合，
+         不需要任何逐字母的手工微调（也就不会因为换字体而散架）；
+     · 字距用 **column-gap**，不用 letter-spacing：letter-spacing 会在最后一个字母后面
+       留一段尾隙，把"居中"算偏半格，还会让左右间距无法与行距对齐；
+     · 行距用 **line-height**（行盒高 = 墨迹高 + 行间空隙），`align-content:start` 保证
+       两行从顶部开始排（默认的 stretch 会把行高拉满 28px，行距就失控了）；
+     · 整块下移用 **transform**，不用 padding —— .cen 是定高 28 的盒子，
+       padding 会挤小内容盒、被 flex/grid 压缩，行高直接失效（踩过）。
+   ⚠ 墨迹对齐无法用纯 CSS 表达：下面四个比例是按 "Segoe UI"（300 字重）的字形度量标定的，
+     换字体族必须重新标定（判据见文件末尾的注释）。 */
 #logo {
   --logo-h: 28px;
-  --cen-fs: calc(var(--logo-h) * 0.4768); /* 小字字号 */
-  --cen-lh: calc(var(--logo-h) * 0.4032); /* 小字行高（小于字号 → 负行距，两行盒紧贴）*/
-  --cen-pt: calc(var(--logo-h) * 0.118); /* 小字整体下移量（把墨迹顶推到与大写顶齐平）*/
+  --cen-fs: calc(var(--logo-h) * 0.454); /* 字号：单行大写墨迹 ≈ 8.5px（块高 = 两行墨迹 + 行间空隙 = 大写高 20） */  /* prettier-ignore */
+  --cen-lh: calc(var(--logo-h) * 0.411); /* 行高 = 墨迹高 + 行间空隙（小于字号 ⇒ 负行距） */         /* prettier-ignore */
+  --cen-gap: calc(var(--logo-h) * 0.018); /* 列间距（字距靠它控制，不用 letter-spacing） */           /* prettier-ignore */
+  --cen-pt: calc(var(--logo-h) * 0.1275); /* 整块下移量：让两行墨迹的上下沿贴住大写墨迹的上下沿 */  /* prettier-ignore */
   margin: 0;
   height: var(--logo-h);
   display: flex;
@@ -111,27 +127,23 @@ canvas { display: block; }
 }
 #logo i { font-style: normal; } /* 七个字母的 color 由 panel.paintLogo（sidebar.ts 传入底盘七色）注入 */
 #logo .dot { color: #7d8ca3; }
-/* CENTER 的坑：行盒按字体 ascent/descent 居中，而大写字高比 em 盒矮得多，
-   所以「行盒对齐」≠「墨迹对齐」——曾用 line-height = --logo-h/2 让两行盒填满整个高度，
-   结果两行墨迹合计比大写高一截，上下都露出去，看着就不在一条线上。
-   现在改成：两行盒紧贴（负行距）+ 整块下移一点，用墨迹去对齐。 */
+/* CENTER 块：3 列 × 2 行，六个字母各占一格（见上面「排列逻辑」） */
 #logo .cen {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  align-content: start; /* ★ 必须 start：默认 stretch 会把两行拉满 28px，行距就变了 */
+  column-gap: var(--cen-gap);
   height: var(--logo-h);
-  padding-top: var(--cen-pt);
+  transform: translateY(var(--cen-pt));
   font-size: var(--cen-fs);
-  /* ★ 细线条风格（用户要求）：CENTER 不用粗体，改 300 轻字重。
-     ⚠ 字重变了墨迹高度会变一点点（笔画外扩/内缩），--cen-pt 的标定值可能要跟着微调，
-       改完要重新量一次「墨迹顶与大写顶齐平、下沿与大写基线齐平」。 */
-  font-weight: 300;
+  font-weight: 300; /* 细线条（用户要求）：不用 700/800 的粗笔画 */
   line-height: var(--cen-lh);
-  /* ★ 字距跟着字重一起收：小字只有大字的 48%，还用 1.5px 会显得字与字之间"散开"。
-     0.7px ≈ 0.052em，与大字 1.5/28 = 0.054em 视觉同一个密度。 */
-  letter-spacing: 0.7px;
+  letter-spacing: 0;
+  text-align: center;
   color: #fff;
 }
+#logo .cen > span { display: block; }
+/* 大字的字号即 --logo-h，所以它的墨迹高就是标定基准：小字块两行墨迹合计必须等于它。 */
 
 /* ══ ★★ 两侧栏的**统一排版标尺**（左 #panelBody / 右 #intro 共用）════════════════
    两栏里“同一类元素”必须长得一样：同一个字号级、同一种行高、同一套色阶。
