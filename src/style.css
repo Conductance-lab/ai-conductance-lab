@@ -90,7 +90,7 @@ canvas { display: block; }
   --logo-h: 28px;
   --cen-fs: calc(var(--logo-h) * 0.4768); /* 小字字号 */
   --cen-lh: calc(var(--logo-h) * 0.4032); /* 小字行高（小于字号 → 负行距，两行盒紧贴）*/
-  --cen-pt: calc(var(--logo-h) * 0.1464); /* 小字整体下移量（把墨迹顶推到与大写顶齐平）*/
+  --cen-pt: calc(var(--logo-h) * 0.118); /* 小字整体下移量（把墨迹顶推到与大写顶齐平）*/
   margin: 0;
   height: var(--logo-h);
   display: flex;
@@ -122,9 +122,14 @@ canvas { display: block; }
   height: var(--logo-h);
   padding-top: var(--cen-pt);
   font-size: var(--cen-fs);
-  font-weight: 800;
+  /* ★ 细线条风格（用户要求）：CENTER 不用粗体，改 300 轻字重。
+     ⚠ 字重变了墨迹高度会变一点点（笔画外扩/内缩），--cen-pt 的标定值可能要跟着微调，
+       改完要重新量一次「墨迹顶与大写顶齐平、下沿与大写基线齐平」。 */
+  font-weight: 300;
   line-height: var(--cen-lh);
-  letter-spacing: 1.5px;
+  /* ★ 字距跟着字重一起收：小字只有大字的 48%，还用 1.5px 会显得字与字之间"散开"。
+     0.7px ≈ 0.052em，与大字 1.5/28 = 0.054em 视觉同一个密度。 */
+  letter-spacing: 0.7px;
   color: #fff;
 }
 
