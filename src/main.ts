@@ -10,7 +10,6 @@ import './style.css'
 import { DATA_SIGNATURE, DISC_HEX, NODES } from './data'
 import { buildGraph, type Graph } from './graph'
 import { layout, snapRootsToCircle, type LayoutMeta } from './layout'
-import { MINI_COURSES } from './mini-courses'
 import { ROLE_LABEL } from './panel'
 import { relax } from './relax'
 import { View } from './scene'
@@ -141,7 +140,7 @@ window.addEventListener('resize', () => view.resize(app.clientWidth, app.clientH
  *   ⚠ 判据用**内容块**的矩形而不是容器：折叠/隐藏时它们会瞬间失格，
  *     那块让出来的地方应该还给三维视图。
  */
-const BAND = ['#panelBody', '#hudBody', '#detail', '#user', '#railL', '#railR', '#askBar', '#askPanel']
+const BAND = ['#panelBody', '#hudBody', '#railL', '#railR', '#askBar', '#askPanel']
 function overSidebarBand(x: number, y: number): boolean {
   for (const sel of BAND) {
     const el = document.querySelector(sel)
@@ -213,19 +212,13 @@ for (let i = 0; i < g.n; i++) {
 console.log(
   `[知识树] 知识点 ${g.n} · 树根 ${g.roots.length} 个 · 最大深度 ${maxDepth} · 最大子树 ${maxSubtree}`,
 )
-console.info(
-  `[课] 示例课程 ${MINI_COURSES.length} 门：`,
-  MINI_COURSES.map(c => `${c.name}(${c.nodes.length} 知识点)`).join(' / '),
-)
 ;(window as unknown as Record<string, unknown>).__tree = {
   g,
   pos,
   view,
   sidebar: sb,
   panel: sb.panel,
-  hud: sb.hud,
-  detail: sb.detail,
-  miniCourses: MINI_COURSES,
+  intro: sb.intro,
   /** 侧栏状态快照（= sidebar.state()） */
   getLayout: () => sb.state(),
   getMode: () => ({ mode: sb.mode, modeId: sb.modeId }),

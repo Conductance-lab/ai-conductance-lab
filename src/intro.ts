@@ -1,0 +1,280 @@
+// 右栏 = 「当前聚焦对象的介绍」。
+//
+// ★ 与左栏的关系：**同一份 focus、同一套开合**。
+//   左栏（panel.ts）是"目录"（学科 → 课程 → 知识点 三级导航），
+//   右栏（本文件）是"这一块的说明"（学科介绍 / 课程介绍 / 知识点介绍）。
+//   两边永远同开同合、同时指向同一个对象 —— 所以这里**不保存任何状态**，
+//   只提供 `show(focus)` 一个渲染入口，状态机在 sidebar.ts。
+//
+// ★ focus === null（总图例页、什么都没选）→ 显示 AICLASS CENTER 的品牌介绍。
+//
+// 约定与 panel/hud 一脉相承：**唯一**知道右侧 DOM 的地方。
+// 可点元素统一用 data 属性（data-disc / data-course / data-node），由这里转发给 hooks.onPick。
+import {
+  COURSES,
+  DISCIPLINES,
+  DISC_HEX,
+  NODES,
+  NODE_COURSES,
+  NODE_DISC,
+  NODE_DISCS,
+  COURSE_MEMBERS,
+  disciplineNameOf,
+} from './data'
+import { R_COURSE, R_DOWN, R_RELATED, R_SELF, R_UP, rolesOf, type Graph } from './graph'
+
+/** 当前聚焦：null = 什么都没选（总览） */
+export type Focus = { kind: 'disc' | 'course' | 'node'; id: number } | null
+
+export type IntroHooks = {
+  /** 面板里点了一个对象（学科 / 课程 / 知识点）→ 交给 sidebar.ts 统一切换两侧 */
+  onPick(next: NonNullable<Focus>): void
+}
+
+export type Intro = {
+  /** 渲染某个聚焦对象的介绍 */
+  show(focus: Focus): void
+  /** 把主题色写进 :root（色环 / 把手箭头 / 确定钮共用；与 Logo 字母同源） */
+  paintThemeColors(colors: string[]): void
+}
+
+/** 统计用的小工具 */
+const ROOT_KINDS: Record<Focus extends null ? never : 'disc' | 'course' | 'node', string> = {
+  disc: '学科',
+  course: '课程',
+  node: '知识点',
+}
+
+const esc = (s: string): string =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+/** 每类相关项最多列这么多（与左栏一致：详情要短，chip 本身可点着跳） */
+const MAX_REL = 8
+
+export function createIntro(g: Graph, hooks: IntroHooks): Intro {
+  const hud = document.getElementById('hud')!
+
+  // 顶部留白：#hudTop 是给"右上角那颗 AI 星芒"让出来的位置（它 fixed 在屏幕右上，
+  // 视觉上压在这里，所以这块区域不放内容）。下面才是可滚动的介绍本体。
+  hud.innerHTML = `
+    <div id="hudTop"></div>
+    <div id="hudBody">
+      <div class="introScroll" id="intro"></div>
+    </div>`
+  const scroll = hud.querySelector<HTMLElement>('#intro')!
+
+  /** 学科 id（COURSES[].disciplines 里是字符串）→ 是否属于某个专业类 */
+  const courseInDisc = (ci: number, di: number): boolean =>
+    COURSES[ci].disciplines.some(id => id === DISCIPLINES[di].id)
+
+  const coursesOfDisc = (di: number): number[] =>
+    COURSES.map((_, ci) => ci).filter(ci => courseInDisc(ci, di))
+
+  const nodesOfDisc = (di: number): number[] => {
+    const out: number[] = []
+    NODE_DISCS.forEach((ds, i) => {
+      if (ds.includes(di)) out.push(i)
+    })
+    return out
+  }
+
+  // ── 小积木 ──
+  const chip = (text: string, color: string, attrs: string): string =>
+    `<button type="button" class="ivChip" ${attrs}><i class="ivDot" style="background:${color}"></i>${esc(text)}</button>`
+
+  const linkList = (items: { text: string; color: string; attrs: string }[]): string =>
+    `<div class="ivList">${items
+      .map(
+        x =>
+          `<button type="button" class="ivRow" ${x.attrs}><i class="ivDot" style="background:${x.color}"></i><span class="ivRowT">${esc(x.text)}</span><span class="ivArrow">›</span></button>`,
+      )
+      .join('')}</div>`
+
+  const stats = (items: [string, string | number][]): string =>
+    `<div class="ivStats">${items
+      .map(([k, v]) => `<div class="ivStat"><b>${v}</b><span>${k}</span></div>`)
+      .join('')}</div>`
+
+  const sec = (title: string, body: string): string =>
+    body ? `<section class="ivSec"><div class="ivTitle">${title}</div>${body}</section>` : ''
+
+  // ══ 1. 总览（什么都没选）：AICLASS CENTER 介绍 ══════════════════════════
+  function renderBrand(): string {
+    const dCount = DISCIPLINES.length
+    const cCount = COURSES.length
+    const nCount = NODES.length
+    // 只列前 12 个当入口（全量 92 个在左侧图例里，右侧不必再铺一遍）
+    const chips = DISCIPLINES.slice(0, 12)
+      .map((d, di) =>
+        chip(d.name, DISC_HEX[di], `data-disc="${di}" title="${esc(d.nameEn ?? d.name)}"`),
+      )
+      .join('')
+    const rest = DISCIPLINES.length - 12
+    return `
+      <div class="ivHero">
+        <div class="ivKind"><i class="ivDot" style="background:linear-gradient(135deg,#5eead4,#a78bfa)"></i>知识地图</div>
+        <h2 class="ivH2">AICLASS<span class="ivThin">CENTER</span></h2>
+        <p class="ivLead">一张可以走进去的知识地图：<b>学科 → 课程 → 知识点</b>。
+        左侧是目录，右侧永远是"当前这块内容"的介绍；点树上的点、点空白或按 Esc，两侧一起收放。</p>
+      </div>
+      ${stats([
+        ['学科', dCount],
+        ['课程', cCount],
+        ['知识点', nCount],
+      ])}
+      ${sec(
+        '怎么用',
+        `<ul class="ivSteps">
+          <li><b>左侧</b>：从图例选学科 → 课程 → 知识点，三级目录。</li>
+          <li><b>右侧</b>：跟着切换成对应的介绍，里面的条目都能点着继续走。</li>
+          <li><b>中间</b>：拖拽旋转、滚轮缩放；点节点直接跳到它。</li>
+          <li><b>右上角星芒</b>：进入星辰模式，用一句话问 AI。</li>
+        </ul>`,
+      )}
+      ${sec('按学科进入', `<div class="ivChips">${chips}${rest > 0 ? `<span class="ivMore">…共 ${DISCIPLINES.length} 个，完整列表在左侧图例</span>` : ''}</div>`)}`
+  }
+
+  // ══ 2. 学科介绍 ════════════════════════════════════════════════════════
+  function renderDisc(di: number): string {
+    const d = DISCIPLINES[di]
+    const cs = coursesOfDisc(di)
+    const ns = nodesOfDisc(di)
+    const rows = cs.map(ci => ({
+      text: COURSES[ci].name,
+      color: DISC_HEX[di],
+      attrs: `data-course="${ci}"`,
+    }))
+    return `
+      <div class="ivHero">
+        <div class="ivKind"><i class="ivDot" style="background:${DISC_HEX[di]}"></i>${ROOT_KINDS.disc}</div>
+        <h2 class="ivH3">${esc(d.name)}</h2>
+        <div class="ivEn">${esc(d.nameEn ?? '')}</div>
+      </div>
+      ${stats([
+        ['课程', cs.length],
+        ['知识点', ns.length],
+      ])}
+      ${sec('包含的课程', linkList(rows))}
+      ${sec(
+        '这个学科里的知识点',
+        `<div class="ivChips">${ns
+          .slice(0, 14)
+          .map(i => chip(NODES[i].name, DISC_HEX[NODE_DISC[i]], `data-node="${i}"`))
+          .join('')}${
+          ns.length > 14 ? `<span class="ivMore">…还有 ${ns.length - 14} 个</span>` : ''
+        }</div>`,
+      )}`
+  }
+
+  // ══ 3. 课程介绍 ════════════════════════════════════════════════════════
+  function renderCourse(ci: number): string {
+    const c = COURSES[ci]
+    const ns = COURSE_MEMBERS[ci] ?? []
+    const discs = [...new Set(ns.flatMap(i => NODE_DISCS[i]))]
+    const rows = ns.map(i => ({
+      text: NODES[i].name,
+      color: DISC_HEX[NODE_DISC[i]],
+      attrs: `data-node="${i}"`,
+    }))
+    return `
+      <div class="ivHero">
+        <div class="ivKind"><i class="ivDot" style="background:#8fd0ff"></i>${ROOT_KINDS.course}</div>
+        <h2 class="ivH3">${esc(c.name)}</h2>
+        <div class="ivEn">${esc(c.nameEn ?? '')}${c.stage ? ` · ${esc(c.stage)}` : ''}</div>
+      </div>
+      ${stats([
+        ['知识点', ns.length],
+        ['涉及学科', discs.length],
+      ])}
+      ${sec(
+        '学科归属',
+        `<div class="ivChips">${discs
+          .map(di => chip(disciplineNameOf(DISCIPLINES[di].id), DISC_HEX[di], `data-disc="${di}"`))
+          .join('')}</div>`,
+      )}
+      ${sec('知识点', linkList(rows))}`
+  }
+
+  // ══ 4. 知识点介绍 ══════════════════════════════════════════════════════
+  function renderNode(i: number): string {
+    const n = NODES[i]
+    const roles = rolesOf(g, i, NODE_COURSES, COURSE_MEMBERS)
+    const buckets: Record<number, number[]> = { [R_UP]: [], [R_DOWN]: [], [R_RELATED]: [] }
+    let same = 0
+    if (roles) {
+      for (let k = 0; k < roles.length; k++) {
+        const r = roles[k]
+        if (r === R_UP || r === R_DOWN || r === R_RELATED) buckets[r].push(k)
+        else if (r === R_COURSE) same++
+        else if (r === R_SELF) void 0
+      }
+    }
+    const group = (title: string, list: number[]): string =>
+      list.length
+        ? sec(
+            `${title} · ${list.length}`,
+            `<div class="ivChips">${list
+              .slice(0, MAX_REL)
+              .map(k => chip(NODES[k].name, DISC_HEX[NODE_DISC[k]], `data-node="${k}"`))
+              .join('')}${
+              list.length > MAX_REL
+                ? `<span class="ivMore">…还有 ${list.length - MAX_REL} 个</span>`
+                : ''
+            }</div>`,
+          )
+        : ''
+    const courses = NODE_COURSES[i].map(ci => ({
+      text: COURSES[ci].name,
+      color: '#8fd0ff',
+      attrs: `data-course="${ci}"`,
+    }))
+    return `
+      <div class="ivHero">
+        <div class="ivKind"><i class="ivDot" style="background:${DISC_HEX[NODE_DISC[i]]}"></i>${ROOT_KINDS.node}</div>
+        <h2 class="ivH3">${esc(n.name)}</h2>
+        <div class="ivEn">${esc(n.nameEn ?? '')}</div>
+        <div class="ivTags">${n.disciplines
+          .map(id => `<span class="ivTag" style="border-color:${DISC_HEX[NODE_DISC[i]]}66">${esc(disciplineNameOf(id))}</span>`)
+          .join('')}</div>
+      </div>
+      ${sec('所属课程', linkList(courses))}
+      ${group('前置（要先学会）', buckets[R_UP])}
+      ${group('下游（学会后能到）', buckets[R_DOWN])}
+      ${group('关联知识点', buckets[R_RELATED])}
+      ${same ? `<div class="ivFoot">同课程共 ${same} 个知识点</div>` : ''}`
+  }
+
+  // ══ 交互：面板里点任何可点条目都交给 sidebar 统一切换 ═══════════════════
+  scroll.addEventListener('click', e => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-disc],[data-course],[data-node]')
+    if (!el) return
+    if (el.dataset.disc !== undefined) hooks.onPick({ kind: 'disc', id: Number(el.dataset.disc) })
+    else if (el.dataset.course !== undefined) hooks.onPick({ kind: 'course', id: Number(el.dataset.course) })
+    else if (el.dataset.node !== undefined) hooks.onPick({ kind: 'node', id: Number(el.dataset.node) })
+  })
+
+  return {
+    show(focus) {
+      scroll.innerHTML =
+        !focus ? renderBrand() : focus.kind === 'disc' ? renderDisc(focus.id) : focus.kind === 'course' ? renderCourse(focus.id) : renderNode(focus.id)
+      scroll.scrollTop = 0
+      // 顶部那行"知识地图 / 学科 / 课程 / 知识点"的色条跟着走，整栏一眼知道自己在看哪一层
+      hud.dataset.kind = focus ? focus.kind : 'brand'
+    },
+    paintThemeColors(colors) {
+      // ★ 主题色的**唯一注入点**：底盘七个根色写进 <html>，供三处共用
+      //   ① 顶部 AI 星芒的七色环　② 星辰模式提问条的「确定」钮（同一套环）　③ 折叠把手的箭头渐变
+      if (!colors.length) return
+      const root = document.documentElement
+      const n = colors.length
+      root.style.setProperty(
+        '--ring',
+        colors
+          .map((c, i) => `${c} ${((i / n) * 100).toFixed(2)}% ${(((i + 1) / n) * 100).toFixed(2)}%`)
+          .join(', '),
+      )
+      root.style.setProperty('--rail-a', colors[0] ?? '#5eead4')
+      root.style.setProperty('--rail-b', colors[Math.floor(n / 2)] ?? '#a78bfa')
+    },
+  }
+}

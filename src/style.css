@@ -483,20 +483,16 @@ body.is-user .rail { opacity: 0; pointer-events: none; }
    漏一个就会露出浏览器默认的宽滚动条（曾经漏掉 #detail）——
    所以不要再各自写一份 "与左面板同一套"，全项目就这一处定义。 */
 .screen,
-#detail,
-#user,
+#intro,
 #askPanel .askScroll { scrollbar-width: thin; scrollbar-color: rgba(120, 160, 220, 0.4) transparent; }
 .screen::-webkit-scrollbar,
-#detail::-webkit-scrollbar,
-#user::-webkit-scrollbar,
+#intro::-webkit-scrollbar,
 #askPanel .askScroll::-webkit-scrollbar { width: 8px; }
 .screen::-webkit-scrollbar-track,
-#detail::-webkit-scrollbar-track,
-#user::-webkit-scrollbar-track,
+#intro::-webkit-scrollbar-track,
 #askPanel .askScroll::-webkit-scrollbar-track { background: transparent; }
 .screen::-webkit-scrollbar-thumb,
-#detail::-webkit-scrollbar-thumb,
-#user::-webkit-scrollbar-thumb,
+#intro::-webkit-scrollbar-thumb,
 #askPanel .askScroll::-webkit-scrollbar-thumb {
   background: rgba(120, 160, 220, 0.3);
   background-clip: content-box;
@@ -504,8 +500,7 @@ body.is-user .rail { opacity: 0; pointer-events: none; }
   border-radius: 8px;
 }
 .screen::-webkit-scrollbar-thumb:hover,
-#detail::-webkit-scrollbar-thumb:hover,
-#user::-webkit-scrollbar-thumb:hover,
+#intro::-webkit-scrollbar-thumb:hover,
 #askPanel .askScroll::-webkit-scrollbar-thumb:hover {
   background: rgba(150, 190, 240, 0.55);
   background-clip: content-box;
@@ -577,50 +572,69 @@ body.is-right.is-detail:not(.is-left) #hint { left: calc(50% - 158px); }
   box-shadow: 0 8px 26px rgba(0, 0, 0, 0.38);
 }
 
-/* ① 右上徽标 #hudTop：头像在右，昵称 + 「N 点 · N 元」在左。
-   ★ 它与左上角 Logo **同性质**，不属于侧边栏：全透明（不铺底、不描边、无模糊），
-     只有下方的 #hudBody（胶囊 + 课卡）才是侧边栏内容。
-   text-shadow 只是让文字在亮场景上读得清，不是背景。 */
+/* ① 右上角空白 #hudTop：给**右上角那颗 AI 星芒**让位（它 fixed 在屏幕右上、视觉上压在这里）。
+   原来这里是用户徽标（头像 / 昵称 / 点·元）—— 用户系统已移除，现在只是一块留白。 */
 #hudTop {
   flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  padding: 0 2px;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  height: 40px;
   pointer-events: none; /* 整条空白不吃事件（也就能把滚轮漏给三维视图） */
 }
-/* ★ 真正可点的只有包住「昵称 + 点元 + 头像」的这一块 = 它的真实宽度 */
-#hudTop .ubadge {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 2px 4px;
-  margin: -2px -4px;
-  border-radius: 10px;
-  pointer-events: auto;
-  cursor: pointer;
-}
-#hudTop .who { min-width: 0; text-align: right; }
-#hudTop .name { font-size: 14px; font-weight: 600; line-height: 1.3; }
-/* 「点」= 已学知识点 · 「元」= 已消耗词元（取代原来的等级文字） */
-#hudTop .stat { margin-top: 2px; font-size: 11px; color: #9fb2cb; }
-#hudTop .stat b { color: #e6ecf5; font-weight: 600; font-variant-numeric: tabular-nums; }
-#hudTop .stat .sep { margin: 0 4px; color: #55657d; }
-#hudTop .avatar { flex: 0 0 auto; width: 38px; height: 38px; }
-#hudTop .avatar svg { display: block; width: 100%; height: 100%; }
 
-/* ② 侧边栏 #hudBody：从「推荐课程 / 我的课程」开始往下才是它。
-   它本身也是透明的 —— 里面的胶囊与每张课卡各自是独立的模糊块。 */
+/* ② 右侧栏的内容：一整块可滚动的**介绍卡**（学科 / 课程 / 知识点；没选就显示品牌介绍）。
+   由 src/intro.ts 渲染；卡片本身就是侧边栏，所以它自己吃指针事件（点空白不会折叠，
+   与左侧栏一致 —— 折叠只认「画布空白 / Esc / 两个把手」）。 */
+#intro {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 16px 16px 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(120, 160, 220, 0.26);
+  background: rgba(12, 18, 32, 0.5);
+  backdrop-filter: blur(10px) saturate(1.15);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.42);
+  pointer-events: auto;
+}
+#intro .ivKind { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: 0.08em; color: #9fb2cb; }
+#intro .ivDot { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; }
+#intro .ivH2 { margin: 8px 0 0; font-size: 22px; letter-spacing: 0.14em; font-weight: 700; color: #f1f6ff; }
+#intro .ivH2 .ivThin { font-weight: 300; color: #9fb2cb; margin-left: 4px; letter-spacing: 0.26em; }
+#intro .ivH3 { margin: 6px 0 0; font-size: 19px; font-weight: 600; color: #f1f6ff; line-height: 1.32; }
+#intro .ivEn { margin-top: 3px; font-size: 11.5px; color: #8ea6c6; }
+#intro .ivLead { margin: 10px 0 0; font-size: 12.5px; line-height: 1.72; color: #c3d3e8; }
+#intro .ivLead b { color: #eaf3ff; }
+#intro .ivStats { display: flex; gap: 8px; margin: 14px 0 2px; }
+#intro .ivStat { flex: 1 1 0; padding: 9px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(140, 180, 240, 0.16); }
+#intro .ivStat b { display: block; font-size: 18px; font-weight: 700; color: #eaf3ff; font-variant-numeric: tabular-nums; }
+#intro .ivStat span { font-size: 11px; color: #93a8c4; }
+#intro .ivSec { margin-top: 16px; }
+#intro .ivTitle { font-size: 11px; letter-spacing: 0.12em; color: #8fa6c4; margin-bottom: 7px; }
+#intro .ivSteps { margin: 0; padding-left: 16px; font-size: 12.5px; line-height: 1.75; color: #c3d3e8; }
+#intro .ivSteps li + li { margin-top: 4px; }
+#intro .ivSteps b { color: #eaf3ff; }
+#intro .ivChips { display: flex; flex-wrap: wrap; gap: 6px; }
+#intro .ivChip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(140, 180, 240, 0.22); background: rgba(255, 255, 255, 0.04); color: #dce9fb; font: inherit; font-size: 12px; cursor: pointer; transition: background 0.16s ease, border-color 0.16s ease; }
+#intro .ivChip:hover { background: rgba(120, 200, 255, 0.15); border-color: rgba(150, 225, 255, 0.5); }
+#intro .ivMore { align-self: center; font-size: 11.5px; color: #7f93ad; padding: 0 2px; }
+#intro .ivList { display: flex; flex-direction: column; gap: 4px; }
+#intro .ivRow { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 9px; border: 0; border-radius: 8px; background: transparent; color: #dce9fb; font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; transition: background 0.12s; }
+#intro .ivRow:hover { background: rgba(120, 200, 255, 0.14); }
+#intro .ivRowT { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#intro .ivArrow { color: #6d82a0; font-size: 14px; }
+#intro .ivRow:hover .ivArrow { color: #cfe6ff; }
+#intro .ivTags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+#intro .ivTag { padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(140, 180, 240, 0.3); font-size: 11px; color: #bcd0e8; }
+#intro .ivFoot { margin-top: 14px; font-size: 11.5px; color: #7f93ad; }
+
+/* ② 侧边栏 #hudBody：可滑动的一整块（里面是 #intro 介绍卡）。
+   ★ 右侧栏默认**打开**；被收起（或进星辰模式）时向右滑出窗口，与左栏严格对称。 */
 #hudBody {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  /* ★ 右侧栏默认**打开**（用户要求）：只有被"一键全部折叠"或把手收起时才向右滑出窗口
-     （body 上没 is-right 就是这个状态）。与左栏对称：连滑出距离都是 100% + 48px。 */
   transform: translateX(calc(100% + 48px));
   opacity: 0;
   visibility: hidden;
@@ -685,9 +699,9 @@ body.is-detail #hudBody { pointer-events: none; }
 #searchTop {
   position: fixed;
   top: 16px;
-  left: 50%;
-  transform: translateX(-50%); /* 定位靠这层，按钮自己的 transform 就能留给 hover/旋转 */
+  right: 16px; /* ★ 屏幕右上角（原用户徽标的位置）；右侧栏顶部给它留空白，见 #hudTop */
   z-index: 11;
+  /* 定位不靠 transform ⇒ 按钮自己的 transform 能完整留给 hover / 旋转动画 */
 }
 .searchBtn {
   position: relative;
@@ -866,7 +880,7 @@ body.is-ask #searchTop {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: translateX(-50%) scale(.45);
+  transform: scale(.45);
   transition: opacity .1s linear, transform .18s ease, visibility 0s linear .1s;
 }
 /* 星辰模式期间藏起两个折叠把手与底部提示（它们都属于"常规浏览"那套操作）。

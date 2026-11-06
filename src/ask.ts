@@ -15,8 +15,8 @@
  */
 
 export type AskPick = {
-  /** 跳到哪一类内容：主题课（set）/ 标准课程（course）/ 知识点（node） */
-  kind: 'set' | 'course' | 'node'
+  /** 跳到哪一层内容：学科 / 课程 / 知识点 */
+  kind: 'disc' | 'course' | 'node'
   id: number
   title: string
   sub?: string

@@ -32,7 +32,6 @@ import {
 } from './data'
 import type { Graph } from './graph'
 import { R_COURSE, R_DOWN, R_RELATED, R_SELF, R_UP } from './graph'
-import { formatPeople, MINI_COURSES, MINI_MEMBERS } from './mini-courses'
 
 /** 角色 → 悬停提示里的徽标文案（main.ts 的 tooltip 用） */
 export const ROLE_LABEL: Record<number, string> = {
@@ -52,8 +51,6 @@ export type PanelHooks = {
   onSelectCourse(ci: number): void
   /** 点知识点行 */
   onSelectNode(i: number): void
-  /** 点知识点详情里的「推荐课程」（mi = MINI_COURSES 下标）→ 进双状态 */
-  onSelectMini(mi: number): void
 }
 
 export type Panel = {
@@ -65,7 +62,7 @@ export type Panel = {
   showLegend(): void
   /** 第 1 层：某专业类的课程列表 */
   showDiscCourses(di: number): void
-  /** 第 2 层：某标准课程的知识点列表（含顶部的「推荐课程」框） */
+  /** 第 2 层：某标准课程的知识点列表 */
   showCourseNodes(ci: number): void
   /** 第 2 层：按知识点反查它所在的课再展示，并就地展开该知识点的详情块
    *  （roles 用来分前置 / 下游 / 同课程 / 关联，由 sidebar.ts 用 rolesOf 算好传入） */
@@ -84,69 +81,6 @@ function lighten(hex: string): string {
   const n = parseInt(hex.slice(1), 16)
   const to = (v: number) => Math.round(v + (255 - v) * LOGO_WHITE).toString(16).padStart(2, '0')
   return `#${to((n >> 16) & 255)}${to((n >> 8) & 255)}${to(n & 255)}`
-}
-
-/**
- * 「独立的课」详情卡的 HTML（= 右栏那个 #detail 面板的内容）。
- * ★ 卡片内容只有这一个来源：detail.ts 每次 showMini 都调它；
- *   CSS 里的卡片排版规则也是写在这个容器上的（别再复制第二份样式）。
- * 可点元素：`.close`（右上角 ✕ / →）、`.link[data-node]`（本课知识点 → 切到该知识点）。
- * back = true 时右上角画成**向右箭头**（场景 B/C 里点它 = 折起左侧、回到「右 1 右 2」）。
- */
-export function miniCourseCardHtml(mi: number, back = false): string {
-  const c = MINI_COURSES[mi]
-  const members = MINI_MEMBERS[mi]
-  const byDisc = new Map<number, number>()
-  for (const i of members) for (const di of NODE_DISCS[i]) byDisc.set(di, (byDisc.get(di) ?? 0) + 1)
-  const topDisc = [...byDisc.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)
-  return `
-    <span class="close" title="${back ? '返回（折起左侧）' : '关闭'}">${back ? '→' : '✕'}</span>
-    <h2>${c.name}</h2>
-    <div class="en">${c.nameEn}</div>
-    <div class="tags"><span class="tag">${c.provider}</span></div>
-    <div class="counts">
-      知识点：<b>${members.length}</b> 个<br/>
-      学过的人：<b>${formatPeople(c.learners)}</b><br/>
-      跨越 <b>${byDisc.size}</b> 个专业类
-    </div>
-    <div class="row">${c.blurb}</div>
-    <div class="ltitle">涉及的专业类</div>
-    <div class="tags">${topDisc
-      .map(
-        ([di, n]) =>
-          `<span class="tag"><i class="sw" style="background:${DISC_HEX[di]}"></i>${DISCIPLINES[di].name} · ${n}</span>`,
-      )
-      .join('')}</div>
-    <div class="ltitle">本课知识点（可点击）</div>
-    <div class="tags">${members
-      .map(i => `<span class="tag link" data-node="${i}">${NODES[i].name}</span>`)
-      .join('')}</div>
-    <div class="note">${
-      back ? '点右上角 → ：折起左侧，回到右 1 / 右 2' : '点右上角 ✕ ：关掉课程详情'
-    }</div>
-  `
-}
-
-/**
- * 某门**标准课程**（骨架里的 COURSES[ci]）对应的「推荐课程」（独立的课，MINI_COURSES）。
- * ★ 规则：取知识点**交叠最多**的那一门，且至少交叠 3 个；没有就返回 -1（不显示这个框）。
- *   数据驱动、不写死 —— 例如「单片机原理与嵌入式系统」（31 个知识点）会命中
- *   「一个项目学完单片机」（它的 14 个知识点全落在这门标准课程里）。
- */
-function bestMiniForCourse(ci: number): number {
-  const members = COURSE_MEMBERS[ci]
-  const inside = new Set(members)
-  let best = -1
-  let bestN = 0
-  MINI_MEMBERS.forEach((nodes, mi) => {
-    let n = 0
-    for (const i of nodes) if (inside.has(i)) n++
-    if (n > bestN) {
-      bestN = n
-      best = mi
-    }
-  })
-  return bestN >= 3 ? best : -1
 }
 
 export function createPanel(g: Graph, hooks: PanelHooks): Panel {
@@ -276,19 +210,10 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
     const courses = NODE_COURSES[i]
       .map(ci => `<span class="link" data-course="${ci}">${COURSES[ci].name}</span>`)
       .join('<i class="sep">·</i>')
-    // 推荐课程：包含本知识点的「独立的课」（MINI_COURSES）—— 点它进双状态（右栏换成该课的介绍卡）
-    const rec = MINI_COURSES.map((c, mi) => ({ c, mi })).filter(({ mi }) => MINI_MEMBERS[mi].includes(i))
     const n = NODES[i]
     return `<div class="nd">
       <div class="meta">${n.nameEn}<i class="sep">·</i>${n.disciplines.map(disciplineNameOf).join(' / ')}</div>
       <div class="meta">所属课程：${courses}</div>
-      ${
-        rec.length
-          ? `<div class="ltitle">推荐课程</div><div class="tags">${rec
-              .map(({ c, mi }) => `<span class="tag link" data-mini="${mi}">${c.name}</span>`)
-              .join('')}</div>`
-          : ''
-      }
       ${group('前置（要先学会）', up)}
       ${group('下游（学会后能到）', down)}
       ${group('关联知识点', rel)}
@@ -322,8 +247,6 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
     const ghost = prevNd && Number.isFinite(prevSel) && prevSel !== sel ? (prevNd.cloneNode(true) as HTMLElement) : null
     const ghostH = ghost ? Math.ceil(prevNd!.getBoundingClientRect().height) : 0
     const members = COURSE_MEMBERS[ci]
-    // 这门**标准课程**对应的「推荐课程」（独立的课）—— 显示在列表最顶部，见 bestMiniForCourse
-    const rec = bestMiniForCourse(ci)
     let dmin = Infinity
     let dmax = -1
     for (const i of members) {
@@ -331,11 +254,6 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
       if (g.depth[i] > dmax) dmax = g.depth[i]
     }
     s3.innerHTML = `
-      ${
-        rec >= 0
-          ? `<div class="recbox"><span class="rb">推荐课程</span><span class="tag link" data-mini="${rec}">${MINI_COURSES[rec].name}</span></div>`
-          : ''
-      }
       <div class="stat">知识点 <b>${members.length}</b> 个 · 深度 <b>d${dmin} ~ d${dmax}</b></div>
       <div class="rows">${members
         .map(
@@ -423,9 +341,6 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
     }
     const cd = el.closest<HTMLElement>('.cb[data-disc]')
     if (cd) return hooks.onSelectDisc(Number(cd.dataset.disc))
-    // 知识点详情里的「推荐课程」chip
-    const cm = el.closest<HTMLElement>('[data-mini]')
-    if (cm) return hooks.onSelectMini(Number(cm.dataset.mini))
     // ★ 状态条是绝对定位盖在列表上方的，且对鼠标透明（好让滚轮穿到列表上）——
     //   所以它那条带子里的点击会落到**被盖住的行**上（那是看不见的东西，不能算数）。
     //   它自己可点的格子带了 pointer-events:auto，点它们时早已在上面返回，不会走到这里。
