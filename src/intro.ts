@@ -165,8 +165,10 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
       .map(([k, v]) => `<div class="ivStat"><b>${v}</b><span>${k}</span></div>`)
       .join('')}</div>`
 
-  const sec = (title: string, body: string): string =>
-    body ? `<section class="ivSec"><div class="ivTitle">${title}</div>${body}</section>` : ''
+  const sec = (title: string, body: string, tone = ''): string =>
+    body
+      ? `<section class="ivSec${tone ? ' ivSec--' + tone : ''}"><div class="ivTitle">${title}</div>${body}</section>`
+      : ''
 
   // ══ 1. 总览（什么都没选）：AICLASS CENTER 介绍 ══════════════════════════
   function renderBrand(): string {
@@ -293,18 +295,27 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
     buckets[R_UP].sort((a, b) => dUp[a] - dUp[b] || a - b)
     buckets[R_DOWN].sort((a, b) => dDown[a] - dDown[b] || a - b)
     buckets[R_RELATED].sort((a, b) => a - b) // 关联只有直接边（无跳数可言）
-    const group = (title: string, list: number[]): string =>
+    /**
+     * ★ 上游 / 下游 / 关联三组的条目**同一套**胶囊样式，尺寸也完全一致（高 20px、11px 字、
+     *   单行省略），只用**主题色**区分方向：上游蓝 #8fd0ff、下游青 #5eead4、关联紫 #a78bfa。
+     *   不再逐点染学科色 —— 一列五颜六色会抢戏，也跟“同一个方向”这个语义不符。
+     */
+    type Tone = 'up' | 'down' | 'rel'
+    const relChip = (k: number, tone: Tone): string =>
+      `<button type="button" class="ivChip ivChip--${tone}" data-node="${k}" title="${esc(NODES[k].name)}"><span class="ivChipT">${esc(NODES[k].name)}</span></button>`
+    const group = (title: string, list: number[], tone: Tone): string =>
       list.length
         ? sec(
             `${title} · ${list.length}`,
-            `<div class="ivChips">${list
+            `<div class="ivChips ivChips--rel">${list
               .slice(0, MAX_REL)
-              .map(k => chip(NODES[k].name, DISC_HEX[NODE_DISC[k]], `data-node="${k}"`))
+              .map(k => relChip(k, tone))
               .join('')}${
               list.length > MAX_REL
                 ? `<span class="ivMore">…还有 ${list.length - MAX_REL} 个</span>`
                 : ''
             }</div>`,
+            tone,
           )
         : ''
     const courses = NODE_COURSES[i].map(ci => ({
@@ -323,9 +334,9 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
           .join('')}</div>
       </div>
       ${sec('所属课程', linkList(courses))}
-      ${group('前置（要先学会）', buckets[R_UP])}
-      ${group('下游（学会后能到）', buckets[R_DOWN])}
-      ${group('关联知识点', buckets[R_RELATED])}
+      ${group('上游（要先学会）', buckets[R_UP], 'up')}
+      ${group('下游（学会后能到）', buckets[R_DOWN], 'down')}
+      ${group('关联知识点', buckets[R_RELATED], 'rel')}
       ${same ? `<div class="ivFoot">同课程共 ${same} 个知识点</div>` : ''}`
   }
 

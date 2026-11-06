@@ -572,6 +572,12 @@ body.is-folded #hint { left: 50%; }
 #intro .ivStat span { font-size: 10.5px; color: #93a8c4; }
 #intro .ivSec { margin-top: 12px; }
 #intro .ivTitle { font-size: 10.5px; letter-spacing: 0.12em; color: #8fa6c4; margin-bottom: 5px; }
+/* ★ 小节标题前一条方向色竖条：上游蓝 / 下游青 / 关联紫（三组同一套语言） */
+#intro .ivTitle { display: flex; align-items: center; gap: 6px; }
+#intro .ivTitle::before { content: ''; flex: 0 0 auto; width: 3px; height: 9px; border-radius: 2px; background: rgba(140, 180, 240, 0.45); }
+#intro .ivSec--up .ivTitle::before { background: #8fd0ff; }
+#intro .ivSec--down .ivTitle::before { background: #5eead4; }
+#intro .ivSec--rel .ivTitle::before { background: #a78bfa; }
 #intro .ivSteps { margin: 0; padding-left: 14px; font-size: 11.5px; line-height: 1.7; color: #c3d3e8; }
 #intro .ivSteps li + li { margin-top: 2px; }
 #intro .ivSteps b { color: #eaf3ff; }
@@ -579,6 +585,29 @@ body.is-folded #hint { left: 50%; }
 #intro .ivChip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 999px; border: 1px solid rgba(140, 180, 240, 0.22); background: rgba(255, 255, 255, 0.04); color: #dce9fb; font: inherit; font-size: 11px; cursor: pointer; transition: background 0.16s ease, border-color 0.16s ease; }
 #intro .ivChip:hover { background: rgba(120, 200, 255, 0.15); border-color: rgba(150, 225, 255, 0.5); }
 #intro .ivMore { align-self: center; font-size: 10.5px; color: #7f93ad; padding: 0 2px; }
+/* ★ 上游 / 下游 / 关联三组：**同一套**胶囊（同高 20px、同 11px 字、同内边距、单行省略），
+   只用主题色区分方向。不逐点染学科色 —— 一列五颜六色会抢戏，也和"同一个方向"的语义不符。
+   （学科/课程卡里的那些带色点 chip 语义是"属于哪个学科"，那套保持原样。） */
+#intro .ivChips--rel { gap: 5px; }
+#intro .ivChip--up,
+#intro .ivChip--down,
+#intro .ivChip--rel {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  max-width: 100%;
+  padding: 0 8px;
+  font-size: 11px;
+  line-height: 1;
+  background: rgba(255, 255, 255, 0.045);
+}
+#intro .ivChipT { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#intro .ivChip--up { border-color: rgba(143, 208, 255, 0.42); color: #cfe4ff; }
+#intro .ivChip--up:hover { background: rgba(143, 208, 255, 0.16); border-color: rgba(143, 208, 255, 0.72); }
+#intro .ivChip--down { border-color: rgba(94, 234, 212, 0.42); color: #c6f6ee; }
+#intro .ivChip--down:hover { background: rgba(94, 234, 212, 0.16); border-color: rgba(94, 234, 212, 0.72); }
+#intro .ivChip--rel { border-color: rgba(167, 139, 250, 0.42); color: #ddd3ff; }
+#intro .ivChip--rel:hover { background: rgba(167, 139, 250, 0.16); border-color: rgba(167, 139, 250, 0.72); }
 #intro .ivList { display: flex; flex-direction: column; gap: 1px; }
 #intro .ivRow { display: flex; align-items: center; gap: 6px; width: 100%; padding: 3px 6px; margin: 0 -6px; border: 0; border-radius: 5px; background: transparent; color: #dce9fb; font: inherit; font-size: 11.5px; text-align: left; cursor: pointer; transition: background 0.12s; }
 #intro .ivRow:hover { background: rgba(120, 200, 255, 0.14); }
