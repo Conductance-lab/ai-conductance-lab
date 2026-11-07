@@ -650,6 +650,30 @@ body.is-folded #hint { left: 50%; }
 #intro .ivLead b { color: var(--sb-fg1); }
 #intro .ivStats { display: flex; gap: 6px; margin: 10px 0 0; }
 #intro .ivStat { flex: 1 1 0; padding: 6px 8px; border-radius: var(--sb-row-radius); background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(140, 180, 240, 0.16); }
+/* ★ 首页的「已运行」长条：一张单独的宽卡，五个数字（年 / 天 / 时 / 分 / 秒）排成一行。
+   用主题青把它和上面三张规模卡区分开；数字等宽，秒数跳动时不会左右晃。 */
+#intro .ivRun {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 7px 9px 8px;
+  border-radius: var(--sb-row-radius);
+  background: rgba(94, 234, 212, 0.07);
+  border: 1px solid rgba(94, 234, 212, 0.22);
+}
+#intro .ivRunTitle { flex: 0 0 auto; font-size: var(--sb-fs-label); letter-spacing: 0.08em; color: var(--sb-fg4); }
+#intro .ivRunVals { display: flex; align-items: baseline; gap: 7px; min-width: 0; }
+#intro .ivRunU { display: flex; align-items: baseline; gap: 1px; }
+#intro .ivRunU b {
+  font-size: var(--sb-fs-title);
+  font-weight: 700;
+  line-height: 1.25;
+  color: #5eead4;
+  font-variant-numeric: tabular-nums;
+}
+#intro .ivRunU i { font-style: normal; font-size: var(--sb-fs-label); color: var(--sb-fg4); }
 #intro .ivStat b { display: block; font-size: var(--sb-fs-title); font-weight: 700; color: var(--sb-fg1); font-variant-numeric: tabular-nums; line-height: 1.3; }
 #intro .ivStat span { font-size: var(--sb-fs-label); color: var(--sb-fg4); }
 #intro .ivSec { margin-top: var(--sb-gap-sec); }

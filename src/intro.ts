@@ -170,6 +170,43 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
       ? `<section class="ivSec${tone ? ' ivSec--' + tone : ''}"><div class="ivTitle">${title}</div>${body}</section>`
       : ''
 
+  /**
+   * ★ 首页的「已运行」计时：从 **2026-11-08 00:00（本地时间）** 起算。
+   *   · 拆成 年 / 天 / 时 / 分 / 秒 五段，**缺的补 0**（用户要求：没有就填 0）；
+   *   · 一秒按 365 天算年（纯展示用，不做日历换算）；
+   *   · 每秒只重写那五个 <b>，不重绘面板；未到上线时刻按 0 显示（max(0, …)），不会出现负数。
+   *   ⚠ 中间多留了一个「分」：只给 年/天/时/秒 的话，秒数每满 60 会跳回 0，
+   *     看起来像坏了；要严格四段就去掉 parts.m 那一段。
+   */
+  const RUN_START = new Date(2026, 10, 8, 0, 0, 0).getTime() // 月份 0 基：10 = 11 月
+  function uptimeParts(): { y: number; d: number; h: number; m: number; s: number } {
+    let sec = Math.max(0, Math.floor((Date.now() - RUN_START) / 1000))
+    const y = Math.floor(sec / 31536000)
+    sec -= y * 31536000
+    const d = Math.floor(sec / 86400)
+    sec -= d * 86400
+    const h = Math.floor(sec / 3600)
+    sec -= h * 3600
+    const m = Math.floor(sec / 60)
+    return { y, d, h, m, s: sec - m * 60 }
+  }
+  const UPTIME_UNITS = [
+    ['y', '年'],
+    ['d', '天'],
+    ['h', '时'],
+    ['m', '分'],
+    ['s', '秒'],
+  ] as const
+  function updateUptime(): void {
+    const box = scroll.querySelector<HTMLElement>('[data-uptime]')
+    if (!box) return
+    const p = uptimeParts()
+    for (const [k] of UPTIME_UNITS) {
+      const el = box.querySelector<HTMLElement>(`[data-u="${k}"]`)
+      if (el && el.textContent !== String(p[k])) el.textContent = String(p[k])
+    }
+  }
+
   // ══ 1. 总览（什么都没选）：人类知识树 / 首页文案 ════════════════════════
   /**
    * ★ 首页文案 = **用户亲手写的定稿**（2026-11-07），逐句照抄，不要再"优化"措辞。
@@ -184,6 +221,20 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
         <div class="ivKind"><i class="ivDot" style="background:linear-gradient(135deg,#5eead4,#a78bfa)"></i>人类知识树</div>
         <h2 class="ivH2">AICLASS<span class="ivThin">CENTER</span></h2>
         <p class="ivLead"><b>一座完全面向 AI 开放的教学知识库。</b></p>
+      </div>
+      ${stats([
+        ['学科', DISCIPLINES.length],
+        ['课程', COURSES.length],
+        ['知识点', NODES.length],
+      ])}
+      <div class="ivRun" data-uptime>
+        <span class="ivRunTitle">已运行</span>
+        <span class="ivRunVals">${(() => {
+          const p = uptimeParts()
+          return UPTIME_UNITS.map(
+            ([k, u]) => `<span class="ivRunU"><b data-u="${k}">${p[k]}</b><i>${u}</i></span>`,
+          ).join('')
+        })()}</span>
       </div>
       <div class="ivManifesto">
         <p>学科、课程与知识点被编织成机器可读的知识结构，供 AI 自由获取、检索与使用。
@@ -340,6 +391,9 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
     else if (el.dataset.node !== undefined) hooks.onPick({ kind: 'node', id: Number(el.dataset.node) })
   })
 
+  // 首页「已运行」每秒走一格（整页只这一个定时器）
+  window.setInterval(updateUptime, 1000)
+
   return {
     show(focus) {
       scroll.innerHTML =
@@ -351,6 +405,8 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
         else descEl.remove()
       }
       scroll.scrollTop = 0
+      // 首页有「已运行」计数：每次切换都先写一个当下值（之后由 1s 定时器接着刷）
+      updateUptime()
       // 顶部那行"人类知识树 / 学科 / 课程 / 知识点"的色条跟着走，整栏一眼知道自己在看哪一层
       hud.dataset.kind = focus ? focus.kind : 'brand'
     },
