@@ -680,8 +680,8 @@ body.is-folded #hint { left: 50%; }
 }
 #intro .ivManifesto p + p { margin-top: 10px; }
 #intro .ivManifesto b { color: var(--sb-fg1); font-weight: 600; }
-/* 收尾那句（"也是整座 AI 知识世界…"）：与前一段拉开一点，像落款 */
-#intro .ivManifesto p:last-child { margin-top: 12px; color: var(--sb-fg3); }
+/* 收尾那句（"这是机器世界留给人类的一道窗口。"）与前一段多拉开一点，像落款 */
+#intro .ivManifesto p:last-child { margin-top: 14px; }
 #intro .ivChips { display: flex; flex-wrap: wrap; gap: 4px; }
 #intro .ivChip { display: inline-flex; align-items: center; gap: 5px; min-height: var(--sb-row-h); padding: 0 6px; border-radius: var(--sb-row-radius); border: 1px solid rgba(140, 180, 240, 0.22); background: rgba(255, 255, 255, 0.04); color: var(--sb-fg2); font: inherit; font-size: var(--sb-fs-body); cursor: pointer; transition: background 0.16s ease, border-color 0.16s ease; }
 #intro .ivChip:hover { background: rgba(120, 200, 255, 0.15); border-color: rgba(150, 225, 255, 0.5); color: var(--sb-fg1); }
