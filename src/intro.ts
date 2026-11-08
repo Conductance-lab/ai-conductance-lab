@@ -27,8 +27,11 @@ import { R_COURSE, R_DOWN, R_RELATED, R_SELF, R_UP, rolesOf, type Graph } from '
 export type Focus = { kind: 'disc' | 'course' | 'node'; id: number } | null
 
 export type IntroHooks = {
-  /** 面板里点了一个对象（学科 / 课程 / 知识点）→ 交给 sidebar.ts 统一切换两侧 */
-  onPick(next: NonNullable<Focus>): void
+  /**
+   * 面板里点了一个对象（学科 / 课程 / 知识点）→ 交给 sidebar.ts 统一切换两侧。
+   * `null` = 卡片左上角的「返回首页」：回到全局（什么都没选）的那个状态。
+   */
+  onPick(next: Focus): void
 }
 
 export type Intro = {
@@ -401,7 +404,10 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
 
   // ══ 交互：面板里点任何可点条目都交给 sidebar 统一切换 ═══════════════════
   scroll.addEventListener('click', e => {
-    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-disc],[data-course],[data-node]')
+    const t = e.target as HTMLElement
+    // ★ 非首页状态下左上角的「返回首页」：回到全局（什么都没选）的那个状态
+    if (t.closest('[data-home]')) return hooks.onPick(null)
+    const el = t.closest<HTMLElement>('[data-disc],[data-course],[data-node]')
     if (!el) return
     if (el.dataset.disc !== undefined) hooks.onPick({ kind: 'disc', id: Number(el.dataset.disc) })
     else if (el.dataset.course !== undefined) hooks.onPick({ kind: 'course', id: Number(el.dataset.course) })
@@ -413,8 +419,14 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
 
   return {
     show(focus) {
+      // ★ 非首页（学科 / 课程 / 知识点）时，卡片左上角给一个「返回首页」——
+      //   回到全局（什么都没选）的状态。样式与侧栏其它小控件同规格（见 .ivBack）。
+      const head = focus
+        ? `<div class="ivTop"><button type="button" class="ivBack" data-home title="回到首页"><i>‹</i>返回首页</button></div>`
+        : ''
       scroll.innerHTML =
-        !focus ? renderBrand() : focus.kind === 'disc' ? renderDisc(focus.id) : focus.kind === 'course' ? renderCourse(focus.id) : renderNode(focus.id)
+        head +
+        (!focus ? renderBrand() : focus.kind === 'disc' ? renderDisc(focus.id) : focus.kind === 'course' ? renderCourse(focus.id) : renderNode(focus.id))
       // ★ 描述走流式（模拟 AI 实时生成）；没有 desc 就把占位的空块整个拿掉，不留空隙
       const descEl = scroll.querySelector<HTMLElement>('.ivDesc')
       if (descEl) {

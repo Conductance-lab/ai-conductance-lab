@@ -110,14 +110,15 @@ export function createSidebar(
     onSelectDisc: di => setFocus({ kind: 'disc', id: di }),
     onSelectCourse: ci => setFocus({ kind: 'course', id: ci }),
     onSelectNode: i => setFocus({ kind: 'node', id: i }),
-    // 状态条里的「类别」= 唯一的"回总览"入口（回全面，不缩放镜头）
-    onSelectCat: () => setFocus(null, false),
+    // 状态条里的「类别」= 回到全局（什么都没选）的那个状态
+    onSelectCat: () => goHome(),
   })
   panel.paintLogo(view.deckHex)
 
   const intro = createIntro(g, {
     // 右栏里点条目 = 和左栏点条目**完全相同**的语义（同开同合、同步切换）
-    onPick: next => setFocus(next),
+    // null = 右栏左上角的「返回首页」
+    onPick: next => (next ? setFocus(next) : goHome()),
   })
   intro.paintThemeColors(view.deckHex) // 主题色注入 :root：AI 星芒色环 / 确定钮 / 把手箭头
 
@@ -180,6 +181,17 @@ export function createSidebar(
     applyLayout()
     if (next && withCamera) focusCurrent()
     onFocusChanged()
+  }
+
+  /**
+   * ★ 回到「全局 · 什么都没选」：清 focus（左右两栏回首页、三维全部点亮）
+   *   **再把镜头平滑拉回全览** —— 只改状态不动机位的话，会停在刚才那个
+   *   聚焦近景上，看上去不像“全局”。左栏状态条的「类别」与右栏的「返回首页」共用这一条路径。
+   *   （reframe(false) = 缓入缓出到全览；reframe() 是瞬时版，别用在这里，会硬跳）
+   */
+  function goHome(): void {
+    setFocus(null, false)
+    view.reframe(false)
   }
 
   /**

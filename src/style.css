@@ -648,6 +648,29 @@ body.is-folded #hint { left: 50%; }
 }
 #intro .ivLead { margin: 8px 0 0; font-size: var(--sb-fs-body); line-height: var(--sb-lh-body); color: var(--sb-fg2); }
 #intro .ivLead b { color: var(--sb-fg1); }
+/* ★ 非首页时卡片左上角的「返回首页」：与侧栏其它小控件**完全同一套几何**
+   （24 高 / 6 圆角 / 10.5 字号 / 同一条描边色 / 同一个 hover 反馈），
+   所以它看上去和地址栏的格子、右栏的关系 chip 是同一族。 */
+#intro .ivTop { display: flex; margin-bottom: 9px; }
+#intro .ivBack {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: var(--sb-row-h);
+  padding: 0 8px 0 6px;
+  border-radius: var(--sb-row-radius);
+  border: 1px solid var(--sb-line);
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--sb-fg3);
+  font: inherit;
+  font-size: var(--sb-fs-label);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+#intro .ivBack:hover { background: var(--sb-hover); border-color: rgba(150, 225, 255, 0.5); color: var(--sb-fg1); }
+#intro .ivBack i { font-style: normal; font-size: 13px; line-height: 1; color: var(--sb-fg5); }
+#intro .ivBack:hover i { color: var(--sb-fg1); }
 #intro .ivStats { display: flex; gap: 6px; margin: 10px 0 0; }
 #intro .ivStat { flex: 1 1 0; padding: 6px 8px; border-radius: var(--sb-row-radius); background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(140, 180, 240, 0.16); }
 /* ★ 首页的「已运行 / AI 访问」卡：一张宽卡，两行（左标签 + 右数字），行间一条细分隔线。
