@@ -794,34 +794,7 @@ body.is-right #hudBody {
   transition: transform var(--slide), opacity .2s ease, visibility 0s linear 0s;
 }
 
-/* 轻提示（toast）：贴在顶部搜索钮下方。纯装饰 → pointer-events:none，绝不吃点击。 */
-#toast {
-  position: fixed;
-  top: 58px;
-  left: 50%;
-  transform: translateX(-50%) translateY(-6px);
-  z-index: 12;
-  padding: 7px 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(120, 160, 220, 0.3);
-  background: rgba(12, 18, 32, 0.78);
-  backdrop-filter: blur(10px) saturate(1.2);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
-  font-size: 12px;
-  color: #dbe8ff;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0.18s;
-}
-#toast.on {
-  opacity: 1;
-  visibility: visible;
-  transform: translateX(-50%) translateY(0);
-  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0s;
-}
-
-/* 搜索圆钮（**页面顶部正中**，不属于任何一栏）：
+/* 右上角星芒（**不属于任何一栏**）：
    外面一圈**七个根色的色环**（颜色/顺序由 hud.paintSearchRing 注入 --ring），
    里面一层玻璃，最里面是一颗**四角星芒**。
    ★ 总体意象 = **一只单眼**：色环/玻璃是眼眶，星芒是瞳仁 ——
@@ -1088,7 +1061,6 @@ body.is-ask #hint { opacity: 0; transition: opacity var(--slide) ease; }
   font-size: 14px;
 }
 .askIn::placeholder { color: rgba(200, 220, 245, 0.45); }
-.askMic,
 .askX {
   flex: 0 0 auto;
   display: flex;
@@ -1104,8 +1076,6 @@ body.is-ask #hint { opacity: 0; transition: opacity var(--slide) ease; }
   cursor: pointer;
   transition: background .16s ease, color .16s ease;
 }
-.askMic svg { width: 16px; height: 16px; }
-.askMic:hover,
 .askX:hover { background: rgba(120, 200, 255, 0.16); color: #fff; }
 .askX { font-size: 13px; }
 .askGo {
@@ -1175,6 +1145,8 @@ body.is-ask #hint { opacity: 0; transition: opacity var(--slide) ease; }
 }
 .askHello .askHi { font-size: 15px; font-weight: 600; color: #f1f6ff; }
 .askHello .askSub { margin-top: 5px; font-size: 12.5px; line-height: 1.6; color: rgba(200, 220, 245, 0.66); }
+/* 空态只剩一段话（没有大标题）：略微提亮加粗一点，充当"这句话是重点"的角色 */
+.askHello .askSub--lead { margin-top: 0; font-size: 13px; line-height: 1.75; color: rgba(214, 231, 250, 0.82); }
 .askEx { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; }
 .askChip {
   padding: 5px 11px;
@@ -1254,12 +1226,12 @@ body.is-ask #hint { opacity: 0; transition: opacity var(--slide) ease; }
      is-ask    ：星辰模式（两侧按收起算，`open` 不被改写 ⇒ 退出后自动回到原开合）
 
    ★ pointer-events 契约（本文件里踩过大坑，务必守住）
-     · 容器一律透明不吃指针：#panel / #hud / #panelTop / #hudTop / #crumbsBar / #hint / #toast
+     · 容器一律透明不吃指针：#panel / #hud / #panelTop / #hudTop / #crumbsBar / #hint
      · 真正看得见、可点的块**自己**写 pointer-events:auto：
        #panelBody、#intro、#railL/#railR，以及状态条里的 .cb.link / .cb.more
      · #hudBody 只承载右侧介绍卡，卡片内部滚动由 #intro 自己负责（与左栏同一规格）
      · 隐藏态必须显式 pointer-events:none（否则滑出窗口的栏会在屏外继续吃点击）
-     ⚠ 新加任何"看起来是装饰"的大盒子（提示条、toast 之类）**必须** pointer-events:none。
+     ⚠ 新加任何"看起来是装饰"的大盒子（提示条之类）**必须** pointer-events:none。
        两处真实教训：#hint 静默吃掉过画布底部一整条 547×58；#hudBody 在双状态下
        吃掉过详情卡右半边的点击 —— 都是"看起来没东西、实际可点"的空盒子导致的。
    ══════════════════════════════════════════════════════════════════════════ */

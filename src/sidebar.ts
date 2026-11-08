@@ -42,8 +42,8 @@
 //   ⚠ 绝不要给任何"看起来是装饰"的大盒子 pointer-events:auto —— #hint 就这样静默
 //     吃掉过画布底部一整条（547×58）的点击。
 // ══════════════════════════════════════════════════════════════════════════
-import { createAsk, type Ask, type AskPick, type AskReply } from './ask'
-import { COURSE_MEMBERS, COURSES, DISCIPLINES, DISC_HEX, NODES, NODE_COURSES } from './data'
+import { createAsk, type Ask, type AskPick } from './ask'
+import { COURSE_MEMBERS, COURSES, DISCIPLINES, NODE_COURSES } from './data'
 import { rolesOf, type Graph } from './graph'
 import { createIntro, type Focus, type Intro } from './intro'
 import { createPanel, type Panel } from './panel'
@@ -84,14 +84,8 @@ export type Sidebar = {
  * @param g        知识骨架（算 roles、取节点数）
  * @param view     三维视图（唯一改高亮的地方）
  * @param onFocusChanged 聚焦变化时回调（main 用它收掉悬停工具提示）
- * @param notify   轻提示（语音未接入这类）
  */
-export function createSidebar(
-  g: Graph,
-  view: View,
-  onFocusChanged: () => void,
-  notify?: (msg: string) => void,
-): Sidebar {
+export function createSidebar(g: Graph, view: View, onFocusChanged: () => void): Sidebar {
   // ══ 1. 状态 ══════════════════════════════════════════════════════════
   /** 两侧同步开合。默认**打开**：左侧图例 + 右侧品牌介绍（用户要求） */
   let open = true
@@ -124,7 +118,6 @@ export function createSidebar(
 
   const ask = createAsk({
     onSend: text => askSend(text),
-    onVoice: () => notify?.('语音输入未接入（POC 演示）'),
     onPick: p => askPick(p),
     onClose: () => setAsk(false),
   })
@@ -314,67 +307,20 @@ export function createSidebar(
 
   // ══ 6.5 星辰模式：提问 → 回复 → 跳转 ═══════════════════════════════════
   /**
-   * ★ 提问 → 回复（**POC 的本地假实现**）。真接口接进来时只换这一个函数：
-   *   把"关键词打分"换成"发请求 + 映射成 AskReply"，其余一个字都不用改。
-   *   打分：查询的每个 2-gram 在名字里出现 +1，整串命中再 +6（够用、可预测、无依赖）。
+   * ★ 提问 → 回复：**真 AI 的唯一接入点**。
+   *   原来的本地假回答（关键词 2-gram 打分 + 预制回复 + 兜底学科卡片）已按用户要求**全部删除**，
+   *   接下来由真实模型来答。
+   *
+   *   接入步骤（只改这一个函数，其余不用动）：
+   *     1. `ask.setBusy(true)`；
+   *     2. 把 `text` 发给后端（后端拿着知识库 / 提示词 / skill 去作答）；
+   *     3. 把返回值映射成 `AskReply`（intro 正文 + picks 推荐 + tools 工具痕迹），
+   *        `ask.setBusy(false)` 之后 `ask.push(text, reply)`；
+   *     4. 出错时同样 `setBusy(false)`，再 `ask.push` 一条说明，别把"正在想…"留在窗里。
+   *   ⚠ 接口没接通的现在：**什么都不做**（不塞占位回复），避免让人以为 AI 已经回答过了。
    */
-  function replyFor(q: string): AskReply {
-    const score = (name: string): number => {
-      let s = 0
-      for (let i = 0; i + 1 < q.length; i++) if (name.includes(q.slice(i, i + 2))) s++
-      if (name.includes(q)) s += 6
-      return s
-    }
-    const picks: AskPick[] = []
-    const tools: string[] = ['local.match(关键词)']
-    const hit = (name: string) => score(name) > 0
-
-    const cs = COURSES.map((c, ci) => ({ c, ci, s: score(c.name) }))
-      .filter(x => x.s > 0)
-      .sort((a, b) => b.s - a.s)
-      .slice(0, 2)
-    for (const x of cs) {
-      picks.push({
-        kind: 'course',
-        id: x.ci,
-        title: x.c.name,
-        sub: `${(COURSE_MEMBERS[x.ci] ?? []).length} 个知识点`,
-      })
-    }
-    if (cs.length) tools.push(`recommend.course(${cs.length})`)
-
-    if (picks.length < 3) {
-      const ns = NODES.map((n, i) => ({ n, i, s: score(n.name) }))
-        .filter(x => x.s > 0)
-        .sort((a, b) => b.s - a.s)
-        .slice(0, 3 - picks.length)
-      for (const x of ns) picks.push({ kind: 'node', id: x.i, title: x.n.name, sub: '知识点' })
-      if (ns.length) tools.push(`recommend.node(${ns.length})`)
-    }
-
-    if (!picks.length) {
-      // 没命中：给几个学科当入口（POC 阶段后端未接，得让演示有东西看）
-      const top = Math.min(3, DISC_HEX.length)
-      for (let di = 0; di < top; di++) {
-        picks.push({ kind: 'disc', id: di, title: `学科 ${di + 1}`, sub: '从这里进入' })
-      }
-      tools.push('recommend.top(3)')
-      return {
-        intro: `「${q}」我暂时没对上具体内容（POC 阶段用的是本地关键词打分，真接口还没接）。\n换个说法再问我一次，或者直接从左侧图例选个学科开始。`,
-        tools,
-        picks,
-      }
-    }
-    return { intro: `围绕「${q}」我找到这些，点一下直接跳到对应内容：`, tools, picks }
-  }
-
-  /** 发提问：先占位"思考中"，再把假回复追加进对话窗 */
   function askSend(text: string): void {
-    ask.setBusy(true)
-    window.setTimeout(() => {
-      ask.setBusy(false)
-      ask.push(text, replyFor(text))
-    }, 360)
+    console.info('[ask] 待接入 AI 接口，收到提问：', text)
   }
 
   /** AI 推荐卡片 → 退出星辰，再走**现成**的 setFocus（不另写一套跳转） */

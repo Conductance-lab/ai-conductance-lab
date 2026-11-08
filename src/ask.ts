@@ -34,8 +34,6 @@ export type AskReply = {
 export interface AskHooks {
   /** 用户按了回车 / 点了确定（文本已 trim，非空） */
   onSend(text: string): void
-  /** 点了语音按钮（POC 里只提示未接入） */
-  onVoice(): void
   /** 点了推荐卡片 */
   onPick(p: AskPick): void
   /** 收起星辰模式（✕ 或 Esc） */
@@ -65,6 +63,18 @@ const EXAMPLES = [
   '有没有适合零基础的数据课？',
 ]
 
+/**
+ * 输入框的默认提示（用户定稿）：**一句话**，短到一行放得下
+ * （长文案在下方回复窗的空态里，不塞进输入框）。
+ */
+const ASK_PLACEHOLDER = '问点什么，开始链接...'
+
+/** 回复窗空态的那段话（用户定稿：说明这是什么地方） */
+const ASK_HELLO =
+  '这里是一座为 AI 教学而构建的知识世界。将「AICLASS.CENTER」发给你的 AI，就可以直接开始学习。' +
+  '我们仍为人类留下一页，作为一扇温和的窗口，让那些想回来看看的人，' +
+  '得以一览这棵知识树，以及它所连接的广阔知识世界。'
+
 const esc = (s: string): string =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
@@ -75,7 +85,7 @@ export function createAsk(hooks: AskHooks): Ask {
   const bar = document.getElementById('askBar')!
   const panel = document.getElementById('askPanel')!
 
-  // ── 提问条：星芒 + 输入 + 语音 + 确定 + 收起 ──
+  // ── 提问条：星芒 + 输入 + 确定 + 收起（**不再有语音**，用户已否掉）──
   // ★ 前面那颗星芒也是**按钮**：点它 = 收回星辰（用户要求"重新点击后可自动恢复"）
   bar.innerHTML = `
     <div class="askRow">
@@ -85,15 +95,7 @@ export function createAsk(hooks: AskHooks): Ask {
         </svg>
       </button>
       <input class="askIn" type="text" autocomplete="off" spellcheck="false"
-             placeholder="想探索什么？说说你今天想学的东西…" aria-label="向 AI 提问" />
-      <button type="button" class="askMic" title="语音输入（未接入）" aria-label="语音输入">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-             stroke-linecap="round" stroke-linejoin="round">
-          <rect x="9" y="2.5" width="6" height="11" rx="3" />
-          <path d="M5.5 11a6.5 6.5 0 0 0 13 0" />
-          <path d="M12 17.5V21" />
-        </svg>
-      </button>
+             placeholder="${esc(ASK_PLACEHOLDER)}" title="${esc(ASK_PLACEHOLDER)}" aria-label="向 AI 提问" />
       <button type="button" class="askGo" title="确定" aria-label="确定">
         <svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"
              stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 12.6 9.6 17.6 19.4 6.6" /></svg>
@@ -108,12 +110,11 @@ export function createAsk(hooks: AskHooks): Ask {
   const input = bar.querySelector<HTMLInputElement>('.askIn')!
   const goBtn = bar.querySelector<HTMLButtonElement>('.askGo')!
 
-  /** 初始态：一句引导 + 示例提示词（点一下就填进输入框并直接发送） */
+  /** 初始态：一句定位（这是什么地方）+ 示例提示词（点一下就填进输入框并直接发送） */
   function renderIntro(): void {
     scroll.innerHTML = `
       <div class="askHello">
-        <div class="askHi">想学点什么？</div>
-        <div class="askSub">可以直接说人话：想做什么项目、哪门课听不懂、要不要从零开始……我会推荐课程或知识点给你。</div>
+        <div class="askSub askSub--lead">${esc(ASK_HELLO)}</div>
         <div class="askEx">
           ${EXAMPLES.map(t => `<button type="button" class="askChip" data-ex="${esc(t)}">${esc(t)}</button>`).join('')}
         </div>
@@ -155,7 +156,6 @@ export function createAsk(hooks: AskHooks): Ask {
 
   goBtn.addEventListener('click', () => send(input.value))
   bar.querySelector<HTMLButtonElement>('.askSpark')!.addEventListener('click', () => hooks.onClose())
-  bar.querySelector<HTMLButtonElement>('.askMic')!.addEventListener('click', () => hooks.onVoice())
   bar.querySelector<HTMLButtonElement>('.askX')!.addEventListener('click', () => hooks.onClose())
   input.addEventListener('keydown', e => {
     if (e.key === 'Enter') {
