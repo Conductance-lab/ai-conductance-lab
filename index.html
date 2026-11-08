@@ -70,11 +70,11 @@
          色环颜色由 intro.paintThemeColors(view.deckHex) 注入。
          ★ 位置：屏幕右上角（原来放用户徽标的地方）。右侧栏顶部给它让出空白（见 #hudTop）。 -->
     <div id="searchTop">
-      <!-- 搜索钮：内里是一颗**四角星芒**（不是放大镜）。
+      <!-- 星芒钮：内里是一颗**四角星芒**（不是放大镜），点它 = 进/出「星辰模式」问 AI。
            三层嵌套各自只动一个 transform，互不打架：
              .eye  → 眼球"来回看"（左右平移）/  .ic → 眨一下（垂直压扁）/  .spark → 星芒闪烁
            动画全在 CSS（见 style.css 的「搜索圆钮」一段）。 -->
-      <button type="button" class="searchBtn" title="搜索课程" aria-label="搜索课程">
+      <button type="button" class="searchBtn" title="问 AI" aria-label="问 AI">
         <span class="eye">
           <svg class="ic" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path class="spark" d="M12 1.6C12.9 8.5 15.5 11.1 22.4 12C15.5 12.9 12.9 15.5 12 22.4C11.1 15.5 8.5 12.9 1.6 12C8.5 11.1 11.1 8.5 12 1.6Z" fill="currentColor" />
