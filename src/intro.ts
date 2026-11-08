@@ -27,11 +27,10 @@ import { R_COURSE, R_DOWN, R_RELATED, R_SELF, R_UP, rolesOf, type Graph } from '
 export type Focus = { kind: 'disc' | 'course' | 'node'; id: number } | null
 
 export type IntroHooks = {
-  /**
-   * 面板里点了一个对象（学科 / 课程 / 知识点）→ 交给 sidebar.ts 统一切换两侧。
-   * `null` = 卡片左上角的「返回首页」：回到全局（什么都没选）的那个状态。
-   */
-  onPick(next: Focus): void
+  /** 面板里点了一个对象（学科 / 课程 / 知识点）→ 交给 sidebar.ts 统一切换两侧 */
+  onPick(next: NonNullable<Focus>): void
+  /** 左上角那个「‹ 返回上一级」：知识点 → 课程 → 学科 → 全局，由 sidebar 决定退到哪一层 */
+  onBack(): void
 }
 
 export type Intro = {
@@ -405,8 +404,8 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
   // ══ 交互：面板里点任何可点条目都交给 sidebar 统一切换 ═══════════════════
   scroll.addEventListener('click', e => {
     const t = e.target as HTMLElement
-    // ★ 非首页状态下左上角的「返回首页」：回到全局（什么都没选）的那个状态
-    if (t.closest('[data-home]')) return hooks.onPick(null)
+    // ★ 非首页状态下左上角的「返回上一级」：知识点 → 课程 → 学科 → 全局
+    if (t.closest('[data-back]')) return hooks.onBack()
     const el = t.closest<HTMLElement>('[data-disc],[data-course],[data-node]')
     if (!el) return
     if (el.dataset.disc !== undefined) hooks.onPick({ kind: 'disc', id: Number(el.dataset.disc) })
@@ -419,10 +418,11 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
 
   return {
     show(focus) {
-      // ★ 非首页（学科 / 课程 / 知识点）时，卡片左上角给一个「返回首页」——
-      //   回到全局（什么都没选）的状态。样式与侧栏其它小控件同规格（见 .ivBack）。
+      // ★ 非首页（学科 / 课程 / 知识点）时，卡片左上角给一个「返回上一级」——
+      //   知识点 → 课程 → 学科 → 全局，退回哪一层由 sidebar 的 onBack 决定。
+      //   样式与侧栏其它小控件同规格（见 .ivBack）。
       const head = focus
-        ? `<div class="ivTop"><button type="button" class="ivBack" data-home title="回到首页"><i>‹</i>返回首页</button></div>`
+        ? `<div class="ivTop"><button type="button" class="ivBack" data-back title="返回上一级"><i>‹</i>返回上一级</button></div>`
         : ''
       scroll.innerHTML =
         head +

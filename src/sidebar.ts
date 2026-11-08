@@ -43,7 +43,7 @@
 //     吃掉过画布底部一整条（547×58）的点击。
 // ══════════════════════════════════════════════════════════════════════════
 import { createAsk, type Ask, type AskPick, type AskReply } from './ask'
-import { COURSE_MEMBERS, COURSES, DISC_HEX, NODES, NODE_COURSES } from './data'
+import { COURSE_MEMBERS, COURSES, DISCIPLINES, DISC_HEX, NODES, NODE_COURSES } from './data'
 import { rolesOf, type Graph } from './graph'
 import { createIntro, type Focus, type Intro } from './intro'
 import { createPanel, type Panel } from './panel'
@@ -117,8 +117,8 @@ export function createSidebar(
 
   const intro = createIntro(g, {
     // 右栏里点条目 = 和左栏点条目**完全相同**的语义（同开同合、同步切换）
-    // null = 右栏左上角的「返回首页」
-    onPick: next => (next ? setFocus(next) : goHome()),
+    onPick: next => setFocus(next),
+    onBack: () => goUp(),
   })
   intro.paintThemeColors(view.deckHex) // 主题色注入 :root：AI 星芒色环 / 确定钮 / 把手箭头
 
@@ -184,9 +184,36 @@ export function createSidebar(
   }
 
   /**
+   * ★ 右栏的「返回上一级」：按 focus 的层级往上退一层 ——
+   *   知识点 → 它所在的**当前那门课**（panel 记着，不取 NODE_COURSES[0]：
+   *   一个知识点可能挂在多门课下，退回到你刚才浏览的那门才符合直觉）
+   *   课程   → 它所属的专业类（取 COURSES[ci].disciplines[0]）
+   *   专业类 → 全局（goHome：清选中 + 镜头回全览）
+   *   每一层都用 setFocus（带镜头缓动），退到哪里就看到哪一块，和直接点进去的观感一致。
+   */
+  function goUp(): void {
+    if (!focus) return
+    if (focus.kind === 'node') {
+      const cur = panel.currentCourse()
+      const ci = cur >= 0 && NODE_COURSES[focus.id].includes(cur) ? cur : (NODE_COURSES[focus.id][0] ?? -1)
+      if (ci >= 0) setFocus({ kind: 'course', id: ci })
+      else goHome()
+      return
+    }
+    if (focus.kind === 'course') {
+      const discId = COURSES[focus.id].disciplines[0]
+      const di = DISCIPLINES.findIndex(d => d.id === discId)
+      if (di >= 0) setFocus({ kind: 'disc', id: di })
+      else goHome()
+      return
+    }
+    goHome() // 专业类 → 全局
+  }
+
+  /**
    * ★ 回到「全局 · 什么都没选」：清 focus（左右两栏回首页、三维全部点亮）
    *   **再把镜头平滑拉回全览** —— 只改状态不动机位的话，会停在刚才那个
-   *   聚焦近景上，看上去不像“全局”。左栏状态条的「类别」与右栏的「返回首页」共用这一条路径。
+   *   聚焦近景上，看上去不像“全局”。左栏状态条的「类别」走这一条路径。
    *   （reframe(false) = 缓入缓出到全览；reframe() 是瞬时版，别用在这里，会硬跳）
    */
   function goHome(): void {

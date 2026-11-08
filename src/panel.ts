@@ -66,6 +66,12 @@ export type Panel = {
   showCourseNodes(ci: number): void
   /** 第 2 层：按知识点反查它所在的课再展示，并就地展开该知识点的详情块 */
   showNode(i: number): void
+  /**
+   * 当前正在看的课程（-1 = 没到课程层）。
+   * ★ 右栏的「返回上一级」用它：从知识点回退时，应该回到**你刚才浏览的那门课**，
+   *   而不是 NODE_COURSES 里的第一门（一个知识点可能挂在多门课下）。
+   */
+  currentCourse(): number
 }
 
 /** Logo 大字掺白比例：七个颜色不跟底盘抢眼 */
@@ -416,6 +422,11 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
       if (!same) anchorTop = -1
       go(2) // 同上：先定层再画（renderNodes 里会画状态条）
       renderNodes(ci, i)
+    },
+
+    /** 当前正在看的课程（-1 = 没到课程层）。右栏「返回上一级」用它决定退回到哪门课 */
+    currentCourse() {
+      return curCourse
     },
   }
 }
