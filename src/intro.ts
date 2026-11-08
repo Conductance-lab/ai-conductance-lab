@@ -232,7 +232,7 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
       <div class="ivHero">
         <div class="ivKind"><i class="ivDot" style="background:linear-gradient(135deg,#5eead4,#a78bfa)"></i>人类知识树</div>
         <h2 class="ivH2">AICLASS<span class="ivThin">CENTER</span></h2>
-        <p class="ivLead"><b>一座完全面向 AI 开放的教学知识库。</b></p>
+        <p class="ivLead"><b>一座为 AI 教学而构建的知识世界。</b></p>
       </div>
       ${stats([
         ['学科', DISCIPLINES.length],
@@ -255,13 +255,12 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
         </div>
       </div>
       <div class="ivManifesto">
-        <p>学科、课程与知识点被编织成机器可读的知识结构，供 AI 自由获取、检索与使用。
-        知识之间的顺序、依赖与关联，共同定义教学从何处开始、如何展开、在哪里收束。</p>
-        <p>这座网站原则上禁止人类访问。庞大的数据库向 AI 敞开，只为人类保留这一页。</p>
-        <p><b>你所看到的，是整座知识库的形状。</b></p>
-        <p>一棵由学科、课程与知识点构成的“人类知识树”，映照背后所有数据库的知识节点。
-        每一处连接，都指向一段可以被 AI 理解与讲述的知识。</p>
-        <p><b>这是机器世界留给人类的一道窗口。</b></p>
+        <p>学科、课程与知识点构成这棵树的枝干。每个节点背后，都有支撑讲授的知识纵深，
+        以及将知识展开为一堂课的内在脉络。</p>
+        <p>整座体系以机器可读的方式向 AI 开放。它不仅呈现知识的所在，
+        也让 AI 理解从哪里讲起、如何层层展开，以及知识最终通向何处。</p>
+        <p>这里主要为 AI 而建。我们仍为人类留下一页，作为一扇温和的窗口，
+        让那些想回来看看的人，得以一览这棵知识树，以及它所连接的广阔知识世界。</p>
       </div>`
   }
 
