@@ -45,7 +45,13 @@ export interface Ask {
   close(): void
   /** "思考中"占位（真接口接上后由请求的开始/结束驱动） */
   setBusy(on: boolean): void
-  /** 追加一问一答（问答内容由上层给） */
+  /** 流式回答：先摆出提问气泡 + 一个空回答气泡，再一帧帧填字 */
+  beginAnswer(text: string): void
+  appendAnswer(delta: string): void
+  endAnswer(): void
+  /** 请求失败：把那句友好提示写进当前回答气泡里 */
+  failAnswer(msg?: string): void
+  /** 追加一问一答（非流式，留给将来需要一次给全的接口） */
   push(text: string, reply: AskReply): void
   /** 清空对话、回到初始的示例提示词态 */
   reset(): void
@@ -55,13 +61,8 @@ export interface Ask {
 const SPARK_PATH =
   'M12 1.6C12.9 8.5 15.5 11.1 22.4 12C15.5 12.9 12.9 15.5 12 22.4C11.1 15.5 8.5 12.9 1.6 12C8.5 11.1 11.1 8.5 12 1.6Z'
 
-/** 初始示例提示词（用户要求"窗里应该有一个默认提示词"） */
-const EXAMPLES = [
-  '我想入门单片机，从哪开始？',
-  '推荐一门能做出小项目的课',
-  '「前置知识」是什么意思？',
-  '有没有适合零基础的数据课？',
-]
+/** 初始预设问题（只两个：怎么用、有什么） —— 其余交给 AI 自由发挥 */
+const EXAMPLES = ['如何使用这个知识库？', '这里都有哪些内容？']
 
 /**
  * 输入框的默认提示（用户定稿）：**一句话**，短到一行放得下
@@ -200,6 +201,33 @@ export function createAsk(hooks: AskHooks): Ask {
         `<div class="askQ">${esc(text)}</div>
          <div class="askA">${lines(reply.intro)}${tools}${picks}</div>`,
       )
+      scroll.scrollTop = scroll.scrollHeight
+    },
+
+    // ── 流式回答：一行提问 + 一个空回答，之后 appendAnswer 一帧帧填 ──
+    beginAnswer(text): void {
+      // 第一次提问时清掉“空态”（那段介绍 + 两个预设问题），让对话从顶部开始
+      if (scroll.querySelector('.askHello')) scroll.innerHTML = ''
+      document.getElementById('askThink')?.remove()
+      scroll.insertAdjacentHTML(
+        'beforeend',
+        `<div class="askQ">${esc(text)}</div><div class="askA askA--stream"></div>`,
+      )
+      scroll.scrollTop = scroll.scrollHeight
+    },
+    appendAnswer(delta): void {
+      const box = scroll.querySelector<HTMLElement>('.askA--stream')
+      if (!box) return
+      const near = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 60
+      box.textContent = (box.textContent ?? '') + delta
+      if (near) scroll.scrollTop = scroll.scrollHeight // 只在贴底时自动跟随，别抢用户上滚
+    },
+    endAnswer(): void {
+      scroll.querySelector('.askA--stream')?.classList.remove('askA--stream')
+    },
+    failAnswer(msg): void {
+      const box = scroll.querySelector<HTMLElement>('.askA--stream')
+      if (box) box.textContent = msg ?? '😵 当前 AI 接口繁忙，正在努力修复，带来不便还请谅解。'
       scroll.scrollTop = scroll.scrollHeight
     },
     reset(): void {

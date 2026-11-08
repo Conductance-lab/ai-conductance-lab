@@ -43,7 +43,7 @@
 //     吃掉过画布底部一整条（547×58）的点击。
 // ══════════════════════════════════════════════════════════════════════════
 import { createAsk, type Ask, type AskPick } from './ask'
-import { COURSE_MEMBERS, COURSES, DISCIPLINES, NODE_COURSES } from './data'
+import { COURSE_MEMBERS, COURSES, DISCIPLINES, NODES, NODE_COURSES, disciplineNameOf } from './data'
 import { rolesOf, type Graph } from './graph'
 import { createIntro, type Focus, type Intro } from './intro'
 import { createPanel, type Panel } from './panel'
@@ -305,25 +305,141 @@ export function createSidebar(g: Graph, view: View, onFocusChanged: () => void):
     return { offsetX, offsetY: 0, spanW: Math.max(160, bestR - bestL), spanH: vh }
   }
 
-  // ══ 6.5 星辰模式：提问 → 回复 → 跳转 ═══════════════════════════════════
+  // ══ 6.5 星辰模式：提问 → 流式回答 ══════════════════════════════════════
   /**
-   * ★ 提问 → 回复：**真 AI 的唯一接入点**。
-   *   原来的本地假回答（关键词 2-gram 打分 + 预制回复 + 兜底学科卡片）已按用户要求**全部删除**，
-   *   接下来由真实模型来答。
-   *
-   *   接入步骤（只改这一个函数，其余不用动）：
-   *     1. `ask.setBusy(true)`；
-   *     2. 把 `text` 发给后端（后端拿着知识库 / 提示词 / skill 去作答）；
-   *     3. 把返回值映射成 `AskReply`（intro 正文 + picks 推荐 + tools 工具痕迹），
-   *        `ask.setBusy(false)` 之后 `ask.push(text, reply)`；
-   *     4. 出错时同样 `setBusy(false)`，再 `ask.push` 一条说明，别把"正在想…"留在窗里。
-   *   ⚠ 接口没接通的现在：**什么都不做**（不塞占位回复），避免让人以为 AI 已经回答过了。
+   * ★ 与 docs-conductance-lab **完全同一套中转方案**：
+   *   前端 `POST /chat`（EdgeOne Pages 的 AI Agent，agents/chat/index.ts）→ 后端拿
+   *   `AI_GATEWAY_BASE_URL / AI_GATEWAY_API_KEY` 去调 OpenAI 兼容网关 → 前端按 SSE 读回来。
+   *   · 事件：`{"type":"text_delta","delta":"…"}`（正文增量）、`ping`（心跳）、
+   *     `error_message`（错误）、`data: [DONE]`（结束）；
+   *   · 请求头带 `makers-conversation-id`：后端按它把同一个会话路由到同一个实例、串对话历史。
+   *   ⚠ 本地 `npm run dev` 时没有 EdgeOne 函数，由 scripts/dev-chat-mock.mjs 在 Vite 里模拟 /chat；
+   *     要用真接口可设 `VITE_CHAT_URL`（例如线上域名 + `/chat`）。
    */
-  function askSend(text: string): void {
-    console.info('[ask] 待接入 AI 接口，收到提问：', text)
+  const CHAT_URL: string = (import.meta as any).env?.VITE_CHAT_URL || '/chat'
+  /** 会话 id：这次页面会话里复用，后端凭它保存多轮上下文 */
+  const CHAT_CID = globalThis.crypto?.randomUUID?.() ?? `c${Date.now()}${Math.random().toString(16).slice(2)}`
+  /** 当前这条流的取消句柄（关掉星辰模式时要掐断） */
+  let chatAbort: AbortController | null = null
+
+  /**
+   * 当前聚焦对象 → 给模型的 pageContext（纯文本，几百字以内）。
+   * 只交代"是什么、在哪一层、和谁有关"，不把整棵树塞进去。
+   */
+  function contextOf(f: Focus): { title: string; content: string } {
+    if (!f) {
+      return {
+        title: 'AICLASS.CENTER · 人类知识树',
+        content: `用户当前在首页，没有选中具体内容。整棵树有 ${DISCIPLINES.length} 个学科、${COURSES.length} 门课程、${NODES.length} 个知识点。`,
+      }
+    }
+    if (f.kind === 'disc') {
+      const d = DISCIPLINES[f.id]
+      const cs = COURSES.filter(c => c.disciplines.includes(d.id))
+      return {
+        title: `学科：${d.name}`,
+        content: [
+          `层级：学科（顶层）`,
+          d.nameEn ? `英文名：${d.nameEn}` : '',
+          `包含 ${cs.length} 门课程：${cs.map(c => c.name).join('、')}`,
+          d.desc ? `学科介绍：${d.desc}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      }
+    }
+    if (f.kind === 'course') {
+      const c = COURSES[f.id]
+      const discs = c.disciplines.map(id => DISCIPLINES.find(d => d.id === id)?.name).filter(Boolean)
+      const members = COURSE_MEMBERS[f.id] ?? []
+      return {
+        title: `课程：${c.name}`,
+        content: [
+          `层级：课程`,
+          c.nameEn ? `英文名：${c.nameEn}` : '',
+          discs.length ? `所属学科：${discs.join('、')}` : '',
+          `包含 ${members.length} 个知识点`,
+          c.desc ? `课程介绍：${c.desc}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      }
+    }
+    const n = NODES[f.id]
+    const cs = NODE_COURSES[f.id].map(ci => COURSES[ci].name)
+    return {
+      title: `知识点：${n.name}`,
+      content: [
+        `层级：知识点（最细一层）`,
+        n.nameEn ? `英文名：${n.nameEn}` : '',
+        `所属学科：${n.disciplines.map(disciplineNameOf).join('、')}`,
+        cs.length ? `所属课程：${cs.join('、')}` : '',
+        n.desc ? `知识点介绍：${n.desc}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    }
   }
 
-  /** AI 推荐卡片 → 退出星辰，再走**现成**的 setFocus（不另写一套跳转） */
+  /**
+   * 提问 → 流式回答。失败就写一句友好提示（与 docs 项目同一句话），不抛到控制台以外。
+   * ⚠ 关掉星辰模式会 abort 当前流：不要在这里做 resume 之类的补偿。
+   */
+  async function askSend(text: string): Promise<void> {
+    ask.beginAnswer(text)
+    ask.setBusy(true)
+    chatAbort = new AbortController()
+    try {
+      const resp = await fetch(CHAT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'makers-conversation-id': CHAT_CID },
+        body: JSON.stringify({ message: text, pageContext: contextOf(focus) }),
+        signal: chatAbort.signal,
+      })
+      if (!resp.ok || !resp.body) throw new Error(`HTTP ${resp.status}`)
+
+      const reader = resp.body.getReader()
+      const dec = new TextDecoder()
+      let buf = ''
+      let gotText = false
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done) break
+        buf += dec.decode(value, { stream: true })
+        const lines = buf.split('\n')
+        buf = lines.pop() ?? ''
+        for (const line of lines) {
+          if (!line.startsWith('data:')) continue
+          const raw = line.slice(5).trim()
+          if (!raw) continue
+          if (raw === '[DONE]') return
+          let ev: any
+          try {
+            ev = JSON.parse(raw)
+          } catch {
+            continue // 半包/噪声
+          }
+          if (ev.type === 'text_delta' && ev.delta) {
+            if (!gotText) {
+              gotText = true
+              ask.setBusy(false) // 第一个字到了就撤掉「正在想…」
+            }
+            ask.appendAnswer(ev.delta)
+          } else if (ev.type === 'error_message') {
+            throw new Error(ev.content || 'stream error')
+          }
+        }
+      }
+    } catch (err) {
+      if ((err as any)?.name !== 'AbortError') ask.failAnswer()
+    } finally {
+      ask.setBusy(false)
+      ask.endAnswer()
+      chatAbort = null
+    }
+  }
+
+  /** 推荐卡片 → 退出星辰，再走**现成**的 setFocus（不另写一套跳转） */
   function askPick(p: AskPick): void {
     setAsk(false)
     setFocus({ kind: p.kind, id: p.id })
