@@ -197,13 +197,25 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
     ['m', '分'],
     ['s', '秒'],
   ] as const
+  /**
+   * 时 / 分 / 秒 **个位补 0**（00 01 02 …）：三个数字等宽，秒数跳动时不会左右推挤。
+   * 年 / 天 不补（它们不是滚动的个位，补了反而像编号）。
+   */
+  function fmtUnit(k: (typeof UPTIME_UNITS)[number][0], v: number): string {
+    return k === 'h' || k === 'm' || k === 's' ? String(v).padStart(2, '0') : String(v)
+  }
+  /** 首页的 AI 访问次数（**占位值**：接真接口时把这个常量换成接口返回即可） */
+  const AI_VISITS = 1239
+  /** 千分位（1,239）—— 固定用 en-US，避免系统区域设置把分隔符变成空格/点 */
+  const groupNum = (n: number): string => n.toLocaleString('en-US')
   function updateUptime(): void {
     const box = scroll.querySelector<HTMLElement>('[data-uptime]')
     if (!box) return
     const p = uptimeParts()
     for (const [k] of UPTIME_UNITS) {
       const el = box.querySelector<HTMLElement>(`[data-u="${k}"]`)
-      if (el && el.textContent !== String(p[k])) el.textContent = String(p[k])
+      const t = fmtUnit(k, p[k])
+      if (el && el.textContent !== t) el.textContent = t
     }
   }
 
@@ -228,13 +240,19 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
         ['知识点', NODES.length],
       ])}
       <div class="ivRun" data-uptime>
-        <span class="ivRunTitle">已运行</span>
-        <span class="ivRunVals">${(() => {
-          const p = uptimeParts()
-          return UPTIME_UNITS.map(
-            ([k, u]) => `<span class="ivRunU"><b data-u="${k}">${p[k]}</b><i>${u}</i></span>`,
-          ).join('')
-        })()}</span>
+        <div class="ivRunRow">
+          <span class="ivRunTitle">已运行</span>
+          <span class="ivRunVals">${(() => {
+            const p = uptimeParts()
+            return UPTIME_UNITS.map(
+              ([k, u]) => `<span class="ivRunU"><b data-u="${k}">${fmtUnit(k, p[k])}</b><i>${u}</i></span>`,
+            ).join('')
+          })()}</span>
+        </div>
+        <div class="ivRunRow">
+          <span class="ivRunTitle">AI 访问</span>
+          <span class="ivRunVals"><span class="ivRunU"><b>${groupNum(AI_VISITS)}</b><i>次</i></span></span>
+        </div>
       </div>
       <div class="ivManifesto">
         <p>学科、课程与知识点被编织成机器可读的知识结构，供 AI 自由获取、检索与使用。

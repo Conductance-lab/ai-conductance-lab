@@ -650,19 +650,20 @@ body.is-folded #hint { left: 50%; }
 #intro .ivLead b { color: var(--sb-fg1); }
 #intro .ivStats { display: flex; gap: 6px; margin: 10px 0 0; }
 #intro .ivStat { flex: 1 1 0; padding: 6px 8px; border-radius: var(--sb-row-radius); background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(140, 180, 240, 0.16); }
-/* ★ 首页的「已运行」长条：一张单独的宽卡，五个数字（年 / 天 / 时 / 分 / 秒）排成一行。
+/* ★ 首页的「已运行 / AI 访问」卡：一张宽卡，两行（左标签 + 右数字），行间一条细分隔线。
    用主题青把它和上面三张规模卡区分开；数字等宽，秒数跳动时不会左右晃。 */
 #intro .ivRun {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  gap: 5px;
   margin-top: 6px;
   padding: 7px 9px 8px;
   border-radius: var(--sb-row-radius);
   background: rgba(94, 234, 212, 0.07);
   border: 1px solid rgba(94, 234, 212, 0.22);
 }
+#intro .ivRunRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#intro .ivRunRow + .ivRunRow { padding-top: 5px; border-top: 1px solid rgba(94, 234, 212, 0.14); }
 #intro .ivRunTitle { flex: 0 0 auto; font-size: var(--sb-fs-label); letter-spacing: 0.08em; color: var(--sb-fg4); }
 #intro .ivRunVals { display: flex; align-items: baseline; gap: 7px; min-width: 0; }
 #intro .ivRunU { display: flex; align-items: baseline; gap: 1px; }
