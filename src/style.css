@@ -1101,7 +1101,7 @@ body.is-ask #hint { opacity: 0; transition: opacity var(--slide) ease; }
   cursor: pointer;
   /* ★ 与顶部搜索钮**同一套**七色环（--ring 由 hud.paintThemeColors 从底盘七个根色注入）：
      分块硬边扇区，不是渐变 —— 与底盘 / Logo 的取色逻辑完全一致。
-     中间一颗对勾 = "确认"，hover 时与搜索钮同一种反馈（色环转、图标反向转）。 */
+     中间一颗**发送**（纸飞机）= "发出去"，hover 时与搜索钮同一种反馈（色环转、图标反向转保持正立）。 */
   background: conic-gradient(from -90deg, var(--ring, #5eead4 0 33%, #60a5fa 33% 66%, #a78bfa 66% 100%));
   box-shadow:
     0 0 0 1px rgba(150, 210, 255, 0.35),
@@ -1117,7 +1117,7 @@ body.is-ask #hint { opacity: 0; transition: opacity var(--slide) ease; }
   border-radius: 50%;
   background: rgba(8, 14, 26, 0.86);
 }
-.askGo .tick {
+.askGo .send {
   position: relative;
   width: 17px;
   height: 17px;
@@ -1132,7 +1132,7 @@ body.is-ask #hint { opacity: 0; transition: opacity var(--slide) ease; }
     0 0 20px rgba(94, 234, 212, 0.5),
     0 4px 14px rgba(0, 0, 0, 0.4);
 }
-.askGo:hover .tick { animation: ringSpinBack 7s linear infinite; color: #fff; }
+.askGo:hover .send { animation: ringSpinBack 7s linear infinite; color: #fff; }
 .askGo:active { transform: scale(.96); }
 .askGo:focus-visible { outline: 2px solid rgba(120, 200, 255, 0.8); outline-offset: 3px; }
 

@@ -104,8 +104,8 @@ export function createAsk(hooks: AskHooks): Ask {
       <input class="askIn" type="text" autocomplete="off" spellcheck="false"
              placeholder="${esc(ASK_PLACEHOLDER)}" title="${esc(ASK_PLACEHOLDER)}" aria-label="向 AI 提问" />
       <button type="button" class="askGo" title="确定" aria-label="确定">
-        <svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"
-             stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 12.6 9.6 17.6 19.4 6.6" /></svg>
+        <svg class="send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+             stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 2.6 2.7 9.3a.6.6 0 0 0 .05 1.14l7.2 2.6 2.6 7.2a.6.6 0 0 0 1.14.05L21.4 2.6Z" /><path d="M21.4 2.6 9.95 13.04" /></svg>
       </button>
       <button type="button" class="askX" title="收起（Esc）" aria-label="收起">✕</button>
     </div>`
