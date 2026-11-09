@@ -93,8 +93,33 @@ export async function onRequestGet(context) {
     for (const m of picked) out.modelProbe.push({ model: m, ...(await rawCall(base, key, m, false)) })
   }
 
+  // ★ `?ua=1`：同一份配置、同一个模型，只改 `User-Agent` 重试 3 次。
+  //   边缘函数默认 UA 是 `undici`，浏览器/curl 则不是 —— 如果 UA 不同结果不同，
+  //   就说明网关按调用方 UA/客户端类型做了分流（边缘内部直连走的是另一条路）。
+  if (url?.searchParams?.get('ua') === '1') {
+    out.uaProbe = []
+    for (const v of UA_VARIANTS) {
+      out.uaProbe.push({ name: v.name, ...(await rawCall(base, key, model, false, v.headers)) })
+    }
+  }
+
   return json(out)
 }
+
+/** 用不同客户端身份复测网关（只是换个 UA，请求体/模型/key 完全一致） */
+const UA_VARIANTS = [
+  { name: 'undici-default', headers: {} },
+  { name: 'curl', headers: { 'User-Agent': 'curl/8.5.0', Accept: '*/*' } },
+  {
+    name: 'browser',
+    headers: {
+      'User-Agent':
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+      Accept: '*/*',
+      Origin: 'https://aiclass.center',
+    },
+  },
+]
 
 /** 候选模型（只用于自检探测；不在白名单里的 id 不会被调用） */
 const CANDIDATE_MODELS = [
@@ -113,12 +138,12 @@ const CANDIDATE_MODELS = [
 ]
 
 /** 直连网关发一个最小请求，返回状态与响应片段（失败也只返回信息，不抛） */
-async function rawCall(base, key, model, stream) {
+async function rawCall(base, key, model, stream, extraHeaders = {}) {
   const t0 = Date.now()
   try {
     const res = await fetch(`${base}/chat/completions`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, ...extraHeaders },
       body: JSON.stringify({
         model,
         messages: [{ role: 'user', content: 'hi' }],
