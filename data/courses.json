@@ -1,183 +1,2369 @@
 {
   "version": "0.2.0",
   "courses": [
-    { "id": "math_primary", "name": "小学数学", "nameEn": "Primary School Mathematics", "stage": "primary", "disciplines": ["0701"], "prereqCourses": [] },
-    { "id": "science_primary", "name": "小学科学", "nameEn": "Primary School Science", "stage": "primary", "disciplines": ["0702"], "prereqCourses": [] },
-    { "id": "math_middle", "name": "初中数学", "nameEn": "Middle School Mathematics", "stage": "middle", "disciplines": ["0701"], "prereqCourses": ["math_primary"] },
-    { "id": "physics_middle", "name": "初中物理", "nameEn": "Middle School Physics", "stage": "middle", "disciplines": ["0702"], "prereqCourses": ["science_primary", "math_primary"] },
-    { "id": "math_hs", "name": "高中数学", "nameEn": "High School Mathematics", "stage": "high_school", "disciplines": ["0701"], "prereqCourses": ["math_middle"] },
-    { "id": "physics_hs", "name": "高中物理", "nameEn": "High School Physics", "stage": "high_school", "disciplines": ["0702"], "prereqCourses": ["physics_middle", "math_hs"] },
-    { "id": "physics_university", "name": "大学物理", "nameEn": "University Physics", "stage": "undergrad", "disciplines": ["0702"], "prereqCourses": ["physics_hs", "math_calculus"] },
-    { "id": "chemistry_middle", "name": "初中化学", "nameEn": "Middle School Chemistry", "stage": "middle", "disciplines": ["0703"], "prereqCourses": ["science_primary", "math_primary"] },
-    { "id": "chemistry_hs", "name": "高中化学", "nameEn": "High School Chemistry", "stage": "high_school", "disciplines": ["0703"], "prereqCourses": ["chemistry_middle", "math_hs"] },
-    { "id": "chemistry_university", "name": "大学化学", "nameEn": "University Chemistry", "stage": "undergrad", "disciplines": ["0703"], "prereqCourses": ["chemistry_hs", "math_calculus"] },
-    { "id": "biology_middle", "name": "初中生物", "nameEn": "Middle School Biology", "stage": "middle", "disciplines": ["0710"], "prereqCourses": ["science_primary"] },
-    { "id": "biology_hs", "name": "高中生物", "nameEn": "High School Biology", "stage": "high_school", "disciplines": ["0710"], "prereqCourses": ["biology_middle", "chemistry_middle"] },
-    { "id": "biology_university", "name": "大学生物", "nameEn": "University Biology", "stage": "undergrad", "disciplines": ["0710"], "prereqCourses": ["biology_hs", "chemistry_university"] },
-    { "id": "math_calculus", "name": "高等数学", "nameEn": "Calculus", "stage": "undergrad", "disciplines": ["0701"], "prereqCourses": ["math_hs"] },
-    { "id": "discrete_math", "name": "离散数学", "nameEn": "Discrete Mathematics", "stage": "undergrad", "disciplines": ["0701", "0809"], "prereqCourses": ["math_hs"] },
-    { "id": "signals_systems", "name": "信号与系统", "nameEn": "Signals and Systems", "stage": "undergrad", "disciplines": ["0701", "0807"], "prereqCourses": ["math_calculus"] },
-    { "id": "mcu", "name": "单片机原理与嵌入式系统", "nameEn": "Microcontroller and Embedded Systems", "stage": "undergrad", "disciplines": ["0807", "0808", "0809"], "prereqCourses": ["signals_systems"] },
-    { "id": "cs_programming", "name": "程序设计基础", "nameEn": "Introduction to Programming", "stage": "undergrad", "disciplines": ["0809"], "prereqCourses": [] },
-    { "id": "data_structures", "name": "数据结构与算法", "nameEn": "Data Structures and Algorithms", "stage": "undergrad", "disciplines": ["0809"], "prereqCourses": ["cs_programming", "discrete_math"] },
-    { "id": "algorithm_design", "name": "算法设计与分析", "nameEn": "Algorithm Design and Analysis", "stage": "undergrad", "disciplines": ["0809"], "prereqCourses": ["data_structures"] },
-    { "id": "math_linear_algebra", "name": "线性代数", "nameEn": "Linear Algebra", "stage": "undergrad", "disciplines": ["0701"], "prereqCourses": ["math_hs"] },
-    { "id": "math_probability", "name": "概率论与数理统计", "nameEn": "Probability and Statistics", "stage": "undergrad", "disciplines": ["0701", "0712"], "prereqCourses": ["math_calculus"] },
-    { "id": "cs_architecture", "name": "计算机组成原理", "nameEn": "Computer Organization", "stage": "undergrad", "disciplines": ["0809"], "prereqCourses": ["cs_programming"] },
-    { "id": "cs_os", "name": "操作系统", "nameEn": "Operating Systems", "stage": "undergrad", "disciplines": ["0809"], "prereqCourses": ["data_structures", "cs_architecture"] },
-    { "id": "cs_network", "name": "计算机网络", "nameEn": "Computer Networks", "stage": "undergrad", "disciplines": ["0809"], "prereqCourses": ["cs_os"] },
-    { "id": "cs_database", "name": "数据库系统", "nameEn": "Database Systems", "stage": "undergrad", "disciplines": ["0809"], "prereqCourses": ["data_structures"] },
-    { "id": "cs_compiler", "name": "编译原理", "nameEn": "Compiler Principles", "stage": "undergrad", "disciplines": ["0809"], "prereqCourses": ["data_structures", "discrete_math"] },
-    { "id": "cs_software_engineering", "name": "软件工程", "nameEn": "Software Engineering", "stage": "undergrad", "disciplines": ["0809"], "prereqCourses": ["cs_programming"] },
-    { "id": "cs_ai", "name": "人工智能导论", "nameEn": "Introduction to Artificial Intelligence", "stage": "undergrad", "disciplines": ["0809"], "prereqCourses": ["data_structures", "math_linear_algebra", "math_probability"] },
-    { "id": "control_theory", "name": "自动控制原理", "nameEn": "Principles of Automatic Control", "stage": "undergrad", "disciplines": ["0808"], "prereqCourses": ["signals_systems", "math_linear_algebra"] },
-    { "id": "materials_science", "name": "材料科学基础", "nameEn": "Fundamentals of Materials Science", "stage": "undergrad", "disciplines": ["0804"], "prereqCourses": ["chemistry_university", "physics_university"] },
-    { "id": "mechanical_engineering", "name": "机械设计基础", "nameEn": "Fundamentals of Mechanical Design", "stage": "undergrad", "disciplines": ["0802"], "prereqCourses": ["physics_university"] },
-    { "id": "electrical_engineering", "name": "电气工程基础", "nameEn": "Fundamentals of Electrical Engineering", "stage": "undergrad", "disciplines": ["0806"], "prereqCourses": ["physics_university"] },
-    { "id": "basic_medicine", "name": "基础医学", "nameEn": "Basic Medical Sciences", "stage": "undergrad", "disciplines": ["1001", "1002"], "prereqCourses": ["biology_university", "chemistry_university"] },
-    { "id": "astronomy", "name": "天文学导论", "nameEn": "Introduction to Astronomy", "stage": "undergrad", "disciplines": ["0704"], "prereqCourses": ["physics_university"] },
-    { "id": "earth_science", "name": "地球科学概论", "nameEn": "Introduction to Earth Science", "stage": "undergrad", "disciplines": ["0705"], "prereqCourses": ["physics_middle", "chemistry_middle"] },
-    { "id": "chemical_engineering", "name": "化学工程基础", "nameEn": "Fundamentals of Chemical Engineering", "stage": "undergrad", "disciplines": ["0813"], "prereqCourses": ["chemistry_university", "math_calculus"] },
-    { "id": "environmental_engineering", "name": "环境工程基础", "nameEn": "Fundamentals of Environmental Engineering", "stage": "undergrad", "disciplines": ["0825"], "prereqCourses": ["chemistry_university", "biology_university"] },
-    { "id": "civil_engineering", "name": "土木工程基础", "nameEn": "Fundamentals of Civil Engineering", "stage": "undergrad", "disciplines": ["0810"], "prereqCourses": ["physics_university", "mechanical_engineering"] },
-    { "id": "agronomy", "name": "农学基础", "nameEn": "Fundamentals of Agronomy", "stage": "undergrad", "disciplines": ["0901", "0903"], "prereqCourses": ["biology_middle", "chemistry_middle"] },
-    { "id": "bioengineering", "name": "生物工程基础", "nameEn": "Fundamentals of Bioengineering", "stage": "undergrad", "disciplines": ["0830"], "prereqCourses": ["biology_university", "chemistry_university"] },
-    { "id": "engineering_mechanics", "name": "工程力学", "nameEn": "Engineering Mechanics", "stage": "undergrad", "disciplines": ["0801"], "prereqCourses": ["physics_university", "mechanical_engineering"] },
-    { "id": "instrumentation", "name": "测控技术与仪器", "nameEn": "Measurement, Control and Instruments", "stage": "undergrad", "disciplines": ["0803"], "prereqCourses": ["signals_systems", "electrical_engineering"] },
-    { "id": "energy_power", "name": "能源与动力工程", "nameEn": "Energy and Power Engineering", "stage": "undergrad", "disciplines": ["0805"], "prereqCourses": ["mechanical_engineering", "chemistry_university"] },
-    { "id": "hydraulic_engineering", "name": "水利工程", "nameEn": "Hydraulic Engineering", "stage": "undergrad", "disciplines": ["0811"], "prereqCourses": ["civil_engineering", "earth_science"] },
-    { "id": "geomatics_engineering", "name": "测绘工程", "nameEn": "Geomatics Engineering", "stage": "undergrad", "disciplines": ["0812"], "prereqCourses": ["earth_science", "instrumentation"] },
-    { "id": "geological_engineering", "name": "地质工程", "nameEn": "Geological Engineering", "stage": "undergrad", "disciplines": ["0814"], "prereqCourses": ["earth_science", "civil_engineering"] },
-    { "id": "mining_engineering", "name": "采矿工程", "nameEn": "Mining Engineering", "stage": "undergrad", "disciplines": ["0815"], "prereqCourses": ["geological_engineering", "engineering_mechanics"] },
-    { "id": "textile_engineering", "name": "纺织科学与工程", "nameEn": "Textile Science and Engineering", "stage": "undergrad", "disciplines": ["0816"], "prereqCourses": ["materials_science", "chemistry_university"] },
-    { "id": "light_industry", "name": "轻工技术", "nameEn": "Light Industry Technology", "stage": "undergrad", "disciplines": ["0817"], "prereqCourses": ["chemistry_university"] },
-    { "id": "transportation_engineering", "name": "交通运输工程", "nameEn": "Transportation Engineering", "stage": "undergrad", "disciplines": ["0818"], "prereqCourses": ["civil_engineering"] },
-    { "id": "ocean_engineering", "name": "海洋工程", "nameEn": "Ocean Engineering", "stage": "undergrad", "disciplines": ["0819"], "prereqCourses": ["civil_engineering", "hydraulic_engineering"] },
-    { "id": "aerospace_engineering", "name": "航空航天工程", "nameEn": "Aerospace Engineering", "stage": "undergrad", "disciplines": ["0820"], "prereqCourses": ["engineering_mechanics", "control_theory"] },
-    { "id": "weapon_engineering", "name": "兵器工程", "nameEn": "Weapon Engineering", "stage": "undergrad", "disciplines": ["0821"], "prereqCourses": ["engineering_mechanics", "energy_power"] },
-    { "id": "nuclear_engineering", "name": "核工程", "nameEn": "Nuclear Engineering", "stage": "undergrad", "disciplines": ["0822"], "prereqCourses": ["physics_university", "energy_power"] },
-    { "id": "agricultural_engineering", "name": "农业工程", "nameEn": "Agricultural Engineering", "stage": "undergrad", "disciplines": ["0823"], "prereqCourses": ["agronomy", "mechanical_engineering"] },
-    { "id": "forestry_engineering", "name": "林业工程", "nameEn": "Forestry Engineering", "stage": "undergrad", "disciplines": ["0824"], "prereqCourses": ["agronomy", "light_industry"] },
-    { "id": "biomedical_engineering", "name": "生物医学工程", "nameEn": "Biomedical Engineering", "stage": "undergrad", "disciplines": ["0826"], "prereqCourses": ["basic_medicine", "instrumentation"] },
-    { "id": "food_science", "name": "食品科学与工程", "nameEn": "Food Science and Engineering", "stage": "undergrad", "disciplines": ["0827"], "prereqCourses": ["chemistry_university", "biology_university"] },
-    { "id": "architecture", "name": "建筑学", "nameEn": "Architecture", "stage": "undergrad", "disciplines": ["0828"], "prereqCourses": ["civil_engineering"] },
-    { "id": "safety_engineering", "name": "安全工程", "nameEn": "Safety Engineering", "stage": "undergrad", "disciplines": ["0829"], "prereqCourses": ["mechanical_engineering", "chemistry_university"] },
-    { "id": "forensic_technology", "name": "刑事科学技术", "nameEn": "Forensic Science and Technology", "stage": "undergrad", "disciplines": ["0831"], "prereqCourses": ["chemistry_university", "biology_university"] },
-    { "id": "atmospheric_science", "name": "大气科学", "nameEn": "Atmospheric Science", "stage": "undergrad", "disciplines": ["0706"], "prereqCourses": ["earth_science", "physics_university"] },
-    { "id": "marine_science", "name": "海洋科学", "nameEn": "Marine Science", "stage": "undergrad", "disciplines": ["0707"], "prereqCourses": ["earth_science", "chemistry_university"] },
-    { "id": "geophysics", "name": "地球物理学", "nameEn": "Geophysics", "stage": "undergrad", "disciplines": ["0708"], "prereqCourses": ["earth_science", "physics_university"] },
-    { "id": "geology", "name": "地质学", "nameEn": "Geology", "stage": "undergrad", "disciplines": ["0709"], "prereqCourses": ["earth_science", "chemistry_university"] },
-    { "id": "psychology", "name": "心理学", "nameEn": "Psychology", "stage": "undergrad", "disciplines": ["0711"], "prereqCourses": ["basic_medicine", "math_probability"] },
-    { "id": "stomatology", "name": "口腔医学", "nameEn": "Stomatology", "stage": "undergrad", "disciplines": ["1003"], "prereqCourses": ["basic_medicine"] },
-    { "id": "public_health", "name": "公共卫生与预防医学", "nameEn": "Public Health and Preventive Medicine", "stage": "undergrad", "disciplines": ["1004"], "prereqCourses": ["basic_medicine", "math_probability"] },
-    { "id": "tcm", "name": "中医学基础", "nameEn": "Fundamentals of Traditional Chinese Medicine", "stage": "undergrad", "disciplines": ["1005"], "prereqCourses": ["basic_medicine"] },
-    { "id": "tcm_pharmacy", "name": "中药学", "nameEn": "Traditional Chinese Pharmacy", "stage": "undergrad", "disciplines": ["1008"], "prereqCourses": ["tcm", "chemistry_university"] },
-    { "id": "forensic_medicine", "name": "法医学", "nameEn": "Forensic Medicine", "stage": "undergrad", "disciplines": ["1009"], "prereqCourses": ["basic_medicine"] },
-    { "id": "medical_technology", "name": "医学检验技术", "nameEn": "Medical Laboratory Technology", "stage": "undergrad", "disciplines": ["1010"], "prereqCourses": ["basic_medicine", "chemistry_university"] },
-    { "id": "nursing", "name": "护理学", "nameEn": "Nursing", "stage": "undergrad", "disciplines": ["1011"], "prereqCourses": ["basic_medicine"] },
-    { "id": "conservation", "name": "生态保护", "nameEn": "Ecological Conservation", "stage": "undergrad", "disciplines": ["0902"], "prereqCourses": ["agronomy", "environmental_engineering"] },
-    { "id": "veterinary_medicine", "name": "动物医学", "nameEn": "Veterinary Medicine", "stage": "undergrad", "disciplines": ["0904"], "prereqCourses": ["agronomy", "basic_medicine"] },
-    { "id": "fishery", "name": "水产养殖", "nameEn": "Fishery and Aquaculture", "stage": "undergrad", "disciplines": ["0906"], "prereqCourses": ["agronomy", "environmental_engineering"] },
-    { "id": "grassland_science", "name": "草学", "nameEn": "Grassland Science", "stage": "undergrad", "disciplines": ["0907"], "prereqCourses": ["agronomy"] },
-    { "id": "integrated_medicine", "name": "中西医结合医学", "nameEn": "Integrated Chinese and Western Medicine", "stage": "undergrad", "disciplines": ["1006"], "prereqCourses": ["tcm", "basic_medicine"] },
-    { "id": "optimization", "name": "最优化理论与方法", "nameEn": "Optimization Theory and Methods", "stage": "undergrad", "disciplines": ["0701"], "prereqCourses": ["math_calculus", "math_linear_algebra"] },
-    { "id": "cs_graphics", "name": "计算机图形学", "nameEn": "Computer Graphics", "stage": "undergrad", "disciplines": ["0809"], "prereqCourses": ["data_structures", "math_linear_algebra"] },
-    { "id": "cs_image_processing", "name": "数字图像处理", "nameEn": "Digital Image Processing", "stage": "undergrad", "disciplines": ["0809", "0807"], "prereqCourses": ["signals_systems"] },
-    { "id": "cs_distributed", "name": "分布式系统与云计算", "nameEn": "Distributed Systems and Cloud Computing", "stage": "undergrad", "disciplines": ["0809"], "prereqCourses": ["cs_os", "cs_network"] },
-    { "id": "cs_hpc", "name": "高性能计算与并行程序", "nameEn": "High Performance Computing", "stage": "undergrad", "disciplines": ["0809"], "prereqCourses": ["cs_architecture", "cs_os"] },
-    { "id": "cryptography", "name": "密码学与信息安全", "nameEn": "Cryptography and Information Security", "stage": "undergrad", "disciplines": ["0809"], "prereqCourses": ["discrete_math", "cs_network"] },
-    { "id": "cs_hci", "name": "人机交互", "nameEn": "Human-Computer Interaction", "stage": "undergrad", "disciplines": ["0809"], "prereqCourses": ["cs_software_engineering", "psychology"] },
-    { "id": "robotics", "name": "机器人学", "nameEn": "Robotics", "stage": "undergrad", "disciplines": ["0808"], "prereqCourses": ["control_theory", "engineering_mechanics"] },
-    { "id": "quantum_info", "name": "量子信息与量子计算", "nameEn": "Quantum Information and Computing", "stage": "undergrad", "disciplines": ["0807"], "prereqCourses": ["physics_university", "math_linear_algebra"] },
-    { "id": "communication_theory", "name": "通信原理", "nameEn": "Principles of Communications", "stage": "undergrad", "disciplines": ["0807"], "prereqCourses": ["signals_systems", "math_probability"] },
-    { "id": "dsp", "name": "数字信号处理", "nameEn": "Digital Signal Processing", "stage": "undergrad", "disciplines": ["0807"], "prereqCourses": ["signals_systems"] },
-    { "id": "em_field_wave", "name": "电磁场与电磁波", "nameEn": "Electromagnetic Fields and Waves", "stage": "undergrad", "disciplines": ["0807"], "prereqCourses": ["physics_university", "math_calculus"] },
-    { "id": "ic_design", "name": "集成电路设计", "nameEn": "Integrated Circuit Design", "stage": "undergrad", "disciplines": ["0807"], "prereqCourses": ["electrical_engineering", "materials_science"] },
-    { "id": "microwave_antenna", "name": "微波技术与天线", "nameEn": "Microwave Technology and Antennas", "stage": "undergrad", "disciplines": ["0807"], "prereqCourses": ["em_field_wave"] },
-    { "id": "optoelectronics", "name": "光电子技术", "nameEn": "Optoelectronic Technology", "stage": "undergrad", "disciplines": ["0807"], "prereqCourses": ["em_field_wave", "physics_university"] },
-    { "id": "numerical_analysis", "name": "数值分析", "nameEn": "Numerical Analysis", "stage": "undergrad", "disciplines": ["0701"], "prereqCourses": ["math_calculus", "math_linear_algebra"] },
-    { "id": "complex_analysis", "name": "复变函数与积分变换", "nameEn": "Complex Analysis and Integral Transforms", "stage": "undergrad", "disciplines": ["0701"], "prereqCourses": ["math_calculus"] },
-    { "id": "theoretical_mechanics", "name": "理论力学", "nameEn": "Theoretical Mechanics", "stage": "undergrad", "disciplines": ["0702"], "prereqCourses": ["physics_university", "math_calculus"] },
-    { "id": "quantum_mechanics", "name": "量子力学", "nameEn": "Quantum Mechanics", "stage": "undergrad", "disciplines": ["0702"], "prereqCourses": ["physics_university", "math_linear_algebra"] },
-    { "id": "clinical_medicine", "name": "临床医学", "nameEn": "Clinical Medicine", "stage": "undergrad", "disciplines": ["1002"], "prereqCourses": ["basic_medicine"] },
-    { "id": "chinese_primary", "name": "小学语文", "nameEn": "Primary School Chinese", "stage": "primary", "disciplines": ["0501"], "prereqCourses": [] },
-    { "id": "chinese_middle", "name": "初中语文", "nameEn": "Middle School Chinese", "stage": "middle", "disciplines": ["0501"], "prereqCourses": ["chinese_primary"] },
-    { "id": "chinese_hs", "name": "高中语文", "nameEn": "High School Chinese", "stage": "high_school", "disciplines": ["0501"], "prereqCourses": ["chinese_middle"] },
-    { "id": "english_primary", "name": "小学英语", "nameEn": "Primary School English", "stage": "primary", "disciplines": ["0502"], "prereqCourses": [] },
-    { "id": "english_middle", "name": "初中英语", "nameEn": "Middle School English", "stage": "middle", "disciplines": ["0502"], "prereqCourses": ["english_primary"] },
-    { "id": "english_hs", "name": "高中英语", "nameEn": "High School English", "stage": "high_school", "disciplines": ["0502"], "prereqCourses": ["english_middle"] },
-    { "id": "linguistics", "name": "语言学基础", "nameEn": "Fundamentals of Linguistics", "stage": "undergrad", "disciplines": ["0501"], "prereqCourses": ["chinese_hs", "english_hs"] },
-    { "id": "rhetoric_writing", "name": "修辞与学术写作", "nameEn": "Rhetoric and Academic Writing", "stage": "undergrad", "disciplines": ["0501"], "prereqCourses": ["chinese_hs", "math_hs"] },
-    { "id": "philosophy_intro", "name": "哲学导论", "nameEn": "Introduction to Philosophy", "stage": "undergrad", "disciplines": ["0101"], "prereqCourses": [] },
-    { "id": "logic", "name": "逻辑学", "nameEn": "Logic", "stage": "undergrad", "disciplines": ["0101"], "prereqCourses": [] },
-    { "id": "ethics", "name": "伦理学", "nameEn": "Ethics", "stage": "undergrad", "disciplines": ["0101"], "prereqCourses": ["philosophy_intro"] },
-    { "id": "philosophy_history", "name": "中西哲学史", "nameEn": "History of Chinese and Western Philosophy", "stage": "undergrad", "disciplines": ["0101"], "prereqCourses": ["philosophy_intro"] },
-    { "id": "microeconomics", "name": "微观经济学", "nameEn": "Microeconomics", "stage": "undergrad", "disciplines": ["0201"], "prereqCourses": ["math_hs"] },
-    { "id": "macroeconomics", "name": "宏观经济学", "nameEn": "Macroeconomics", "stage": "undergrad", "disciplines": ["0201"], "prereqCourses": ["microeconomics"] },
-    { "id": "econometrics", "name": "计量经济学", "nameEn": "Econometrics", "stage": "undergrad", "disciplines": ["0201"], "prereqCourses": ["microeconomics", "math_probability"] },
-    { "id": "public_finance", "name": "财政学", "nameEn": "Public Finance", "stage": "undergrad", "disciplines": ["0202"], "prereqCourses": ["macroeconomics"] },
-    { "id": "money_banking", "name": "货币金融学", "nameEn": "Money and Banking", "stage": "undergrad", "disciplines": ["0203"], "prereqCourses": ["macroeconomics"] },
-    { "id": "investment", "name": "证券投资学", "nameEn": "Securities Investment", "stage": "undergrad", "disciplines": ["0203"], "prereqCourses": ["money_banking", "math_probability"] },
-    { "id": "international_trade", "name": "国际贸易学", "nameEn": "International Trade", "stage": "undergrad", "disciplines": ["0204"], "prereqCourses": ["microeconomics", "macroeconomics"] },
-    { "id": "jurisprudence", "name": "法理学", "nameEn": "Jurisprudence", "stage": "undergrad", "disciplines": ["0301"], "prereqCourses": [] },
-    { "id": "constitutional_law", "name": "宪法学", "nameEn": "Constitutional Law", "stage": "undergrad", "disciplines": ["0301"], "prereqCourses": ["jurisprudence"] },
-    { "id": "civil_law", "name": "民法学", "nameEn": "Civil Law", "stage": "undergrad", "disciplines": ["0301"], "prereqCourses": ["jurisprudence"] },
-    { "id": "criminal_law", "name": "刑法学", "nameEn": "Criminal Law", "stage": "undergrad", "disciplines": ["0301"], "prereqCourses": ["jurisprudence"] },
-    { "id": "procedural_law", "name": "诉讼法学", "nameEn": "Procedural Law", "stage": "undergrad", "disciplines": ["0301"], "prereqCourses": ["civil_law", "criminal_law"] },
-    { "id": "political_science", "name": "政治学原理", "nameEn": "Principles of Political Science", "stage": "undergrad", "disciplines": ["0302"], "prereqCourses": [] },
-    { "id": "sociology", "name": "社会学概论", "nameEn": "Introduction to Sociology", "stage": "undergrad", "disciplines": ["0303"], "prereqCourses": [] },
-    { "id": "ethnology", "name": "民族学概论", "nameEn": "Introduction to Ethnology", "stage": "undergrad", "disciplines": ["0304"], "prereqCourses": ["sociology"] },
-    { "id": "marxism_basic", "name": "马克思主义基本原理", "nameEn": "Basic Principles of Marxism", "stage": "undergrad", "disciplines": ["0305"], "prereqCourses": ["political_science"] },
-    { "id": "criminal_investigation", "name": "侦查学", "nameEn": "Criminal Investigation", "stage": "undergrad", "disciplines": ["0306"], "prereqCourses": ["criminal_law", "procedural_law"] },
-    { "id": "pedagogy", "name": "教育学原理", "nameEn": "Principles of Pedagogy", "stage": "undergrad", "disciplines": ["0401"], "prereqCourses": [] },
-    { "id": "educational_psychology", "name": "教育心理学", "nameEn": "Educational Psychology", "stage": "undergrad", "disciplines": ["0401"], "prereqCourses": ["psychology", "pedagogy"] },
-    { "id": "curriculum_theory", "name": "课程与教学论", "nameEn": "Curriculum and Instruction", "stage": "undergrad", "disciplines": ["0401"], "prereqCourses": ["pedagogy"] },
-    { "id": "education_history", "name": "中外教育史", "nameEn": "History of Chinese and Foreign Education", "stage": "undergrad", "disciplines": ["0401"], "prereqCourses": ["pedagogy"] },
-    { "id": "sports_science", "name": "运动生理学", "nameEn": "Exercise Physiology", "stage": "undergrad", "disciplines": ["0402"], "prereqCourses": [] },
-    { "id": "chinese_history", "name": "中国古代史", "nameEn": "Ancient Chinese History", "stage": "undergrad", "disciplines": ["0601"], "prereqCourses": [] },
-    { "id": "world_history", "name": "世界近现代史", "nameEn": "Modern and Contemporary World History", "stage": "undergrad", "disciplines": ["0601"], "prereqCourses": [] },
-    { "id": "historiography", "name": "史学概论", "nameEn": "Introduction to Historiography", "stage": "undergrad", "disciplines": ["0601"], "prereqCourses": [] },
-    { "id": "journalism", "name": "新闻传播学概论", "nameEn": "Introduction to Journalism and Communication", "stage": "undergrad", "disciplines": ["0503"], "prereqCourses": [] },
-    { "id": "management_principles", "name": "管理学原理", "nameEn": "Principles of Management", "stage": "undergrad", "disciplines": ["1201"], "prereqCourses": [] },
-    { "id": "operations_research", "name": "运筹学", "nameEn": "Operations Research", "stage": "undergrad", "disciplines": ["1201"], "prereqCourses": ["math_linear_algebra"] },
-    { "id": "management_information_systems", "name": "管理信息系统", "nameEn": "Management Information Systems", "stage": "undergrad", "disciplines": ["1201"], "prereqCourses": ["cs_database"] },
-    { "id": "accounting", "name": "会计学", "nameEn": "Accounting", "stage": "undergrad", "disciplines": ["1202"], "prereqCourses": ["management_principles"] },
-    { "id": "corporate_finance", "name": "财务管理", "nameEn": "Corporate Finance", "stage": "undergrad", "disciplines": ["1202"], "prereqCourses": ["accounting"] },
-    { "id": "marketing", "name": "市场营销学", "nameEn": "Marketing", "stage": "undergrad", "disciplines": ["1202"], "prereqCourses": ["microeconomics", "management_principles"] },
-    { "id": "human_resources", "name": "人力资源管理", "nameEn": "Human Resource Management", "stage": "undergrad", "disciplines": ["1202"], "prereqCourses": ["management_principles"] },
-    { "id": "strategic_management", "name": "战略管理", "nameEn": "Strategic Management", "stage": "undergrad", "disciplines": ["1202"], "prereqCourses": ["management_principles", "accounting"] },
-    { "id": "agricultural_economics", "name": "农业经济学", "nameEn": "Agricultural Economics", "stage": "undergrad", "disciplines": ["1203"], "prereqCourses": ["microeconomics"] },
-    { "id": "public_administration", "name": "行政管理学", "nameEn": "Public Administration", "stage": "undergrad", "disciplines": ["1204"], "prereqCourses": ["management_principles", "political_science"] },
-    { "id": "public_policy", "name": "公共政策分析", "nameEn": "Public Policy Analysis", "stage": "undergrad", "disciplines": ["1204"], "prereqCourses": ["public_administration"] },
-    { "id": "information_organization", "name": "信息组织与检索", "nameEn": "Information Organisation and Retrieval", "stage": "undergrad", "disciplines": ["1205"], "prereqCourses": ["management_information_systems"] },
-    { "id": "logistics", "name": "物流与供应链管理", "nameEn": "Logistics and Supply Chain Management", "stage": "undergrad", "disciplines": ["1206"], "prereqCourses": ["operations_research", "management_principles"] },
-    { "id": "industrial_engineering", "name": "工业工程基础", "nameEn": "Fundamentals of Industrial Engineering", "stage": "undergrad", "disciplines": ["1207"], "prereqCourses": ["operations_research", "management_principles"] },
-    { "id": "ecommerce", "name": "电子商务概论", "nameEn": "Introduction to E-Commerce", "stage": "undergrad", "disciplines": ["1208"], "prereqCourses": ["management_information_systems", "marketing"] },
-    { "id": "tourism_management", "name": "旅游管理概论", "nameEn": "Introduction to Tourism Management", "stage": "undergrad", "disciplines": ["1209"], "prereqCourses": ["management_principles", "marketing"] },
-    { "id": "art_theory", "name": "艺术概论", "nameEn": "Introduction to Art Theory", "stage": "undergrad", "disciplines": ["1301"], "prereqCourses": ["chinese_history"] },
-    { "id": "music_theory", "name": "基本乐理", "nameEn": "Fundamentals of Music Theory", "stage": "undergrad", "disciplines": ["1302"], "prereqCourses": ["science_primary"] },
-    { "id": "film_theory", "name": "影视艺术概论", "nameEn": "Introduction to Film and Television Art", "stage": "undergrad", "disciplines": ["1303"], "prereqCourses": ["art_theory"] },
-    { "id": "fine_arts", "name": "美术史", "nameEn": "History of Fine Arts", "stage": "undergrad", "disciplines": ["1304"], "prereqCourses": ["art_theory"] },
-    { "id": "design_intro", "name": "设计概论", "nameEn": "Introduction to Design", "stage": "undergrad", "disciplines": ["1305"], "prereqCourses": ["art_theory"] },
-    { "id": "art_primary", "name": "小学艺术", "nameEn": "Primary School Art", "stage": "primary", "disciplines": ["1301", "1302", "1304"], "prereqCourses": [] },
-    { "id": "art_middle", "name": "初中艺术", "nameEn": "Middle School Art", "stage": "middle", "disciplines": ["1301", "1302", "1304"], "prereqCourses": ["art_primary"] },
-    { "id": "art_hs", "name": "高中艺术", "nameEn": "High School Art", "stage": "high_school", "disciplines": ["1301", "1302", "1304"], "prereqCourses": ["art_middle"] },
-    { "id": "info_primary", "name": "小学信息科技", "nameEn": "Primary School Information Technology", "stage": "primary", "disciplines": ["0809"], "prereqCourses": [] },
-    { "id": "info_middle", "name": "初中信息科技", "nameEn": "Middle School Information Technology", "stage": "middle", "disciplines": ["0809"], "prereqCourses": ["info_primary"] },
-    { "id": "info_hs", "name": "高中信息科技", "nameEn": "High School Information Technology", "stage": "high_school", "disciplines": ["0809"], "prereqCourses": ["info_middle"] },
-    { "id": "forestry", "name": "林学", "nameEn": "Forestry", "stage": "undergrad", "disciplines": ["0905"], "prereqCourses": ["agronomy"] },
-    { "id": "animal_science", "name": "动物科学", "nameEn": "Animal Science", "stage": "undergrad", "disciplines": ["0903"], "prereqCourses": ["agronomy"] },
-    { "id": "pharmacy", "name": "药学", "nameEn": "Pharmacy", "stage": "undergrad", "disciplines": ["1007"], "prereqCourses": ["basic_medicine"] },
-    { "id": "statistics", "name": "统计学", "nameEn": "Statistics", "stage": "undergrad", "disciplines": ["0712"], "prereqCourses": ["math_probability"] },
-    { "id": "history_middle", "name": "初中历史", "nameEn": "Middle School History", "stage": "middle", "disciplines": ["0601"], "prereqCourses": [] },
-    { "id": "history_hs", "name": "高中历史", "nameEn": "High School History", "stage": "high_school", "disciplines": ["0601"], "prereqCourses": ["history_middle"] },
-    { "id": "geography_middle", "name": "初中地理", "nameEn": "Middle School Geography", "stage": "middle", "disciplines": ["0705"], "prereqCourses": [] },
-    { "id": "geography_hs", "name": "高中地理", "nameEn": "High School Geography", "stage": "high_school", "disciplines": ["0705"], "prereqCourses": ["geography_middle"] },
-    { "id": "civics_primary", "name": "小学道德与法治", "nameEn": "Primary School Morality and Rule of Law", "stage": "primary", "disciplines": ["0301"], "prereqCourses": [] },
-    { "id": "civics_middle", "name": "初中道德与法治", "nameEn": "Middle School Morality and Rule of Law", "stage": "middle", "disciplines": ["0301"], "prereqCourses": ["civics_primary"] },
-    { "id": "politics_hs", "name": "高中思想政治", "nameEn": "High School Ideology and Politics", "stage": "high_school", "disciplines": ["0302"], "prereqCourses": ["civics_middle"] },
-    { "id": "pe_primary", "name": "小学体育与健康", "nameEn": "Primary School Physical Education and Health", "stage": "primary", "disciplines": ["0402"], "prereqCourses": [] },
-    { "id": "pe_middle", "name": "初中体育与健康", "nameEn": "Middle School Physical Education and Health", "stage": "middle", "disciplines": ["0402"], "prereqCourses": ["pe_primary"] },
-    { "id": "pe_hs", "name": "高中体育与健康", "nameEn": "High School Physical Education and Health", "stage": "high_school", "disciplines": ["0402"], "prereqCourses": ["pe_middle"] }
+    {
+      "id": "math_primary",
+      "name": "小学数学",
+      "nameEn": "Primary School Mathematics",
+      "stage": "primary",
+      "disciplines": [
+        "0701"
+      ],
+      "prereqCourses": [],
+      "desc": "小学阶段的数学课程，围绕数与代数、图形与几何、统计与概率三条线索展开。它从整数、小数、分数的认识与四则运算入手，逐步引入平面图形的周长面积、常见量的测量和简单数据整理，重在建立数感、量感与空间观念，并养成用算式和图示表达数量关系的习惯。"
+    },
+    {
+      "id": "science_primary",
+      "name": "小学科学",
+      "nameEn": "Primary School Science",
+      "stage": "primary",
+      "disciplines": [
+        "0702"
+      ],
+      "prereqCourses": [],
+      "desc": "面向儿童的综合性科学启蒙课程，内容涉及身边的动植物、水与空气、力与运动、光与声、天气与地球等主题。它以观察、提问、动手实验和记录为主要活动形式，训练学生描述现象、比较差异、作出简单解释的能力，养成尊重事实、愿意追问的探究态度。"
+    },
+    {
+      "id": "math_middle",
+      "name": "初中数学",
+      "nameEn": "Middle School Mathematics",
+      "stage": "middle",
+      "disciplines": [
+        "0701"
+      ],
+      "prereqCourses": [
+        "math_primary"
+      ],
+      "desc": "初中阶段的数学课程，把数的范围扩展到有理数与实数，系统引入代数式、方程、不等式与函数，并在几何上完成从直观认识到演绎证明的过渡。它要求学生掌握推理的基本格式，能对图形性质给出理由，同时学会用统计图表和概率初步描述不确定现象。"
+    },
+    {
+      "id": "physics_middle",
+      "name": "初中物理",
+      "nameEn": "Middle School Physics",
+      "stage": "middle",
+      "disciplines": [
+        "0702"
+      ],
+      "prereqCourses": [
+        "science_primary",
+        "math_primary"
+      ],
+      "desc": "初中物理课程以现象观察和实验探究为主线，涵盖声、光、热、电、磁与简单的力与运动。它引导学生使用刻度尺、天平、电流表等工具测量物理量，通过控制变量法寻找规律，初步建立密度、压强、功与能等概念，并学会用公式和图像表达实验结果。"
+    },
+    {
+      "id": "math_hs",
+      "name": "高中数学",
+      "nameEn": "High School Mathematics",
+      "stage": "high_school",
+      "disciplines": [
+        "0701"
+      ],
+      "prereqCourses": [
+        "math_middle"
+      ],
+      "desc": "高中数学课程在初等数学基础上加深抽象程度，内容包括集合与逻辑用语、函数与导数、三角函数、数列、立体几何、解析几何、概率统计与向量。它强调定义的严密性与证明的规范性，也要求把实际问题转化为模型求解，是多数理工与经济类专业共同的基础训练。"
+    },
+    {
+      "id": "physics_hs",
+      "name": "高中物理",
+      "nameEn": "High School Physics",
+      "stage": "high_school",
+      "disciplines": [
+        "0702"
+      ],
+      "prereqCourses": [
+        "physics_middle",
+        "math_hs"
+      ],
+      "desc": "高中物理课程系统建立力、热、电、光与原子物理的知识框架，重点在牛顿运动定律、机械能守恒、电场与磁场、电磁感应和交变电流。它以实验测数据、以图像找规律，要求学生区分理想模型与真实情境，能对多过程问题作出分步分析并估算结果量级。"
+    },
+    {
+      "id": "physics_university",
+      "name": "大学物理",
+      "nameEn": "University Physics",
+      "stage": "undergrad",
+      "disciplines": [
+        "0702"
+      ],
+      "prereqCourses": [
+        "physics_hs",
+        "math_calculus"
+      ],
+      "desc": "大学物理课程面向理工科低年级，用微积分语言重述力学、热学、电磁学、波动光学与近代物理。它强调从实验事实出发建立模型，通过高斯定理、安培环路定理、麦克斯韦方程组等工具处理连续分布问题，并引入相对论与量子概念的实验依据。"
+    },
+    {
+      "id": "chemistry_middle",
+      "name": "初中化学",
+      "nameEn": "Middle School Chemistry",
+      "stage": "middle",
+      "disciplines": [
+        "0703"
+      ],
+      "prereqCourses": [
+        "science_primary",
+        "math_primary"
+      ],
+      "desc": "初中化学课程从物质的基本组成与变化入手，介绍元素、原子、分子、化学式与化学方程式，讨论氧气、水、酸碱盐和常见金属的性质。它以实验为主要认识手段，训练规范操作、现象记录与安全防护，并初步建立质量守恒与微观粒子观。"
+    },
+    {
+      "id": "chemistry_hs",
+      "name": "高中化学",
+      "nameEn": "High School Chemistry",
+      "stage": "high_school",
+      "disciplines": [
+        "0703"
+      ],
+      "prereqCourses": [
+        "chemistry_middle",
+        "math_hs"
+      ],
+      "desc": "高中化学课程在原子结构与元素周期律的基础上，系统讨论化学键、反应速率与平衡、电离与水解、氧化还原和电化学，并延伸到有机物的官能团与反应类型。它要求学生用微粒观和能量观解释现象，能进行定量计算并设计简单的制备与检验方案。"
+    },
+    {
+      "id": "chemistry_university",
+      "name": "大学化学",
+      "nameEn": "University Chemistry",
+      "stage": "undergrad",
+      "disciplines": [
+        "0703"
+      ],
+      "prereqCourses": [
+        "chemistry_hs",
+        "math_calculus"
+      ],
+      "desc": "大学化学课程用热力学与量子化学的观点重整无机与有机知识，内容涵盖化学平衡、溶液、电化学、配合物、反应机理与结构表征。它强调计算的严谨与实验的规范，要求学生能根据谱图推断结构，理解反应条件对产物的影响。"
+    },
+    {
+      "id": "biology_middle",
+      "name": "初中生物",
+      "nameEn": "Middle School Biology",
+      "stage": "middle",
+      "disciplines": [
+        "0710"
+      ],
+      "prereqCourses": [
+        "science_primary"
+      ],
+      "desc": "初中生物课程介绍生物体的结构层次、营养与运输、呼吸与排泄、生殖发育、遗传变异以及生态系统。它以显微镜观察、解剖和野外调查为基本活动，帮助学生建立细胞是生命活动基本单位的观念，理解生物与环境之间相互依存的关系，并学会用观察记录支持自己的判断。"
+    },
+    {
+      "id": "biology_hs",
+      "name": "高中生物",
+      "nameEn": "High School Biology",
+      "stage": "high_school",
+      "disciplines": [
+        "0710"
+      ],
+      "prereqCourses": [
+        "biology_middle",
+        "chemistry_middle"
+      ],
+      "desc": "高中生物课程围绕分子与细胞、遗传与进化、稳态与调节、生物与环境几大板块展开，讲解蛋白质与核酸的结构功能、光合与呼吸的过程、基因的传递规律和种群的数量变化。它要求用实验数据支持结论，并能对遗传系谱和实验结果作出概率推断。"
+    },
+    {
+      "id": "biology_university",
+      "name": "大学生物",
+      "nameEn": "University Biology",
+      "stage": "undergrad",
+      "disciplines": [
+        "0710"
+      ],
+      "prereqCourses": [
+        "biology_hs",
+        "chemistry_university"
+      ],
+      "desc": "大学生物课程从分子、细胞、组织到器官系统逐层展开，内容包括生物大分子的结构与功能、细胞代谢与信号转导、发育与遗传调控、免疫应答和进化机制。它强调实验设计与文献阅读，要求学生能读懂原始研究论文并复述其证据链。"
+    },
+    {
+      "id": "math_calculus",
+      "name": "高等数学",
+      "nameEn": "Calculus",
+      "stage": "undergrad",
+      "disciplines": [
+        "0701"
+      ],
+      "prereqCourses": [
+        "math_hs"
+      ],
+      "desc": "高等数学课程以极限为起点，建立导数、微分与积分的理论和方法，讨论一元与多元函数的连续性与可微性、级数收敛判别以及常微分方程的初等解法。它把几何与物理问题转化为计算，训练学生估计误差、判断收敛并处理含参变量的积分。"
+    },
+    {
+      "id": "discrete_math",
+      "name": "离散数学",
+      "nameEn": "Discrete Mathematics",
+      "stage": "undergrad",
+      "disciplines": [
+        "0701",
+        "0809"
+      ],
+      "prereqCourses": [
+        "math_hs"
+      ],
+      "desc": "离散数学课程研究不连续对象的结构与关系，内容覆盖集合、关系、图论、树、组合计数、递推与数理逻辑。它为算法分析提供语言，要求学生能对图的连通性、匹配与着色问题建模，并用归纳法与反证法写出严格证明。证明题的训练量往往决定最终掌握的程度。"
+    },
+    {
+      "id": "signals_systems",
+      "name": "信号与系统",
+      "nameEn": "Signals and Systems",
+      "stage": "undergrad",
+      "disciplines": [
+        "0701",
+        "0807"
+      ],
+      "prereqCourses": [
+        "math_calculus"
+      ],
+      "desc": "信号与系统课程讨论连续与离散信号的表示，以及线性时不变系统对信号的响应。它引入卷积、傅里叶变换、拉普拉斯变换与 z 变换，用频域方法分析滤波、调制与采样过程，要求学生能判断系统稳定性并解释频谱搬移的物理含义。"
+    },
+    {
+      "id": "mcu",
+      "name": "单片机原理与嵌入式系统",
+      "nameEn": "Microcontroller and Embedded Systems",
+      "stage": "undergrad",
+      "disciplines": [
+        "0807",
+        "0808",
+        "0809"
+      ],
+      "prereqCourses": [
+        "signals_systems"
+      ],
+      "desc": "单片机原理与嵌入式系统课程以微控制器为核心，讲解指令系统、中断与定时器、串行通信、模数转换与低功耗设计。它要求学生读懂器件手册、编写底层驱动程序，并用示波器和逻辑分析仪排查时序问题，完成从电路搭建到程序调试的完整流程。"
+    },
+    {
+      "id": "cs_programming",
+      "name": "程序设计基础",
+      "nameEn": "Introduction to Programming",
+      "stage": "undergrad",
+      "disciplines": [
+        "0809"
+      ],
+      "prereqCourses": [],
+      "desc": "程序设计基础课程以一门通用语言为载体，讲授变量、表达式、分支与循环、函数、数组、指针或引用、结构体以及文件读写。重点在把问题分解为可执行的步骤，养成调试与测试的习惯，并能读懂他人代码中的控制流与数据组织方式。"
+    },
+    {
+      "id": "data_structures",
+      "name": "数据结构与算法",
+      "nameEn": "Data Structures and Algorithms",
+      "stage": "undergrad",
+      "disciplines": [
+        "0809"
+      ],
+      "prereqCourses": [
+        "cs_programming",
+        "discrete_math"
+      ],
+      "desc": "数据结构与算法课程系统讨论线性表、栈与队列、树、图、散列表等结构的存储表示与基本操作，并分析其时间与空间代价。它要求学生根据问题特点选择结构，能手写插入、删除、遍历与查找的实现，并会用渐进记号比较不同方案的优劣。"
+    },
+    {
+      "id": "algorithm_design",
+      "name": "算法设计与分析",
+      "nameEn": "Algorithm Design and Analysis",
+      "stage": "undergrad",
+      "disciplines": [
+        "0809"
+      ],
+      "prereqCourses": [
+        "data_structures"
+      ],
+      "desc": "算法设计与分析课程讲授分治、动态规划、贪心、回溯与分支限界等策略，配合排序、图算法、字符串匹配与网络流等经典问题。它强调正确性证明与复杂度分析，要求学生判断问题属于哪一类，并能针对约束条件调整算法以通过实际规模的数据。"
+    },
+    {
+      "id": "math_linear_algebra",
+      "name": "线性代数",
+      "nameEn": "Linear Algebra",
+      "stage": "undergrad",
+      "disciplines": [
+        "0701"
+      ],
+      "prereqCourses": [
+        "math_hs"
+      ],
+      "desc": "线性代数课程研究向量空间、线性变换与矩阵运算，内容包括行列式、矩阵的秩与初等变换、线性方程组解的结构、特征值与特征向量、二次型与正交变换。它把几何直观与代数计算结合，为数值计算、信号处理与统计分析提供统一语言。"
+    },
+    {
+      "id": "math_probability",
+      "name": "概率论与数理统计",
+      "nameEn": "Probability and Statistics",
+      "stage": "undergrad",
+      "disciplines": [
+        "0701",
+        "0712"
+      ],
+      "prereqCourses": [
+        "math_calculus"
+      ],
+      "desc": "概率论与数理统计课程先建立随机事件、随机变量与分布函数的理论，讨论期望、方差、大数定律与中心极限定理，再转入参数估计、假设检验、方差分析与回归。它要求学生能判断模型适用条件，并解释置信区间与 p 值的实际含义。"
+    },
+    {
+      "id": "cs_architecture",
+      "name": "计算机组成原理",
+      "nameEn": "Computer Organization",
+      "stage": "undergrad",
+      "disciplines": [
+        "0809"
+      ],
+      "prereqCourses": [
+        "cs_programming"
+      ],
+      "desc": "计算机组成原理课程讲解指令系统、运算器、控制器、存储层次与输入输出组织，说明一条指令在硬件上如何取指、译码与执行。它涉及数据通路设计、流水线冒险、缓存一致性与总线时序，要求学生能从性能指标出发权衡成本与速度。"
+    },
+    {
+      "id": "cs_os",
+      "name": "操作系统",
+      "nameEn": "Operating Systems",
+      "stage": "undergrad",
+      "disciplines": [
+        "0809"
+      ],
+      "prereqCourses": [
+        "data_structures",
+        "cs_architecture"
+      ],
+      "desc": "操作系统课程讨论进程与线程、调度、同步与互斥、死锁、内存管理、虚拟存储、文件系统与设备驱动。它以实际内核机制为例说明抽象如何建立，要求学生能分析并发程序的竞态条件，并用信号量或锁写出正确的同步方案。内核代码规模庞大，阅读时需要相当的耐心。"
+    },
+    {
+      "id": "cs_network",
+      "name": "计算机网络",
+      "nameEn": "Computer Networks",
+      "stage": "undergrad",
+      "disciplines": [
+        "0809"
+      ],
+      "prereqCourses": [
+        "cs_os"
+      ],
+      "desc": "计算机网络课程按分层结构讲解物理传输、数据链路、网络层路由、传输层可靠传输与应用层协议，重点在 IP 编址与子网划分、TCP 的拥塞控制与重传机制、HTTP 与 DNS 的工作过程。它要求学生能抓包分析一次完整通信并定位故障环节。"
+    },
+    {
+      "id": "cs_database",
+      "name": "数据库系统",
+      "nameEn": "Database Systems",
+      "stage": "undergrad",
+      "disciplines": [
+        "0809"
+      ],
+      "prereqCourses": [
+        "data_structures"
+      ],
+      "desc": "数据库系统课程讲授关系模型、SQL 查询、关系代数、函数依赖与范式设计，进而讨论索引结构、查询优化、事务的 ACID 性质与并发控制。它要求学生能根据业务需求设计表结构，读懂执行计划，并判断一个事务调度是否可串行化。"
+    },
+    {
+      "id": "cs_compiler",
+      "name": "编译原理",
+      "nameEn": "Compiler Principles",
+      "stage": "undergrad",
+      "disciplines": [
+        "0809"
+      ],
+      "prereqCourses": [
+        "data_structures",
+        "discrete_math"
+      ],
+      "desc": "编译原理课程讲解词法分析、语法分析、语义分析、中间代码生成、优化与目标代码生成，涉及有限自动机、上下文无关文法、语法制导翻译与寄存器分配。学生需动手实现一个能通过测试用例的小型编译器，理解形式语言理论如何落到工程实现。"
+    },
+    {
+      "id": "cs_software_engineering",
+      "name": "软件工程",
+      "nameEn": "Software Engineering",
+      "stage": "undergrad",
+      "disciplines": [
+        "0809"
+      ],
+      "prereqCourses": [
+        "cs_programming"
+      ],
+      "desc": "软件工程课程讨论需求获取、架构设计、模块划分、编码规范、测试策略、版本管理与项目计划，也涉及敏捷开发与DevOps 实践。它强调在多人协作和需求变更的条件下控制复杂度，要求学生能写出可维护的接口文档并组织有效的代码评审。"
+    },
+    {
+      "id": "cs_ai",
+      "name": "人工智能导论",
+      "nameEn": "Introduction to Artificial Intelligence",
+      "stage": "undergrad",
+      "disciplines": [
+        "0809"
+      ],
+      "prereqCourses": [
+        "data_structures",
+        "math_linear_algebra",
+        "math_probability"
+      ],
+      "desc": "人工智能导论课程介绍搜索与博弈、知识表示、概率推理、机器学习与神经网络的基本思路，并讨论自然语言处理、计算机视觉和智能体决策的典型任务。它要求学生理解各类方法的适用前提，能实现简单模型并在数据集上评价效果与局限。"
+    },
+    {
+      "id": "control_theory",
+      "name": "自动控制原理",
+      "nameEn": "Principles of Automatic Control",
+      "stage": "undergrad",
+      "disciplines": [
+        "0808"
+      ],
+      "prereqCourses": [
+        "signals_systems",
+        "math_linear_algebra"
+      ],
+      "desc": "自动控制原理课程以反馈为核心，讲解系统建模、传递函数、时域响应、根轨迹、频域分析与校正装置设计，也涉及状态空间方法。它要求学生判断稳定性与稳态误差，能根据指标选择串联校正环节，并用仿真验证设计结果。实际对象的非线性，常使线性模型只在局部成立。"
+    },
+    {
+      "id": "materials_science",
+      "name": "材料科学基础",
+      "nameEn": "Fundamentals of Materials Science",
+      "stage": "undergrad",
+      "disciplines": [
+        "0804"
+      ],
+      "prereqCourses": [
+        "chemistry_university",
+        "physics_university"
+      ],
+      "desc": "材料科学基础课程讨论晶体结构、缺陷、扩散、相图、凝固与固态相变，说明组织结构如何决定强度、塑性与导电导热性能。它把热力学与动力学结合起来解释相变路径，要求学生能读懂二元相图并推测热处理后的组织形貌。同一牌号的材料，性能也会因工艺波动而分散。"
+    },
+    {
+      "id": "mechanical_engineering",
+      "name": "机械设计基础",
+      "nameEn": "Fundamentals of Mechanical Design",
+      "stage": "undergrad",
+      "disciplines": [
+        "0802"
+      ],
+      "prereqCourses": [
+        "physics_university"
+      ],
+      "desc": "机械设计基础课程讲授机构组成与运动分析、连杆与凸轮设计、齿轮传动、轴与轴承、连接件强度以及公差配合。它要求把载荷分析结果落到零件尺寸与材料选择上，能完成减速器一类部件的方案计算并绘制装配图。装配误差与润滑状态会显著改变实际寿命。"
+    },
+    {
+      "id": "electrical_engineering",
+      "name": "电气工程基础",
+      "nameEn": "Fundamentals of Electrical Engineering",
+      "stage": "undergrad",
+      "disciplines": [
+        "0806"
+      ],
+      "prereqCourses": [
+        "physics_university"
+      ],
+      "desc": "电气工程基础课程覆盖电路分析、磁路与变压器、异步与同步电机、电力电子变换以及电力系统的基本结构。它要求学生掌握相量法与三相电路计算，理解功率因数、效率与温升的关系，并能分析简单供配电方案的安全性。负载突变时，电压与频率的波动需要迅速抑制。"
+    },
+    {
+      "id": "basic_medicine",
+      "name": "基础医学",
+      "nameEn": "Basic Medical Sciences",
+      "stage": "undergrad",
+      "disciplines": [
+        "1001",
+        "1002"
+      ],
+      "prereqCourses": [
+        "biology_university",
+        "chemistry_university"
+      ],
+      "desc": "基础医学课程整合解剖、组织胚胎、生理、生化、病理与免疫等内容，说明人体各系统的正常结构与功能，以及疾病时的形态和代谢改变。它以标本观察、切片辨认和机能实验为训练手段，要求学生把结构、功能与临床表现对应起来。"
+    },
+    {
+      "id": "astronomy",
+      "name": "天文学导论",
+      "nameEn": "Introduction to Astronomy",
+      "stage": "undergrad",
+      "disciplines": [
+        "0704"
+      ],
+      "prereqCourses": [
+        "physics_university"
+      ],
+      "desc": "天文学导论课程介绍天球坐标、时间与历法、望远镜与探测技术，讨论太阳系、恒星结构与演化、星系和宇宙学的基本结论。它强调从光谱和光度数据推断天体物理量的方法，要求学生理解距离测定与红移解释中的不确定性。一次观测往往只能拿到一个波段的信息，结论需多方印证。"
+    },
+    {
+      "id": "earth_science",
+      "name": "地球科学概论",
+      "nameEn": "Introduction to Earth Science",
+      "stage": "undergrad",
+      "disciplines": [
+        "0705"
+      ],
+      "prereqCourses": [
+        "physics_middle",
+        "chemistry_middle"
+      ],
+      "desc": "地球科学概论课程把地球视为由岩石圈、水圈、大气圈和生物圈组成的系统，介绍板块构造、岩石循环、地震与火山、海陆变迁和气候变化。它强调圈层之间的物质与能量交换，要求学生能用时间尺度观点解释地表形态的成因。"
+    },
+    {
+      "id": "chemical_engineering",
+      "name": "化学工程基础",
+      "nameEn": "Fundamentals of Chemical Engineering",
+      "stage": "undergrad",
+      "disciplines": [
+        "0813"
+      ],
+      "prereqCourses": [
+        "chemistry_university",
+        "math_calculus"
+      ],
+      "desc": "化学工程基础课程讲授物料与能量衡算、流体流动、传热、传质与反应器设计，说明实验室反应如何放大为工业装置。它要求学生能画工艺流程、选择单元操作，并分析返混、热点与压降等放大效应带来的问题。开车、停车与异常工况同样考验设计是否周全。"
+    },
+    {
+      "id": "environmental_engineering",
+      "name": "环境工程基础",
+      "nameEn": "Fundamentals of Environmental Engineering",
+      "stage": "undergrad",
+      "disciplines": [
+        "0825"
+      ],
+      "prereqCourses": [
+        "chemistry_university",
+        "biology_university"
+      ],
+      "desc": "环境工程基础课程讨论水体、大气、土壤与固体废物的污染特征，介绍沉淀、过滤、吸附、生物处理与高级氧化的原理和适用条件。它要求学生能根据水质指标选择工艺组合，计算去除率并评估污泥与尾气的二次处置。排放标准趋严，会不断改写工艺路线的选择。"
+    },
+    {
+      "id": "civil_engineering",
+      "name": "土木工程基础",
+      "nameEn": "Fundamentals of Civil Engineering",
+      "stage": "undergrad",
+      "disciplines": [
+        "0810"
+      ],
+      "prereqCourses": [
+        "physics_university",
+        "mechanical_engineering"
+      ],
+      "desc": "土木工程基础课程介绍结构受力体系、荷载取值、梁柱内力计算、地基与基础类型以及施工组织。它要求学生看懂结构施工图，理解强度、刚度与稳定性的区别，并能对简单构件进行配筋估算和变形验算。施工阶段的临时荷载，有时比使用阶段更不利。"
+    },
+    {
+      "id": "agronomy",
+      "name": "农学基础",
+      "nameEn": "Fundamentals of Agronomy",
+      "stage": "undergrad",
+      "disciplines": [
+        "0901",
+        "0903"
+      ],
+      "prereqCourses": [
+        "biology_middle",
+        "chemistry_middle"
+      ],
+      "desc": "农学基础课程讲授作物生长发育规律、光温水分需求、土壤肥力与施肥原理、种植制度与病虫草害防治。它强调田间试验设计，要求学生能设置对照、记录生育期指标，并根据产量构成因素分析限制生产的关键环节。同一品种在不同积温带的表现差异相当明显。"
+    },
+    {
+      "id": "bioengineering",
+      "name": "生物工程基础",
+      "nameEn": "Fundamentals of Bioengineering",
+      "stage": "undergrad",
+      "disciplines": [
+        "0830"
+      ],
+      "prereqCourses": [
+        "biology_university",
+        "chemistry_university"
+      ],
+      "desc": "生物工程基础课程介绍微生物生长动力学、培养基设计、发酵罐操作、灭菌与通气搅拌，以及下游的离心、过滤与层析。它把生物学的选择性与工程的可控性结合起来，要求学生理解染菌风险与放大过程中溶氧不足的成因。发酵过程的在线检测手段，至今仍不够充分。"
+    },
+    {
+      "id": "engineering_mechanics",
+      "name": "工程力学",
+      "nameEn": "Engineering Mechanics",
+      "stage": "undergrad",
+      "disciplines": [
+        "0801"
+      ],
+      "prereqCourses": [
+        "physics_university",
+        "mechanical_engineering"
+      ],
+      "desc": "工程力学课程讨论静力学平衡、杆件内力与应力、梁的弯曲变形、强度理论与压杆稳定，兼及运动学与动力学基础。它要求学生对实际构件作受力简图，计算危险截面，并判断失效可能由强度、刚度还是稳定性不足引起。简化假设是否成立，往往决定计算结果能不能用。"
+    },
+    {
+      "id": "instrumentation",
+      "name": "测控技术与仪器",
+      "nameEn": "Measurement, Control and Instruments",
+      "stage": "undergrad",
+      "disciplines": [
+        "0803"
+      ],
+      "prereqCourses": [
+        "signals_systems",
+        "electrical_engineering"
+      ],
+      "desc": "测控技术与仪器课程讲解传感器原理、测量电路、信号调理、误差理论与数据处理，也涉及虚拟仪器和自动测试系统。它要求学生能设计一个完整测量链路，估计不确定度，并处理温漂、噪声与电磁干扰带来的读数偏差。现场校准比实验室标定更能反映真实偏差。"
+    },
+    {
+      "id": "energy_power",
+      "name": "能源与动力工程",
+      "nameEn": "Energy and Power Engineering",
+      "stage": "undergrad",
+      "disciplines": [
+        "0805"
+      ],
+      "prereqCourses": [
+        "mechanical_engineering",
+        "chemistry_university"
+      ],
+      "desc": "能源与动力工程课程围绕能量转换装置展开，内容包括工程热力学、传热学、流体机械、燃烧与锅炉、汽轮机与制冷循环。它要求学生计算循环效率，分析换热器与叶轮机械的性能，并评价不同发电方式在排放与成本上的差别。"
+    },
+    {
+      "id": "hydraulic_engineering",
+      "name": "水利工程",
+      "nameEn": "Hydraulic Engineering",
+      "stage": "undergrad",
+      "disciplines": [
+        "0811"
+      ],
+      "prereqCourses": [
+        "civil_engineering",
+        "earth_science"
+      ],
+      "desc": "水利工程课程讲授水静力学、水动力学、明渠流、渗流与水文计算，并介绍挡水、泄水、输水建筑物的布置。它要求学生能推求设计洪水、计算渠道过流能力，判断堰流与闸孔出流的流态，并评估冲刷对基础的影响。模型试验与原型观测常被用来校核计算结果。"
+    },
+    {
+      "id": "geomatics_engineering",
+      "name": "测绘工程",
+      "nameEn": "Geomatics Engineering",
+      "stage": "undergrad",
+      "disciplines": [
+        "0812"
+      ],
+      "prereqCourses": [
+        "earth_science",
+        "instrumentation"
+      ],
+      "desc": "测绘工程课程覆盖大地测量、卫星定位、摄影测量、遥感与地图制图，也讲授控制网布设、数据平差与地理信息系统的建库方法。它要求学生掌握仪器操作与外业记录规范，能处理观测值中的粗差并评定成果精度。坐标系统的统一，是多项工程顺利衔接的前提。"
+    },
+    {
+      "id": "geological_engineering",
+      "name": "地质工程",
+      "nameEn": "Geological Engineering",
+      "stage": "undergrad",
+      "disciplines": [
+        "0814"
+      ],
+      "prereqCourses": [
+        "earth_science",
+        "civil_engineering"
+      ],
+      "desc": "地质工程课程讨论岩土体的工程性质、边坡与隧道围岩稳定、地基处理与地质灾害防治，内容涉及钻探取样、原位测试与岩体分级。它要求学生在资料有限的条件下判断场地风险，并选择合适的支护或加固措施。地下水位的季节变化会改变边坡的稳定状况。"
+    },
+    {
+      "id": "mining_engineering",
+      "name": "采矿工程",
+      "nameEn": "Mining Engineering",
+      "stage": "undergrad",
+      "disciplines": [
+        "0815"
+      ],
+      "prereqCourses": [
+        "geological_engineering",
+        "engineering_mechanics"
+      ],
+      "desc": "采矿工程课程介绍矿床开拓、采煤与金属矿采矿方法、采场顶板管理、矿井通风与排水、爆破技术以及矿山安全规程。它要求学生能根据矿体赋存条件选择开采方案，计算生产能力，并识别冒顶、突水与瓦斯积聚的风险。采动引起的地表移动，需要长期设点监测。"
+    },
+    {
+      "id": "textile_engineering",
+      "name": "纺织科学与工程",
+      "nameEn": "Textile Science and Engineering",
+      "stage": "undergrad",
+      "disciplines": [
+        "0816"
+      ],
+      "prereqCourses": [
+        "materials_science",
+        "chemistry_university"
+      ],
+      "desc": "纺织科学与工程课程讲授纤维结构与性能、纺纱与织造原理、针织与非织造工艺、染整化学以及纺织品检测。它要求学生能根据成品用途选择纤维搭配和工艺参数，并用强力、伸长、透气与色牢度等指标评价质量。小批量多品种的生产，对设备柔性提出更高要求。"
+    },
+    {
+      "id": "light_industry",
+      "name": "轻工技术",
+      "nameEn": "Light Industry Technology",
+      "stage": "undergrad",
+      "disciplines": [
+        "0817"
+      ],
+      "prereqCourses": [
+        "chemistry_university"
+      ],
+      "desc": "轻工技术课程涉及造纸、制革、日用化工与包装材料的生产工艺，讨论原料预处理、成型、干燥与后整理中的化学和物理变化。它要求学生理解浆料配比、涂布与压光对成品性能的影响，并关注废水与废气的治理。批次之间的色差与手感差异最难控制。"
+    },
+    {
+      "id": "transportation_engineering",
+      "name": "交通运输工程",
+      "nameEn": "Transportation Engineering",
+      "stage": "undergrad",
+      "disciplines": [
+        "0818"
+      ],
+      "prereqCourses": [
+        "civil_engineering"
+      ],
+      "desc": "交通运输工程课程讲授交通调查与需求预测、道路通行能力、交通流理论、信号配时与公共交通规划，也涉及路基路面结构与轨道工程基础。它要求学生能读取交通量数据、识别瓶颈路段并提出改善方案。大型活动的临时交通组织，是常见的实战题目。"
+    },
+    {
+      "id": "ocean_engineering",
+      "name": "海洋工程",
+      "nameEn": "Ocean Engineering",
+      "stage": "undergrad",
+      "disciplines": [
+        "0819"
+      ],
+      "prereqCourses": [
+        "civil_engineering",
+        "hydraulic_engineering"
+      ],
+      "desc": "海洋工程课程讨论波浪理论、海流与风载荷、浮式结构运动响应、海底管道与立管设计以及平台系泊。它要求学生能估算极端海况下的荷载，判断结构的疲劳寿命，并说明施工窗口与海上作业组织的约束。模型试验的水深限制，使相似律难以完全满足。"
+    },
+    {
+      "id": "aerospace_engineering",
+      "name": "航空航天工程",
+      "nameEn": "Aerospace Engineering",
+      "stage": "undergrad",
+      "disciplines": [
+        "0820"
+      ],
+      "prereqCourses": [
+        "engineering_mechanics",
+        "control_theory"
+      ],
+      "desc": "航空航天工程课程介绍飞行器总体布局、空气动力学、结构强度、推进系统与飞行控制，内容涵盖机翼升力产生、气动加热、发动机循环与轨道力学基础。它要求学生能对总体参数作初步权衡，理解重量与阻力对性能的敏感程度。"
+    },
+    {
+      "id": "weapon_engineering",
+      "name": "兵器工程",
+      "nameEn": "Weapon Engineering",
+      "stage": "undergrad",
+      "disciplines": [
+        "0821"
+      ],
+      "prereqCourses": [
+        "engineering_mechanics",
+        "energy_power"
+      ],
+      "desc": "兵器工程课程讲授弹道学、战斗部与毁伤机理、引信与制导体制、发射装置结构以及武器系统效能评估。它要求学生理解内弹道与外弹道的基本方程，能分析射程、精度与威力的相互制约，并掌握靶场测试的数据处理方法。环境适应性试验往往比理论计算更能暴露问题。"
+    },
+    {
+      "id": "nuclear_engineering",
+      "name": "核工程",
+      "nameEn": "Nuclear Engineering",
+      "stage": "undergrad",
+      "disciplines": [
+        "0822"
+      ],
+      "prereqCourses": [
+        "physics_university",
+        "energy_power"
+      ],
+      "desc": "核工程课程介绍核反应与中子输运、反应堆物理、堆芯传热、核安全与辐射防护，也涉及核燃料循环和废物处理。它要求学生能计算临界条件与剩余反应性，理解多重屏障的设计思想，并熟悉辐射剂量监测的基本方法。公众沟通与应急演练，同技术设计一样重要。"
+    },
+    {
+      "id": "agricultural_engineering",
+      "name": "农业工程",
+      "nameEn": "Agricultural Engineering",
+      "stage": "undergrad",
+      "disciplines": [
+        "0823"
+      ],
+      "prereqCourses": [
+        "agronomy",
+        "mechanical_engineering"
+      ],
+      "desc": "农业工程课程讲授农业机械、灌溉排水、设施环境调控、农产品加工与贮藏装备，也讨论农业水土资源利用和机械化作业组织。它要求学生能根据地块与作物条件选配机具，计算灌水定额，并评价设施内的温湿光调控效果。地块细碎化明显限制了大型机具的效率。"
+    },
+    {
+      "id": "forestry_engineering",
+      "name": "林业工程",
+      "nameEn": "Forestry Engineering",
+      "stage": "undergrad",
+      "disciplines": [
+        "0824"
+      ],
+      "prereqCourses": [
+        "agronomy",
+        "light_industry"
+      ],
+      "desc": "林业工程课程研究木材构造与材性、干燥与防腐、胶合与人造板制造、家具结构设计以及林区采运机械。它要求学生能根据树种和含水率选择干燥基准，判断胶合强度的影响因素，并理解木材加工剩余物的综合利用途径。木材的含水率会随环境湿度缓慢变化。"
+    },
+    {
+      "id": "biomedical_engineering",
+      "name": "生物医学工程",
+      "nameEn": "Biomedical Engineering",
+      "stage": "undergrad",
+      "disciplines": [
+        "0826"
+      ],
+      "prereqCourses": [
+        "basic_medicine",
+        "instrumentation"
+      ],
+      "desc": "生物医学工程课程介绍生物信号与医学成像、生物材料与植入器械、生物力学以及康复工程，讨论心电、脑电的采集与滤波，超声与磁共振的成像原理。它要求学生兼顾工程指标与临床安全，理解器械注册与风险管理的基本要求。"
+    },
+    {
+      "id": "food_science",
+      "name": "食品科学与工程",
+      "nameEn": "Food Science and Engineering",
+      "stage": "undergrad",
+      "disciplines": [
+        "0827"
+      ],
+      "prereqCourses": [
+        "chemistry_university",
+        "biology_university"
+      ],
+      "desc": "食品科学与工程课程讲授食品化学、微生物学、加工工艺与保藏原理，内容包括杀菌、冷冻、干燥、发酵与包装，也涉及食品安全控制体系。它要求学生能分析加工过程中的品质变化，设计货架期试验并判断主要腐败菌来源。配料表与工艺卡，是追溯质量问题的起点。"
+    },
+    {
+      "id": "architecture",
+      "name": "建筑学",
+      "nameEn": "Architecture",
+      "stage": "undergrad",
+      "disciplines": [
+        "0828"
+      ],
+      "prereqCourses": [
+        "civil_engineering"
+      ],
+      "desc": "建筑学课程训练建筑方案设计与表达能力，内容包括空间组织、形式构成、建筑构造、材料运用、建筑物理与中外建筑史。它通过设计课题推进，要求学生从场地条件与使用需求出发，用图纸和模型反复推敲，并兼顾结构可行与法规限制。"
+    },
+    {
+      "id": "safety_engineering",
+      "name": "安全工程",
+      "nameEn": "Safety Engineering",
+      "stage": "undergrad",
+      "disciplines": [
+        "0829"
+      ],
+      "prereqCourses": [
+        "mechanical_engineering",
+        "chemistry_university"
+      ],
+      "desc": "安全工程课程讨论事故致因理论、风险辨识与评价、防火防爆、通风除尘、安全人机工程与应急管理。它要求学生能对工业场所作危险源辨识，计算泄漏与爆炸的影响范围，并据此设计监测报警与疏散方案。安全投入的收益，往往体现为没有发生的事故。"
+    },
+    {
+      "id": "forensic_technology",
+      "name": "刑事科学技术",
+      "nameEn": "Forensic Science and Technology",
+      "stage": "undergrad",
+      "disciplines": [
+        "0831"
+      ],
+      "prereqCourses": [
+        "chemistry_university",
+        "biology_university"
+      ],
+      "desc": "刑事科学技术课程讲授痕迹检验、文件检验、微量物证分析、法医物证与电子数据取证，涉及指纹显现、笔迹鉴定、DNA 分型与现场勘查规范。它要求学生掌握检材提取与保管流程，理解检验结论在证据链中的证明力与局限。"
+    },
+    {
+      "id": "atmospheric_science",
+      "name": "大气科学",
+      "nameEn": "Atmospheric Science",
+      "stage": "undergrad",
+      "disciplines": [
+        "0706"
+      ],
+      "prereqCourses": [
+        "earth_science",
+        "physics_university"
+      ],
+      "desc": "大气科学课程介绍大气热力学、动力气象、云降水物理、天气分析与气候系统，讲解气块抬升、地转平衡、锋面气旋与季风环流的成因。它要求学生能读懂天气图与探空曲线，理解数值预报初值误差如何随时间增长。局地强对流天气的预报，至今仍是难点。"
+    },
+    {
+      "id": "marine_science",
+      "name": "海洋科学",
+      "nameEn": "Marine Science",
+      "stage": "undergrad",
+      "disciplines": [
+        "0707"
+      ],
+      "prereqCourses": [
+        "earth_science",
+        "chemistry_university"
+      ],
+      "desc": "海洋科学课程讲授海水的物理与化学性质、海洋环流、波浪与潮汐、海洋生态与沉积过程，也介绍海洋观测技术。它要求学生能从温盐剖面判断水团来源，解释上升流与渔场的关系，并理解海洋对气候的调节作用。近海与深远海的问题性质差别很大。"
+    },
+    {
+      "id": "geophysics",
+      "name": "地球物理学",
+      "nameEn": "Geophysics",
+      "stage": "undergrad",
+      "disciplines": [
+        "0708"
+      ],
+      "prereqCourses": [
+        "earth_science",
+        "physics_university"
+      ],
+      "desc": "地球物理学课程讨论地震波的传播与震源机制、重力与地磁场、地电与电磁测深以及地球内部结构，也涉及资料处理与反演方法。它要求学生能读取地震记录、识别震相，理解反演结果的分辨率限制和非唯一性。钻井资料常被用来约束反演的结果。"
+    },
+    {
+      "id": "geology",
+      "name": "地质学",
+      "nameEn": "Geology",
+      "stage": "undergrad",
+      "disciplines": [
+        "0709"
+      ],
+      "prereqCourses": [
+        "earth_science",
+        "chemistry_university"
+      ],
+      "desc": "地质学课程介绍矿物岩石、地层与地质年代、构造运动、岩浆与变质作用以及矿床成因，配合野外剖面观察和地质图判读。它要求学生能描述岩性、测量产状、恢复地质事件顺序，并据此推测区域构造演化历史。同一套地层在不同地区的厚度可以相差数倍。"
+    },
+    {
+      "id": "psychology",
+      "name": "心理学",
+      "nameEn": "Psychology",
+      "stage": "undergrad",
+      "disciplines": [
+        "0711"
+      ],
+      "prereqCourses": [
+        "basic_medicine",
+        "math_probability"
+      ],
+      "desc": "心理学课程介绍感知觉、注意与记忆、思维与语言、情绪动机、人格与个体差异，以及发展、社会与异常心理的主要发现。它强调实验设计与统计推断，要求学生能辨别相关与因果，读懂心理测量量表并解释其信效度。样本的代表性，决定了结论能推广到什么范围。"
+    },
+    {
+      "id": "stomatology",
+      "name": "口腔医学",
+      "nameEn": "Stomatology",
+      "stage": "undergrad",
+      "disciplines": [
+        "1003"
+      ],
+      "prereqCourses": [
+        "basic_medicine"
+      ],
+      "desc": "口腔医学课程讲授牙体牙髓病、牙周病、口腔黏膜病、口腔颌面外科、修复与正畸学，训练口腔检查、影像判读与基本操作。它要求学生掌握龋病的分层治疗原则，理解种植与修复的适应证，并重视交叉感染的控制。患者的口腔卫生习惯直接影响远期疗效。"
+    },
+    {
+      "id": "public_health",
+      "name": "公共卫生与预防医学",
+      "nameEn": "Public Health and Preventive Medicine",
+      "stage": "undergrad",
+      "disciplines": [
+        "1004"
+      ],
+      "prereqCourses": [
+        "basic_medicine",
+        "math_probability"
+      ],
+      "desc": "公共卫生与预防医学课程讲授流行病学、卫生统计、环境卫生、职业卫生、营养与食品卫生以及卫生政策，训练疾病监测、暴发调查与健康教育。它要求学生能计算发病率与归因危险度，判断研究设计中的偏倚来源。监测数据的质量取决于报告系统的完整性。"
+    },
+    {
+      "id": "tcm",
+      "name": "中医学基础",
+      "nameEn": "Fundamentals of Traditional Chinese Medicine",
+      "stage": "undergrad",
+      "disciplines": [
+        "1005"
+      ],
+      "prereqCourses": [
+        "basic_medicine"
+      ],
+      "desc": "中医学基础课程介绍阴阳五行、藏象、经络、气血津液与病因病机等理论，讲解望闻问切四诊与八纲辨证的方法。它要求学生能把症状归纳为证候，理解同病异治与异病同治的思路，并熟悉常用方剂的配伍原则。脉象与舌象的判断，需要长期临证积累。"
+    },
+    {
+      "id": "tcm_pharmacy",
+      "name": "中药学",
+      "nameEn": "Traditional Chinese Pharmacy",
+      "stage": "undergrad",
+      "disciplines": [
+        "1008"
+      ],
+      "prereqCourses": [
+        "tcm",
+        "chemistry_university"
+      ],
+      "desc": "中药学课程讲授中药的来源与鉴定、性味归经、功效分类、炮制方法以及配伍禁忌，介绍解表、清热、补益等各类药物的代表品种。它要求学生能辨认常用药材性状，说明炮制对毒性与药效的影响，并理解方剂中的君臣佐使关系。"
+    },
+    {
+      "id": "forensic_medicine",
+      "name": "法医学",
+      "nameEn": "Forensic Medicine",
+      "stage": "undergrad",
+      "disciplines": [
+        "1009"
+      ],
+      "prereqCourses": [
+        "basic_medicine"
+      ],
+      "desc": "法医学课程讲授死亡与尸体现象、机械性损伤、窒息与中毒、法医物证与亲缘鉴定、精神障碍评定，也涉及医疗纠纷的鉴定要点。它要求学生能推断死亡时间与致伤物，规范记录检验所见，并理解鉴定意见在诉讼中的证据地位。"
+    },
+    {
+      "id": "medical_technology",
+      "name": "医学检验技术",
+      "nameEn": "Medical Laboratory Technology",
+      "stage": "undergrad",
+      "disciplines": [
+        "1010"
+      ],
+      "prereqCourses": [
+        "basic_medicine",
+        "chemistry_university"
+      ],
+      "desc": "医学检验技术课程讲授临床检验、生化检验、免疫检验、微生物检验与血液学检验的原理和操作，内容包括标本处理、质量控制与结果审核。它要求学生能识别溶血、脂血等干扰因素，判断室内质控是否在控。危急值的及时报告，是检验科的重要职责。"
+    },
+    {
+      "id": "nursing",
+      "name": "护理学",
+      "nameEn": "Nursing",
+      "stage": "undergrad",
+      "disciplines": [
+        "1011"
+      ],
+      "prereqCourses": [
+        "basic_medicine"
+      ],
+      "desc": "护理学课程讲授基础护理技术、健康评估、内外妇儿护理与急危重症护理，训练生命体征监测、给药、输液、伤口换药与急救配合。它要求学生能完成护理评估与记录，识别病情变化的早期征象，并与患者及家属有效沟通。交接班时的信息遗漏，常是差错的源头。"
+    },
+    {
+      "id": "conservation",
+      "name": "生态保护",
+      "nameEn": "Ecological Conservation",
+      "stage": "undergrad",
+      "disciplines": [
+        "0902"
+      ],
+      "prereqCourses": [
+        "agronomy",
+        "environmental_engineering"
+      ],
+      "desc": "生态保护课程讨论生物多样性成因与丧失机制、种群与群落动态、生态系统服务、自然保护区规划与恢复生态学。它要求学生能设计物种调查方案，评估生境破碎化的影响，并在保护目标与当地生计之间提出可行的协调方案。保护成效的评估，往往滞后于干预多年。"
+    },
+    {
+      "id": "veterinary_medicine",
+      "name": "动物医学",
+      "nameEn": "Veterinary Medicine",
+      "stage": "undergrad",
+      "disciplines": [
+        "0904"
+      ],
+      "prereqCourses": [
+        "agronomy",
+        "basic_medicine"
+      ],
+      "desc": "动物医学课程讲授动物解剖、生理、病理、药理、传染病与寄生虫病，训练临床检查、实验室诊断与外科基本操作。它要求学生能根据症状列出鉴别诊断，理解疫苗免疫程序，并认识人畜共患病对公共卫生的威胁。养殖场的生物安全措施，比治疗更能降低成本。"
+    },
+    {
+      "id": "fishery",
+      "name": "水产养殖",
+      "nameEn": "Fishery and Aquaculture",
+      "stage": "undergrad",
+      "disciplines": [
+        "0906"
+      ],
+      "prereqCourses": [
+        "agronomy",
+        "environmental_engineering"
+      ],
+      "desc": "水产养殖课程讲授养殖水体的理化因子、鱼虾蟹的生物学特性、苗种繁育、饲料营养、病害防治与养殖工程。它要求学生能设计池塘或网箱养殖方案，判断溶氧与氨氮的临界水平，并控制放养密度与投喂量。养殖尾水的处理，正成为新的硬性要求。"
+    },
+    {
+      "id": "grassland_science",
+      "name": "草学",
+      "nameEn": "Grassland Science",
+      "stage": "undergrad",
+      "disciplines": [
+        "0907"
+      ],
+      "prereqCourses": [
+        "agronomy"
+      ],
+      "desc": "草学课程介绍草地类型与分布、牧草栽培与育种、放牧管理与草产品加工，也讨论退化草地的修复与草坪建植养护。它要求学生能估算草地生产力与载畜量，识别主要牧草种类，并理解不同放牧强度对群落的影响。草地的地下生物量常被低估。"
+    },
+    {
+      "id": "integrated_medicine",
+      "name": "中西医结合医学",
+      "nameEn": "Integrated Chinese and Western Medicine",
+      "stage": "undergrad",
+      "disciplines": [
+        "1006"
+      ],
+      "prereqCourses": [
+        "tcm",
+        "basic_medicine"
+      ],
+      "desc": "中西医结合医学课程在同一框架下讲授中医辨证与西医诊断，讨论两者在常见病、慢性病和急症中的配合方式，也介绍中药药理与证候研究的方法。它要求学生能同时写出中医证候与西医诊断，并说明联合用药的依据与风险。疗效评价需要更长的观察周期。"
+    },
+    {
+      "id": "optimization",
+      "name": "最优化理论与方法",
+      "nameEn": "Optimization Theory and Methods",
+      "stage": "undergrad",
+      "disciplines": [
+        "0701"
+      ],
+      "prereqCourses": [
+        "math_calculus",
+        "math_linear_algebra"
+      ],
+      "desc": "最优化理论与方法课程讲授线性规划、单纯形法、对偶理论、整数规划、非线性规划与动态规划，讨论凸性、KKT 条件与收敛性。它要求学生能把实际问题写成标准形式，判断解的性质，并选择合适的算法与求解器。大规模问题的求解，往往依赖启发式方法。"
+    },
+    {
+      "id": "cs_graphics",
+      "name": "计算机图形学",
+      "nameEn": "Computer Graphics",
+      "stage": "undergrad",
+      "disciplines": [
+        "0809"
+      ],
+      "prereqCourses": [
+        "data_structures",
+        "math_linear_algebra"
+      ],
+      "desc": "计算机图形学课程讨论图形表示、几何变换、投影与裁剪、光照模型、纹理映射与真实感渲染，也涉及曲线曲面和动画基础。它要求学生理解渲染管线各阶段的作用，能实现简单的光栅化程序并分析走样与锯齿的成因。硬件性能的提升，不断改变渲染算法的取舍。"
+    },
+    {
+      "id": "cs_image_processing",
+      "name": "数字图像处理",
+      "nameEn": "Digital Image Processing",
+      "stage": "undergrad",
+      "disciplines": [
+        "0809",
+        "0807"
+      ],
+      "prereqCourses": [
+        "signals_systems"
+      ],
+      "desc": "数字图像处理课程讲授图像采样与量化、直方图变换、空间滤波、频域处理、边缘检测、形态学操作与图像分割。它要求学生能针对噪声类型选择滤波方法，理解卷积核的作用，并用客观指标评价增强与压缩的效果。彩色空间的转换会带来额外的量化误差。"
+    },
+    {
+      "id": "cs_distributed",
+      "name": "分布式系统与云计算",
+      "nameEn": "Distributed Systems and Cloud Computing",
+      "stage": "undergrad",
+      "disciplines": [
+        "0809"
+      ],
+      "prereqCourses": [
+        "cs_os",
+        "cs_network"
+      ],
+      "desc": "分布式系统与云计算课程讨论进程通信、一致性与共识、复制与分区、容错与故障恢复，也介绍虚拟化、容器编排与云服务模型。它要求学生理解 CAP 权衡的实际含义，能分析一个分布式方案在网络分区时的行为。时钟不同步，使事件顺序难以唯一确定。"
+    },
+    {
+      "id": "cs_hpc",
+      "name": "高性能计算与并行程序",
+      "nameEn": "High Performance Computing",
+      "stage": "undergrad",
+      "disciplines": [
+        "0809"
+      ],
+      "prereqCourses": [
+        "cs_architecture",
+        "cs_os"
+      ],
+      "desc": "高性能计算与并行程序课程讲授并行体系结构、共享内存与消息传递编程、任务划分、负载均衡与性能分析，涉及 OpenMP、MPI 与 GPU 加速。它要求学生能测量加速比与效率，定位串行瓶颈并解释通信开销的影响。访存模式对实际性能的影响，常超过浮点算力。"
+    },
+    {
+      "id": "cryptography",
+      "name": "密码学与信息安全",
+      "nameEn": "Cryptography and Information Security",
+      "stage": "undergrad",
+      "disciplines": [
+        "0809"
+      ],
+      "prereqCourses": [
+        "discrete_math",
+        "cs_network"
+      ],
+      "desc": "密码学与信息安全课程讲授对称加密、公钥体制、哈希函数、消息认证、数字签名与密钥管理，也讨论身份认证、访问控制和安全协议。它要求学生理解计算安全与信息论安全的区别，能分析协议中的重放与中间人攻击。密钥的生命周期管理，比算法选择更容易出错。"
+    },
+    {
+      "id": "cs_hci",
+      "name": "人机交互",
+      "nameEn": "Human-Computer Interaction",
+      "stage": "undergrad",
+      "disciplines": [
+        "0809"
+      ],
+      "prereqCourses": [
+        "cs_software_engineering",
+        "psychology"
+      ],
+      "desc": "人机交互课程研究用户如何理解和使用交互系统，内容包括交互设计原则、认知负荷、可用性评估、原型制作与用户测试。它要求学生能设计访谈与任务实验，记录操作路径与错误率，并据此提出界面改进方案。可用性测试的样本量不大，但任务设计必须贴近真实。"
+    },
+    {
+      "id": "robotics",
+      "name": "机器人学",
+      "nameEn": "Robotics",
+      "stage": "undergrad",
+      "disciplines": [
+        "0808"
+      ],
+      "prereqCourses": [
+        "control_theory",
+        "engineering_mechanics"
+      ],
+      "desc": "机器人学课程讲授空间变换与运动学、雅可比矩阵、轨迹规划、动力学建模以及关节控制与传感器融合。它要求学生能推导机械臂的正逆解，分析奇异位形，并为移动机器人设计避障与定位方案。标定误差会沿运动链累积到末端位置。"
+    },
+    {
+      "id": "quantum_info",
+      "name": "量子信息与量子计算",
+      "nameEn": "Quantum Information and Computing",
+      "stage": "undergrad",
+      "disciplines": [
+        "0807"
+      ],
+      "prereqCourses": [
+        "physics_university",
+        "math_linear_algebra"
+      ],
+      "desc": "量子信息与量子计算课程介绍量子比特、叠加与纠缠、量子门与线路、量子算法以及量子纠错，也讨论量子密钥分发与退相干。它要求学生理解测量假设的含义，能分析典型算法的加速来源，并判断实验实现的难点。目前可用的量子比特，仍受噪声严重限制。"
+    },
+    {
+      "id": "communication_theory",
+      "name": "通信原理",
+      "nameEn": "Principles of Communications",
+      "stage": "undergrad",
+      "disciplines": [
+        "0807"
+      ],
+      "prereqCourses": [
+        "signals_systems",
+        "math_probability"
+      ],
+      "desc": "通信原理课程讲授模拟与数字调制、抽样定理、量化与编码、基带传输、信道容量与差错控制，也涉及扩频与多址技术。它要求学生能计算带宽与信噪比，绘制星座图，并分析误码率随信噪比变化的趋势。信道模型的选择，直接决定系统设计的保守程度。"
+    },
+    {
+      "id": "dsp",
+      "name": "数字信号处理",
+      "nameEn": "Digital Signal Processing",
+      "stage": "undergrad",
+      "disciplines": [
+        "0807"
+      ],
+      "prereqCourses": [
+        "signals_systems"
+      ],
+      "desc": "数字信号处理课程讨论离散时间信号与系统、z 变换、离散傅里叶变换与快速算法、数字滤波器设计与有限字长效应。它要求学生能设计低通与带通滤波器，分析频谱泄漏与栅栏效应，并用窗函数改善旁瓣。定点实现的溢出问题，需在设计中提前预留裕量。"
+    },
+    {
+      "id": "em_field_wave",
+      "name": "电磁场与电磁波",
+      "nameEn": "Electromagnetic Fields and Waves",
+      "stage": "undergrad",
+      "disciplines": [
+        "0807"
+      ],
+      "prereqCourses": [
+        "physics_university",
+        "math_calculus"
+      ],
+      "desc": "电磁场与电磁波课程从矢量分析与静电场入手，讲授恒定电流场、静磁场、时变电磁场与麦克斯韦方程组，进而讨论平面波的传播、反射、折射与导行波。它要求学生能计算边界条件，理解趋肤效应与极化现象。近场与远场的处理方法并不相同。"
+    },
+    {
+      "id": "ic_design",
+      "name": "集成电路设计",
+      "nameEn": "Integrated Circuit Design",
+      "stage": "undergrad",
+      "disciplines": [
+        "0807"
+      ],
+      "prereqCourses": [
+        "electrical_engineering",
+        "materials_science"
+      ],
+      "desc": "集成电路设计课程讲授器件模型、CMOS 反相器与逻辑门、时序与功耗分析、版图设计与验证流程，也涉及模拟电路的基本单元。它要求学生理解建立时间与保持时间的约束，能读懂工艺库文件并判断电路的噪声容限。工艺角的变化，要求电路在极端条件下仍能工作。"
+    },
+    {
+      "id": "microwave_antenna",
+      "name": "微波技术与天线",
+      "nameEn": "Microwave Technology and Antennas",
+      "stage": "undergrad",
+      "disciplines": [
+        "0807"
+      ],
+      "prereqCourses": [
+        "em_field_wave"
+      ],
+      "desc": "微波技术与天线课程讨论传输线理论、阻抗匹配、微波网络参数、谐振腔与各类天线的辐射特性，内容包括偶极子、阵列与微带天线。它要求学生能计算驻波比与回波损耗，理解增益、方向图与带宽之间的制约。测量暗室的条件限制了天线测试的精度。"
+    },
+    {
+      "id": "optoelectronics",
+      "name": "光电子技术",
+      "nameEn": "Optoelectronic Technology",
+      "stage": "undergrad",
+      "disciplines": [
+        "0807"
+      ],
+      "prereqCourses": [
+        "em_field_wave",
+        "physics_university"
+      ],
+      "desc": "光电子技术课程讲授光的电磁理论、半导体发光与探测、激光原理、光纤传输与光电调制，也介绍显示与光伏器件。它要求学生理解能带结构与发光波长的关系，能分析耦合损耗与响应速度的限制因素。封装与散热往往决定器件的实际寿命。"
+    },
+    {
+      "id": "numerical_analysis",
+      "name": "数值分析",
+      "nameEn": "Numerical Analysis",
+      "stage": "undergrad",
+      "disciplines": [
+        "0701"
+      ],
+      "prereqCourses": [
+        "math_calculus",
+        "math_linear_algebra"
+      ],
+      "desc": "数值分析课程讨论插值与逼近、数值积分、线性方程组与特征值的迭代解法、非线性方程求根以及常微分方程的数值方法。它要求学生分析截断误差与舍入误差，判断算法的收敛阶与稳定性，并解释病态问题为何放大扰动。同一算法在不同问题上的表现可能相差很大。"
+    },
+    {
+      "id": "complex_analysis",
+      "name": "复变函数与积分变换",
+      "nameEn": "Complex Analysis and Integral Transforms",
+      "stage": "undergrad",
+      "disciplines": [
+        "0701"
+      ],
+      "prereqCourses": [
+        "math_calculus"
+      ],
+      "desc": "复变函数与积分变换课程讲授复数与复变函数、解析性、柯西积分定理与留数定理，进而讨论级数展开、共形映射以及傅里叶与拉普拉斯变换。它要求学生能用留数计算实积分，理解解析函数在物理场问题中的作用。多值函数的分支选择需要谨慎处理。"
+    },
+    {
+      "id": "theoretical_mechanics",
+      "name": "理论力学",
+      "nameEn": "Theoretical Mechanics",
+      "stage": "undergrad",
+      "disciplines": [
+        "0702"
+      ],
+      "prereqCourses": [
+        "physics_university",
+        "math_calculus"
+      ],
+      "desc": "理论力学课程用矢量与分析方法研究质点与刚体的平衡和运动，内容包括静力学、运动学、动力学普遍定理、拉格朗日方程与碰撞。它要求学生建立力学模型，选择广义坐标，并判断约束反力与惯性力的处理方式。虚功原理可以把平衡问题化为标量运算。"
+    },
+    {
+      "id": "quantum_mechanics",
+      "name": "量子力学",
+      "nameEn": "Quantum Mechanics",
+      "stage": "undergrad",
+      "disciplines": [
+        "0702"
+      ],
+      "prereqCourses": [
+        "physics_university",
+        "math_linear_algebra"
+      ],
+      "desc": "量子力学课程讲授波函数与薛定谔方程、算符与测量、一维势场问题、角动量与自旋、微扰论与变分法，也讨论全同粒子。它要求学生能求解典型势阱的能级，理解不确定关系的来源，并解释光谱与跃迁的选择定则。经典对应与量子修正的边界，是理解的关键。"
+    },
+    {
+      "id": "clinical_medicine",
+      "name": "临床医学",
+      "nameEn": "Clinical Medicine",
+      "stage": "undergrad",
+      "disciplines": [
+        "1002"
+      ],
+      "prereqCourses": [
+        "basic_medicine"
+      ],
+      "desc": "临床医学课程整合诊断学与内、外、妇、儿等各科内容，讲授症状鉴别、体格检查、辅助检查判读与治疗原则，也训练病历书写和临床思维。它要求学生在具体病例中提出诊断假设，按可能性排序并说明验证路径。随访资料常比入院时的检查更能说明问题。"
+    },
+    {
+      "id": "chinese_primary",
+      "name": "小学语文",
+      "nameEn": "Primary School Chinese",
+      "stage": "primary",
+      "disciplines": [
+        "0501"
+      ],
+      "prereqCourses": [],
+      "desc": "小学语文课程以识字写字、阅读、习作与口语交际为主线，通过课文学习积累词汇、理解表达方法，并逐步学会写段落和完整篇章。它重视朗读与默读的习惯养成，也引导学生在日常交流中把话说清楚、把事说明白。书写姿势与笔顺的纠正要尽早进行。"
+    },
+    {
+      "id": "chinese_middle",
+      "name": "初中语文",
+      "nameEn": "Middle School Chinese",
+      "stage": "middle",
+      "disciplines": [
+        "0501"
+      ],
+      "prereqCourses": [
+        "chinese_primary"
+      ],
+      "desc": "初中语文课程在小学基础上扩大阅读量与文体范围，讲授记叙、说明、议论、诗歌与文言文，训练概括内容、分析形象、品味语言和撰写短评。它要求学生能理清文章思路，辨析常见修辞，并写出结构完整的作文。名著阅读需要配合批注与摘抄。"
+    },
+    {
+      "id": "chinese_hs",
+      "name": "高中语文",
+      "nameEn": "High School Chinese",
+      "stage": "high_school",
+      "disciplines": [
+        "0501"
+      ],
+      "prereqCourses": [
+        "chinese_middle"
+      ],
+      "desc": "高中语文课程以文学作品阅读、论述类文本分析、文言文阅读和写作训练为主体，涉及诗歌鉴赏、散文与小说解读以及思辨性表达。它要求学生能分析论证结构与语言风格，独立完成材料作文，并在文言实词与句式上形成系统积累。"
+    },
+    {
+      "id": "english_primary",
+      "name": "小学英语",
+      "nameEn": "Primary School English",
+      "stage": "primary",
+      "disciplines": [
+        "0502"
+      ],
+      "prereqCourses": [],
+      "desc": "小学英语课程以听说为先，围绕问候、家庭、学校、颜色、食物等日常话题积累基础词汇和常用句型，通过歌谣、游戏与情景对话练习发音和语调。它重视字母与拼读规则的启蒙，帮助学生建立初步的语感和交流意愿。语音输入的量不足，会影响拼读能力的发展。"
+    },
+    {
+      "id": "english_middle",
+      "name": "初中英语",
+      "nameEn": "Middle School English",
+      "stage": "middle",
+      "disciplines": [
+        "0502"
+      ],
+      "prereqCourses": [
+        "english_primary"
+      ],
+      "desc": "初中英语课程系统讲解时态、语态、从句与非谓语等语法项目，扩大词汇量并训练听、说、读、写四项技能，内容包括日常对话、短文阅读与简单写作。它要求学生能读懂通知与短文，用英语描述经历并表达基本观点。语法讲解需与语篇理解结合才有意义。"
+    },
+    {
+      "id": "english_hs",
+      "name": "高中英语",
+      "nameEn": "High School English",
+      "stage": "high_school",
+      "disciplines": [
+        "0502"
+      ],
+      "prereqCourses": [
+        "english_middle"
+      ],
+      "desc": "高中英语课程在语法体系上补齐虚拟语气、倒装与强调等难点，扩大词汇并引入较长篇幅的说明文、议论文与文学作品。它要求学生在阅读中推断词义与作者态度，能写应用文和议论文，并在听力中抓取关键信息。长难句的分析能力直接影响阅读速度。"
+    },
+    {
+      "id": "linguistics",
+      "name": "语言学基础",
+      "nameEn": "Fundamentals of Linguistics",
+      "stage": "undergrad",
+      "disciplines": [
+        "0501"
+      ],
+      "prereqCourses": [
+        "chinese_hs",
+        "english_hs"
+      ],
+      "desc": "语言学基础课程介绍语音、音系、形态、句法、语义与语用六个层面的分析方法，讨论语言的系统性、组合与聚合关系以及语言变异。它要求学生能用国际音标转写、切分语素、画出句法树，并辨析预设与蕴含的区别。语料库为直觉判断提供了可检验的依据。"
+    },
+    {
+      "id": "rhetoric_writing",
+      "name": "修辞与学术写作",
+      "nameEn": "Rhetoric and Academic Writing",
+      "stage": "undergrad",
+      "disciplines": [
+        "0501"
+      ],
+      "prereqCourses": [
+        "chinese_hs",
+        "math_hs"
+      ],
+      "desc": "修辞与学术写作课程讲授论证结构、材料组织、段落衔接、语体选择和引文规范，也讨论比喻、排比、反讽等修辞手段的效果。它要求学生能写出有明确论点的文章，识别逻辑谬误，并按学术规范标注参考文献。修改往往比初稿更能提高文章质量。"
+    },
+    {
+      "id": "philosophy_intro",
+      "name": "哲学导论",
+      "nameEn": "Introduction to Philosophy",
+      "stage": "undergrad",
+      "disciplines": [
+        "0101"
+      ],
+      "prereqCourses": [],
+      "desc": "哲学导论课程围绕存在、知识、心灵、自由、正义与美等基本问题展开，介绍柏拉图以来的主要立场和论证方式。它通过精读原著片段训练概念分析与论证评估，要求学生能复述一个论证的前提与结论，并指出其中的隐含假设。"
+    },
+    {
+      "id": "logic",
+      "name": "逻辑学",
+      "nameEn": "Logic",
+      "stage": "undergrad",
+      "disciplines": [
+        "0101"
+      ],
+      "prereqCourses": [],
+      "desc": "逻辑学课程讲授命题逻辑与谓词逻辑的语法和语义、真值表与自然演绎、量词与辖域、形式化翻译以及常见谬误。它要求学生能判断推理的有效性，构造反模型反驳错误论证，并理解完全性与可靠性定理的含义。自然语言的歧义是形式化的主要障碍。"
+    },
+    {
+      "id": "ethics",
+      "name": "伦理学",
+      "nameEn": "Ethics",
+      "stage": "undergrad",
+      "disciplines": [
+        "0101"
+      ],
+      "prereqCourses": [
+        "philosophy_intro"
+      ],
+      "desc": "伦理学课程讨论功利主义、义务论、德性伦理与契约论等规范理论，分析善恶、义务、责任与自由意志的关系，也涉及应用伦理中的生命、环境与商业议题。它要求学生对具体案例给出理由充分的判断，并回应相反立场。道德直觉与理论结论的冲突，常是讨论的起点。"
+    },
+    {
+      "id": "philosophy_history",
+      "name": "中西哲学史",
+      "nameEn": "History of Chinese and Western Philosophy",
+      "stage": "undergrad",
+      "disciplines": [
+        "0101"
+      ],
+      "prereqCourses": [
+        "philosophy_intro"
+      ],
+      "desc": "中西哲学史课程按时代顺序梳理先秦诸子、宋明理学与古希腊、近代德国哲学等主要流派，讲解核心概念与论证脉络。它要求学生能比较不同传统的提问方式，读懂原著关键段落，并说明一个观点在思想史中的位置。原著的译本差异会影响概念的理解。"
+    },
+    {
+      "id": "microeconomics",
+      "name": "微观经济学",
+      "nameEn": "Microeconomics",
+      "stage": "undergrad",
+      "disciplines": [
+        "0201"
+      ],
+      "prereqCourses": [
+        "math_hs"
+      ],
+      "desc": "微观经济学课程讲授消费者选择、厂商生产与成本、完全竞争与垄断、博弈论初步以及一般均衡与福利分析。它要求学生能求解效用最大化与成本最小化问题，判断价格管制的福利后果，并分析策略互动中的纳什均衡。模型的结论对偏好假设相当敏感。"
+    },
+    {
+      "id": "macroeconomics",
+      "name": "宏观经济学",
+      "nameEn": "Macroeconomics",
+      "stage": "undergrad",
+      "disciplines": [
+        "0201"
+      ],
+      "prereqCourses": [
+        "microeconomics"
+      ],
+      "desc": "宏观经济学课程讨论国民收入核算、总需求与总供给、消费与投资函数、货币与财政政策、通货膨胀与失业以及经济增长模型。它要求学生能读懂统计口径，分析政策冲击的短期与长期效应，并比较不同学派的解释分歧。数据修订会使同一时期的判断发生变化。"
+    },
+    {
+      "id": "econometrics",
+      "name": "计量经济学",
+      "nameEn": "Econometrics",
+      "stage": "undergrad",
+      "disciplines": [
+        "0201"
+      ],
+      "prereqCourses": [
+        "microeconomics",
+        "math_probability"
+      ],
+      "desc": "计量经济学课程讲授线性回归、最小二乘估计、假设检验、异方差与自相关处理、工具变量与面板数据方法。它要求学生能设定模型、解释系数含义，判断内生性来源，并用稳健标准误修正推断结果。遗漏变量是实证研究最常见的威胁。"
+    },
+    {
+      "id": "public_finance",
+      "name": "财政学",
+      "nameEn": "Public Finance",
+      "stage": "undergrad",
+      "disciplines": [
+        "0202"
+      ],
+      "prereqCourses": [
+        "macroeconomics"
+      ],
+      "desc": "财政学课程讨论公共品、外部性、税收归宿与超额负担、公共支出项目评估以及政府间财政关系。它要求学生能分析一项税收对价格和数量的影响，计算成本收益比，并评价转移支付方案的公平与效率后果。地方财政的收支结构差异很大。"
+    },
+    {
+      "id": "money_banking",
+      "name": "货币金融学",
+      "nameEn": "Money and Banking",
+      "stage": "undergrad",
+      "disciplines": [
+        "0203"
+      ],
+      "prereqCourses": [
+        "macroeconomics"
+      ],
+      "desc": "货币金融学课程讲授货币的职能与创造过程、利率决定、金融市场结构、商业银行经营与中央银行货币政策工具。它要求学生能解读资产负债表，分析存款乘数，并说明公开市场操作如何影响短期利率与流动性。影子银行的扩张改变了货币统计的口径。"
+    },
+    {
+      "id": "investment",
+      "name": "证券投资学",
+      "nameEn": "Securities Investment",
+      "stage": "undergrad",
+      "disciplines": [
+        "0203"
+      ],
+      "prereqCourses": [
+        "money_banking",
+        "math_probability"
+      ],
+      "desc": "证券投资学课程讨论资产组合理论、资本资产定价模型、有效市场假说、债券定价与久期、衍生品定价基础以及投资绩效评价。它要求学生能计算期望收益与风险，理解分散化的边界，并识别策略回测中的幸存者偏差。交易成本与税负会侵蚀纸面上的收益。"
+    },
+    {
+      "id": "international_trade",
+      "name": "国际贸易学",
+      "nameEn": "International Trade",
+      "stage": "undergrad",
+      "disciplines": [
+        "0204"
+      ],
+      "prereqCourses": [
+        "microeconomics",
+        "macroeconomics"
+      ],
+      "desc": "国际贸易学课程讲授比较优势与要素禀赋理论、规模经济与产业内贸易、关税与非关税壁垒的福利效应、汇率与贸易收支以及区域一体化。它要求学生能推导贸易条件变化，分析配额与补贴的成本归属。全球价值链使原产地规则变得复杂。"
+    },
+    {
+      "id": "jurisprudence",
+      "name": "法理学",
+      "nameEn": "Jurisprudence",
+      "stage": "undergrad",
+      "disciplines": [
+        "0301"
+      ],
+      "prereqCourses": [],
+      "desc": "法理学课程讨论法律的本质、效力来源、法律体系的结构、权利与义务、法律解释方法以及法治的基本要求。它要求学生能辨析自然法与实证法的争论，运用文义、体系与目的解释处理疑难条文，并评价判决的说理质量。疑难案件的裁判，往往取决于解释方法的选择。"
+    },
+    {
+      "id": "constitutional_law",
+      "name": "宪法学",
+      "nameEn": "Constitutional Law",
+      "stage": "undergrad",
+      "disciplines": [
+        "0301"
+      ],
+      "prereqCourses": [
+        "jurisprudence"
+      ],
+      "desc": "宪法学课程讲授宪法的制定与修改、国家权力结构、公民基本权利与义务、合宪性审查以及中央与地方关系。它要求学生能分析具体规范是否与上位法冲突，理解比例原则的适用步骤，并说明基本权利限制的界限。宪法解释的实践，在各国的路径并不相同。"
+    },
+    {
+      "id": "civil_law",
+      "name": "民法学",
+      "nameEn": "Civil Law",
+      "stage": "undergrad",
+      "disciplines": [
+        "0301"
+      ],
+      "prereqCourses": [
+        "jurisprudence"
+      ],
+      "desc": "民法学课程讨论民事主体、法律行为、代理、物权、合同、侵权与婚姻继承，讲解意思表示的构成与效力、善意取得、违约责任与损害赔偿。它要求学生能识别请求权基础，按构成要件整理事实，并处理多方关系中的权利顺位。"
+    },
+    {
+      "id": "criminal_law",
+      "name": "刑法学",
+      "nameEn": "Criminal Law",
+      "stage": "undergrad",
+      "disciplines": [
+        "0301"
+      ],
+      "prereqCourses": [
+        "jurisprudence"
+      ],
+      "desc": "刑法学课程讲授罪刑法定、犯罪构成、故意与过失、正当防卫与紧急避险、未遂与共犯以及各罪名的构成要件。它要求学生能对案件事实作分层检验，区分此罪与彼罪，并在量刑情节上说明从重与从轻的依据。因果关系的判断，在介入因素出现时最易争议。"
+    },
+    {
+      "id": "procedural_law",
+      "name": "诉讼法学",
+      "nameEn": "Procedural Law",
+      "stage": "undergrad",
+      "disciplines": [
+        "0301"
+      ],
+      "prereqCourses": [
+        "civil_law",
+        "criminal_law"
+      ],
+      "desc": "诉讼法学课程讨论管辖、当事人、证据规则、庭审程序、上诉与再审，兼及民事、刑事与行政诉讼的差异。它要求学生能判断管辖法院，识别非法证据，理解举证责任分配，并说明程序违法对裁判效力的影响。程序瑕疵是否影响实体结果，需具体分析。"
+    },
+    {
+      "id": "political_science",
+      "name": "政治学原理",
+      "nameEn": "Principles of Political Science",
+      "stage": "undergrad",
+      "disciplines": [
+        "0302"
+      ],
+      "prereqCourses": [],
+      "desc": "政治学原理课程介绍国家、主权、政体、政党、选举、官僚制与政治参与等基本概念，讨论权力合法性、制度设计与治理绩效。它要求学生能比较不同政体的运作方式，分析选举制度对政党体系的影响，并辨别规范理论与经验研究的差别。"
+    },
+    {
+      "id": "sociology",
+      "name": "社会学概论",
+      "nameEn": "Introduction to Sociology",
+      "stage": "undergrad",
+      "disciplines": [
+        "0303"
+      ],
+      "prereqCourses": [],
+      "desc": "社会学概论课程介绍社会行动、社会结构、角色与群体、组织与科层制、分层与流动、家庭与城市化等基本议题，也讲解定量与定性研究方法。它要求学生能用社会学概念解释日常现象，识别样本偏差，并区分功能解释与因果解释。"
+    },
+    {
+      "id": "ethnology",
+      "name": "民族学概论",
+      "nameEn": "Introduction to Ethnology",
+      "stage": "undergrad",
+      "disciplines": [
+        "0304"
+      ],
+      "prereqCourses": [
+        "sociology"
+      ],
+      "desc": "民族学概论课程介绍族群、文化、亲属制度、仪式、交换与族群边界等基本概念，梳理进化论、功能主义、结构主义到解释人类学的研究取向。它要求学生能设计田野提纲，反思研究者的位置，并辨析文化相对主义的适用范围。"
+    },
+    {
+      "id": "marxism_basic",
+      "name": "马克思主义基本原理",
+      "nameEn": "Basic Principles of Marxism",
+      "stage": "undergrad",
+      "disciplines": [
+        "0305"
+      ],
+      "prereqCourses": [
+        "political_science"
+      ],
+      "desc": "马克思主义基本原理课程讲授世界的物质性、认识的本质与辩证方法、社会形态更替的动力、商品与资本的运动规律，以及社会主义实践的历史进程。它要求学生能运用矛盾分析法解读现实问题，并说明理论判断的经验依据。经典文本的写作背景，影响其对概念的用法。"
+    },
+    {
+      "id": "criminal_investigation",
+      "name": "侦查学",
+      "nameEn": "Criminal Investigation",
+      "stage": "undergrad",
+      "disciplines": [
+        "0306"
+      ],
+      "prereqCourses": [
+        "criminal_law",
+        "procedural_law"
+      ],
+      "desc": "侦查学课程讲授刑事案件的结构、侦查程序、现场勘查、询问与讯问、痕迹与物证的发现提取以及侦查措施的适用条件。它要求学生能根据案情拟定侦查计划，判断证据缺口，并注意非法取证带来的程序后果。侦查期限与羁押措施受严格的法律约束。"
+    },
+    {
+      "id": "pedagogy",
+      "name": "教育学原理",
+      "nameEn": "Principles of Pedagogy",
+      "stage": "undergrad",
+      "disciplines": [
+        "0401"
+      ],
+      "prereqCourses": [],
+      "desc": "教育学原理课程讨论教育的本质与功能、教育目的、教育制度、教师与学生、课程与教学的基本关系，以及教育公平与质量议题。它要求学生能辨析不同教育主张的预设，用政策文本与调查数据支持判断，并反思自身的受教育经验。"
+    },
+    {
+      "id": "educational_psychology",
+      "name": "教育心理学",
+      "nameEn": "Educational Psychology",
+      "stage": "undergrad",
+      "disciplines": [
+        "0401"
+      ],
+      "prereqCourses": [
+        "psychology",
+        "pedagogy"
+      ],
+      "desc": "教育心理学课程研究学习与教学的心理过程，内容包括学习动机、知识建构、技能形成、迁移、个体差异与课堂管理。它要求学生能依据理论设计教学干预，解释测验分数的含义，并识别标签化评价带来的负面影响。课堂观察记录是检验理论的重要材料。"
+    },
+    {
+      "id": "curriculum_theory",
+      "name": "课程与教学论",
+      "nameEn": "Curriculum and Instruction",
+      "stage": "undergrad",
+      "disciplines": [
+        "0401"
+      ],
+      "prereqCourses": [
+        "pedagogy"
+      ],
+      "desc": "课程与教学论课程讨论课程目标的确定、内容选择与组织、课程标准与教材编制、教学模式与评价方式。它要求学生能分析一份课程方案的价值取向，设计单元教学并说明目标、活动与评价之间的一致性。教材的编排方式隐含着对学科结构的理解。"
+    },
+    {
+      "id": "education_history",
+      "name": "中外教育史",
+      "nameEn": "History of Chinese and Foreign Education",
+      "stage": "undergrad",
+      "disciplines": [
+        "0401"
+      ],
+      "prereqCourses": [
+        "pedagogy"
+      ],
+      "desc": "中外教育史课程按时代梳理中国书院、科举与近代学制，以及西方修道院学校、人文主义教育与现代公立教育的发展。它要求学生能比较不同时期的教育目的与制度安排，理解教育变革同社会结构变动的关联。教育思想的变化常滞后于制度变革。"
+    },
+    {
+      "id": "sports_science",
+      "name": "运动生理学",
+      "nameEn": "Exercise Physiology",
+      "stage": "undergrad",
+      "disciplines": [
+        "0402"
+      ],
+      "prereqCourses": [],
+      "desc": "运动生理学课程研究运动时人体各系统的反应与适应，内容包括能量代谢、肌肉收缩、心肺功能、体温调节与疲劳恢复。它要求学生能测定最大摄氧量与乳酸阈，解释训练负荷与超量恢复的关系，并判断过度训练的征象。个体差异使同样的训练方案产生不同效果。"
+    },
+    {
+      "id": "chinese_history",
+      "name": "中国古代史",
+      "nameEn": "Ancient Chinese History",
+      "stage": "undergrad",
+      "disciplines": [
+        "0601"
+      ],
+      "prereqCourses": [],
+      "desc": "中国古代史课程讲授从先秦到明清的政治制度、社会经济、思想文化与对外关系，注重史料辨析与制度演变的内在逻辑。它要求学生能读通基本古籍段落，比较不同史料的记载差异，并对重大事件给出有依据的解释。出土文献常常修正传世史书的记载。"
+    },
+    {
+      "id": "world_history",
+      "name": "世界近现代史",
+      "nameEn": "Modern and Contemporary World History",
+      "stage": "undergrad",
+      "disciplines": [
+        "0601"
+      ],
+      "prereqCourses": [],
+      "desc": "世界近现代史课程讨论地理大发现、工业革命、殖民扩张、民族国家建构、两次世界大战与冷战格局，兼及全球化进程中的南北差距。它要求学生能梳理事件的时间线索，比较不同国家的现代化路径，并辨析史料中的立场。不同国家的历史分期并不一致。"
+    },
+    {
+      "id": "historiography",
+      "name": "史学概论",
+      "nameEn": "Introduction to Historiography",
+      "stage": "undergrad",
+      "disciplines": [
+        "0601"
+      ],
+      "prereqCourses": [],
+      "desc": "史学概论课程讨论历史认识的性质、史料分类与批判、考据方法、叙事结构与历史解释的多元性，也介绍年鉴学派、新文化史等取向。它要求学生能评价一部史著的论证方式，辨别一手与二手材料，并说明史料的沉默之处。史料的数量与分布本身就会影响叙事重心。"
+    },
+    {
+      "id": "journalism",
+      "name": "新闻传播学概论",
+      "nameEn": "Introduction to Journalism and Communication",
+      "stage": "undergrad",
+      "disciplines": [
+        "0503"
+      ],
+      "prereqCourses": [],
+      "desc": "新闻传播学概论课程介绍新闻的定义与价值、采访与写作规范、媒介制度、传播效果理论与媒介伦理，也讨论算法推荐与平台治理。它要求学生能判断一条信息的可信度，识别标题党与虚假信息，并写出结构清晰的消息稿。采访对象的表述，需要与其他材料交叉核对。"
+    },
+    {
+      "id": "management_principles",
+      "name": "管理学原理",
+      "nameEn": "Principles of Management",
+      "stage": "undergrad",
+      "disciplines": [
+        "1201"
+      ],
+      "prereqCourses": [],
+      "desc": "管理学原理课程讨论计划、组织、领导与控制四大职能，介绍组织结构设计、激励理论、沟通与决策方法，也涉及企业文化与变革管理。它要求学生能分析一个组织的权责配置，判断激励方案的适配性，并说明目标管理中的指标失真风险。"
+    },
+    {
+      "id": "operations_research",
+      "name": "运筹学",
+      "nameEn": "Operations Research",
+      "stage": "undergrad",
+      "disciplines": [
+        "1201"
+      ],
+      "prereqCourses": [
+        "math_linear_algebra"
+      ],
+      "desc": "运筹学课程讲授线性规划与单纯形法、运输与指派问题、整数规划、网络流、排队论与决策分析，强调建模与求解的完整过程。它要求学生能把文字描述转化为数学模型，解释对偶价格的经济含义，并检验解的灵敏度。模型假设与实际的差距，需用敏感性分析暴露出来。"
+    },
+    {
+      "id": "management_information_systems",
+      "name": "管理信息系统",
+      "nameEn": "Management Information Systems",
+      "stage": "undergrad",
+      "disciplines": [
+        "1201"
+      ],
+      "prereqCourses": [
+        "cs_database"
+      ],
+      "desc": "管理信息系统课程讨论信息系统与组织战略的关系、业务流程建模、数据库设计、系统开发方法与项目管理，也涉及数据治理和系统集成。它要求学生能梳理业务流程图，识别信息孤岛，并评估一次系统上线的组织风险。系统维护的成本常高于开发阶段。"
+    },
+    {
+      "id": "accounting",
+      "name": "会计学",
+      "nameEn": "Accounting",
+      "stage": "undergrad",
+      "disciplines": [
+        "1202"
+      ],
+      "prereqCourses": [
+        "management_principles"
+      ],
+      "desc": "会计学课程讲授会计要素与恒等式、复式记账、凭证与账簿、期末调整、财务报表编制以及成本核算基础。它要求学生能读懂资产负债表与利润表，判断收入确认是否恰当，并通过比率分析发现报表中的异常。会计政策的选择会影响报表的可比性。"
+    },
+    {
+      "id": "corporate_finance",
+      "name": "财务管理",
+      "nameEn": "Corporate Finance",
+      "stage": "undergrad",
+      "disciplines": [
+        "1202"
+      ],
+      "prereqCourses": [
+        "accounting"
+      ],
+      "desc": "财务管理课程讨论资金时间价值、资本预算、资本结构与股利政策、营运资金管理和财务分析，涉及净现值、内部收益率与加权平均资本成本。它要求学生能评价一个投资项目的可行性，并说明融资选择对公司风险的影响。资本成本的估计对折现结果影响很大。"
+    },
+    {
+      "id": "marketing",
+      "name": "市场营销学",
+      "nameEn": "Marketing",
+      "stage": "undergrad",
+      "disciplines": [
+        "1202"
+      ],
+      "prereqCourses": [
+        "microeconomics",
+        "management_principles"
+      ],
+      "desc": "市场营销学课程讲授市场细分、目标市场选择、定位、产品与品牌策略、定价方法、渠道设计与整合传播，也涉及消费者行为与市场调研。它要求学生能设计问卷、分析购买决策过程，并为一项新产品提出可执行的营销组合。品牌资产难以量化，却是长期竞争的关键。"
+    },
+    {
+      "id": "human_resources",
+      "name": "人力资源管理",
+      "nameEn": "Human Resource Management",
+      "stage": "undergrad",
+      "disciplines": [
+        "1202"
+      ],
+      "prereqCourses": [
+        "management_principles"
+      ],
+      "desc": "人力资源管理课程讨论工作分析与岗位设计、招聘与甄选、培训与开发、绩效管理、薪酬结构与劳动关系，也涉及员工流失与组织承诺。它要求学生能设计结构化面试提纲，判断考核指标的可操作性，并分析薪酬内部的公平性。"
+    },
+    {
+      "id": "strategic_management",
+      "name": "战略管理",
+      "nameEn": "Strategic Management",
+      "stage": "undergrad",
+      "disciplines": [
+        "1202"
+      ],
+      "prereqCourses": [
+        "management_principles",
+        "accounting"
+      ],
+      "desc": "战略管理课程讨论行业结构分析、资源与能力评价、竞争优势的来源、多元化与并购、国际化路径以及战略实施。它要求学生能用五力模型与价值链工具分析一家企业，判断其战略承诺是否与资源条件匹配。战略执行的偏差，往往来自组织能力不足。"
+    },
+    {
+      "id": "agricultural_economics",
+      "name": "农业经济学",
+      "nameEn": "Agricultural Economics",
+      "stage": "undergrad",
+      "disciplines": [
+        "1203"
+      ],
+      "prereqCourses": [
+        "microeconomics"
+      ],
+      "desc": "农业经济学课程讲授农户行为、农业生产函数、土地与劳动力配置、农产品市场与价格形成、农业政策与农村金融。它要求学生能分析补贴与价格支持的效果，理解小规模经营下的交易成本，并评价合作社的组织效率。农户的风险偏好会改变技术采纳的速度。"
+    },
+    {
+      "id": "public_administration",
+      "name": "行政管理学",
+      "nameEn": "Public Administration",
+      "stage": "undergrad",
+      "disciplines": [
+        "1204"
+      ],
+      "prereqCourses": [
+        "management_principles",
+        "political_science"
+      ],
+      "desc": "行政管理学课程讨论行政组织、公务员制度、行政决策与执行、预算管理、绩效评估与行政监督，也涉及电子政务和基层治理。它要求学生能分析一项政策的执行梗阻，识别考核指标引发的行为扭曲，并提出改进方案。基层执行的变通，常使政策偏离原意。"
+    },
+    {
+      "id": "public_policy",
+      "name": "公共政策分析",
+      "nameEn": "Public Policy Analysis",
+      "stage": "undergrad",
+      "disciplines": [
+        "1204"
+      ],
+      "prereqCourses": [
+        "public_administration"
+      ],
+      "desc": "公共政策分析课程讲授政策问题的界定、议程设置、政策工具、成本收益分析与执行评估，介绍多源流、倡议联盟等分析框架。它要求学生能画出一个政策问题的因果链，比较备选工具的效率与可行性，并设计评估指标。政策试点为调整方案提供了观察窗口。"
+    },
+    {
+      "id": "information_organization",
+      "name": "信息组织与检索",
+      "nameEn": "Information Organisation and Retrieval",
+      "stage": "undergrad",
+      "disciplines": [
+        "1205"
+      ],
+      "prereqCourses": [
+        "management_information_systems"
+      ],
+      "desc": "信息组织与检索课程讲授分类法、主题词表、元数据标准、著录规则以及检索系统的倒排索引与相关性排序。它要求学生能为一批文献建立标引方案，构造检索式，并用查全率与查准率评价检索效果。不同学科的检索习惯差别明显。"
+    },
+    {
+      "id": "logistics",
+      "name": "物流与供应链管理",
+      "nameEn": "Logistics and Supply Chain Management",
+      "stage": "undergrad",
+      "disciplines": [
+        "1206"
+      ],
+      "prereqCourses": [
+        "operations_research",
+        "management_principles"
+      ],
+      "desc": "物流与供应链管理课程讨论需求预测、库存控制、仓储与配送规划、运输决策以及供应链协调与牛鞭效应。它要求学生能计算经济订货批量与安全库存，分析节点企业的博弈动机，并提出信息共享的改进措施。库存与服务水平之间存在明确的取舍曲线。"
+    },
+    {
+      "id": "industrial_engineering",
+      "name": "工业工程基础",
+      "nameEn": "Fundamentals of Industrial Engineering",
+      "stage": "undergrad",
+      "disciplines": [
+        "1207"
+      ],
+      "prereqCourses": [
+        "operations_research",
+        "management_principles"
+      ],
+      "desc": "工业工程基础课程介绍工作研究、方法研究、时间定额、设施布局、生产计划与质量控制，也涉及人因工程与精益生产。它要求学生能绘制流程程序图，测算标准工时，识别瓶颈工序并提出线平衡方案。现场实测数据往往比理论工时更可靠。"
+    },
+    {
+      "id": "ecommerce",
+      "name": "电子商务概论",
+      "nameEn": "Introduction to E-Commerce",
+      "stage": "undergrad",
+      "disciplines": [
+        "1208"
+      ],
+      "prereqCourses": [
+        "management_information_systems",
+        "marketing"
+      ],
+      "desc": "电子商务概论课程讨论商业模式、平台机制、网络支付与信用体系、网络营销、物流履约以及跨境电商规则。它要求学生能拆解一个平台的收入结构，分析用户增长与复购的关系，并评估交易中的信任与安全问题。平台规则的调整，会迅速改变商家的经营策略。"
+    },
+    {
+      "id": "tourism_management",
+      "name": "旅游管理概论",
+      "nameEn": "Introduction to Tourism Management",
+      "stage": "undergrad",
+      "disciplines": [
+        "1209"
+      ],
+      "prereqCourses": [
+        "management_principles",
+        "marketing"
+      ],
+      "desc": "旅游管理概论课程讲授旅游需求与动机、目的地吸引力、旅游产品设计、酒店与景区运营、旅游影响评估以及智慧旅游。它要求学生能分析客流季节分布，测算环境承载力，并为一条线路设计服务流程与定价方案。口碑与在线评价正在重塑目的地的竞争力。"
+    },
+    {
+      "id": "art_theory",
+      "name": "艺术概论",
+      "nameEn": "Introduction to Art Theory",
+      "stage": "undergrad",
+      "disciplines": [
+        "1301"
+      ],
+      "prereqCourses": [
+        "chinese_history"
+      ],
+      "desc": "艺术概论课程讨论艺术的本质与起源、门类划分、创作过程、作品构成与接受方式，介绍模仿说、表现说与形式主义等理论。它要求学生能分析一件作品的形式要素，说明其风格归属，并评价不同批评视角的解释力。艺术边界的变化，常由新的媒介实践推动。"
+    },
+    {
+      "id": "music_theory",
+      "name": "基本乐理",
+      "nameEn": "Fundamentals of Music Theory",
+      "stage": "undergrad",
+      "disciplines": [
+        "1302"
+      ],
+      "prereqCourses": [
+        "science_primary"
+      ],
+      "desc": "基本乐理课程讲授音高、节奏、节拍、音程、和弦、调式与调性、记谱法与常用术语，训练视唱与听辨。它要求学生能准确读谱、构写音程与和弦，判断调性关系，并为简单旋律配置和声骨架。听觉训练需要与读谱练习同步进行。"
+    },
+    {
+      "id": "film_theory",
+      "name": "影视艺术概论",
+      "nameEn": "Introduction to Film and Television Art",
+      "stage": "undergrad",
+      "disciplines": [
+        "1303"
+      ],
+      "prereqCourses": [
+        "art_theory"
+      ],
+      "desc": "影视艺术概论课程介绍镜头、景别、构图、光线、色彩、剪辑与声音等视听语言，梳理电影史上的主要运动与风格，也讨论类型片与作者论。它要求学生能逐镜头分析一个段落，说明调度与剪辑如何制造意义与情绪。技术革新不断改变影像的表达可能。"
+    },
+    {
+      "id": "fine_arts",
+      "name": "美术史",
+      "nameEn": "History of Fine Arts",
+      "stage": "undergrad",
+      "disciplines": [
+        "1304"
+      ],
+      "prereqCourses": [
+        "art_theory"
+      ],
+      "desc": "美术史课程按时代与地域梳理绘画、雕塑、建筑与工艺的演变，从史前岩画、两河与埃及艺术，到文艺复兴、巴洛克、现代主义与中国历代绘画。它要求学生能辨认作品的形式特征，结合社会背景解释风格转变。原作观摩与印刷品的观感相差很远。"
+    },
+    {
+      "id": "design_intro",
+      "name": "设计概论",
+      "nameEn": "Introduction to Design",
+      "stage": "undergrad",
+      "disciplines": [
+        "1305"
+      ],
+      "prereqCourses": [
+        "art_theory"
+      ],
+      "desc": "设计概论课程讨论设计的定义与边界、功能与形式的关系、设计流程、用户研究方法以及设计伦理，也介绍现代设计史的重要阶段。它要求学生能完成从调研、草图到方案呈现的完整练习，并说明选择依据。用户反馈常推翻设计师最初的构想。"
+    },
+    {
+      "id": "art_primary",
+      "name": "小学艺术",
+      "nameEn": "Primary School Art",
+      "stage": "primary",
+      "disciplines": [
+        "1301",
+        "1302",
+        "1304"
+      ],
+      "prereqCourses": [],
+      "desc": "小学艺术课程融合音乐、美术与简单的戏剧表演，通过唱歌、器乐、绘画、手工和角色扮演发展感知与表现能力。它重视过程体验而非技法熟练，鼓励学生用色彩、线条、声音和动作表达观察与想象，并学会欣赏同伴的作品。教师示范与鼓励，比技法纠正更能维持兴趣。"
+    },
+    {
+      "id": "art_middle",
+      "name": "初中艺术",
+      "nameEn": "Middle School Art",
+      "stage": "middle",
+      "disciplines": [
+        "1301",
+        "1302",
+        "1304"
+      ],
+      "prereqCourses": [
+        "art_primary"
+      ],
+      "desc": "初中艺术课程在小学体验的基础上加深技法与鉴赏，内容包括素描色彩基础、版画与设计、歌曲演唱与简易合奏、戏剧片段排演。它要求学生了解基本的形式法则，能对自己和他人的作品作出具体、有依据的评价。临摹与写生应当交替安排。"
+    },
+    {
+      "id": "art_hs",
+      "name": "高中艺术",
+      "nameEn": "High School Art",
+      "stage": "high_school",
+      "disciplines": [
+        "1301",
+        "1302",
+        "1304"
+      ],
+      "prereqCourses": [
+        "art_middle"
+      ],
+      "desc": "高中艺术课程以鉴赏与实践并重，讲授中外美术与音乐的代表作品、风格流派与形式语言，并安排绘画、设计、演唱或戏剧的模块练习。它要求学生能写出有分析深度的鉴赏文字，并在创作中体现明确的意图。鉴赏写作要求把感受落实为具体的形式分析。"
+    },
+    {
+      "id": "info_primary",
+      "name": "小学信息科技",
+      "nameEn": "Primary School Information Technology",
+      "stage": "primary",
+      "disciplines": [
+        "0809"
+      ],
+      "prereqCourses": [],
+      "desc": "小学信息科技课程介绍计算机与网络的基本操作、文字与图像处理、简单编程与信息安全常识，通过画图、文档编辑和图形化编程完成小作品。它重视规范操作与用眼卫生，引导学生理解技术背后的规则与风险。键盘指法与文件整理习惯需要反复练习。"
+    },
+    {
+      "id": "info_middle",
+      "name": "初中信息科技",
+      "nameEn": "Middle School Information Technology",
+      "stage": "middle",
+      "disciplines": [
+        "0809"
+      ],
+      "prereqCourses": [
+        "info_primary"
+      ],
+      "desc": "初中信息科技课程讲授数据与编码、算法与程序实现、网络原理、物联网与人工智能初步，配合图形化或文本编程完成小项目。它要求学生能拆解问题、设计流程，理解数据采集与处理的基本环节，并注意隐私保护。程序调试的过程，比写出代码更能训练思维。"
+    },
+    {
+      "id": "info_hs",
+      "name": "高中信息科技",
+      "nameEn": "High School Information Technology",
+      "stage": "high_school",
+      "disciplines": [
+        "0809"
+      ],
+      "prereqCourses": [
+        "info_middle"
+      ],
+      "desc": "高中信息科技课程讨论数据结构和算法、信息系统与网络、数据库与数据处理、人工智能应用与信息安全，要求学生完成一个较完整的信息系统项目。它强调用计算思维分析问题，评估技术方案的社会影响与伦理边界。项目的复杂度应随能力提升逐步增加。"
+    },
+    {
+      "id": "forestry",
+      "name": "林学",
+      "nameEn": "Forestry",
+      "stage": "undergrad",
+      "disciplines": [
+        "0905"
+      ],
+      "prereqCourses": [
+        "agronomy"
+      ],
+      "desc": "林学课程讲授树木学、森林生态、林木育种、造林与抚育、森林经理以及病虫害防治，也涉及林业调查规划。它要求学生能识别主要树种，测算林分蓄积，制定采伐与更新方案，并权衡生态效益与木材产出。林地流转政策影响着经营规模的选择。"
+    },
+    {
+      "id": "animal_science",
+      "name": "动物科学",
+      "nameEn": "Animal Science",
+      "stage": "undergrad",
+      "disciplines": [
+        "0903"
+      ],
+      "prereqCourses": [
+        "agronomy"
+      ],
+      "desc": "动物科学课程讲授畜禽解剖生理、遗传育种、营养与饲料、繁殖技术、饲养管理与畜舍环境，也涉及畜产品加工。它要求学生能配制日粮、计算生产性能指标，判断群体疫病风险，并理解福利养殖的经济约束。饲料原料价格的波动，直接压缩养殖利润。"
+    },
+    {
+      "id": "pharmacy",
+      "name": "药学",
+      "nameEn": "Pharmacy",
+      "stage": "undergrad",
+      "disciplines": [
+        "1007"
+      ],
+      "prereqCourses": [
+        "basic_medicine"
+      ],
+      "desc": "药学课程讲授药物化学、药剂学、药理学、药物分析以及药事管理，内容涵盖药物设计、剂型选择、体内过程与质量控制。它要求学生能读懂药品说明书与质量标准，判断药物相互作用风险，并了解新药研发与注册流程。药物警戒系统负责收集上市后的不良反应。"
+    },
+    {
+      "id": "statistics",
+      "name": "统计学",
+      "nameEn": "Statistics",
+      "stage": "undergrad",
+      "disciplines": [
+        "0712"
+      ],
+      "prereqCourses": [
+        "math_probability"
+      ],
+      "desc": "统计学课程讲授描述统计、概率分布、抽样分布、参数估计、假设检验、方差分析与回归分析，也介绍非参数方法与统计软件操作。它要求学生能判断方法的前提条件，解释检验结果的实质含义，并避免常见的误用。统计显著并不等于实际重要。"
+    },
+    {
+      "id": "history_middle",
+      "name": "初中历史",
+      "nameEn": "Middle School History",
+      "stage": "middle",
+      "disciplines": [
+        "0601"
+      ],
+      "prereqCourses": [],
+      "desc": "初中历史课程按时间顺序讲授中国古代、近代与现代史以及世界史的重大事件，涉及政治制度、经济发展、科技文化与对外交往。它训练学生读取年代、地图与文物材料，能概括事件经过并说明其影响。历史地图的判读，需要结合当时的疆域范围。"
+    },
+    {
+      "id": "history_hs",
+      "name": "高中历史",
+      "nameEn": "High School History",
+      "stage": "high_school",
+      "disciplines": [
+        "0601"
+      ],
+      "prereqCourses": [
+        "history_middle"
+      ],
+      "desc": "高中历史课程以专题方式组织中外历史，讨论制度变迁、经济结构、思想演进与全球联系，要求分析史料的类型与立场。它强调历史解释的多元与证据意识，学生需能撰写小论文，用材料支持论点并回应不同说法。史料实证是答题与写作的共同要求。"
+    },
+    {
+      "id": "geography_middle",
+      "name": "初中地理",
+      "nameEn": "Middle School Geography",
+      "stage": "middle",
+      "disciplines": [
+        "0705"
+      ],
+      "prereqCourses": [],
+      "desc": "初中地理课程介绍地球与地图、世界与中国的区域概况、气候与地形、人口与产业分布，训练读图与填图能力。它要求学生能根据经纬度定位，解释气温降水的变化规律，并说明自然环境对人类活动的影响。等高线图的判读是必须过关的基本技能。"
+    },
+    {
+      "id": "geography_hs",
+      "name": "高中地理",
+      "nameEn": "High School Geography",
+      "stage": "high_school",
+      "disciplines": [
+        "0705"
+      ],
+      "prereqCourses": [
+        "geography_middle"
+      ],
+      "desc": "高中地理课程讨论自然地理过程与人文地理格局，内容包括大气环流、水循环、地貌演化、城镇化、产业区位与区域可持续发展。它要求学生能分析地理要素的相互作用，解读统计图表，并对区域问题提出可行对策。区域案例的分析需要落到具体数据。"
+    },
+    {
+      "id": "civics_primary",
+      "name": "小学道德与法治",
+      "nameEn": "Primary School Morality and Rule of Law",
+      "stage": "primary",
+      "disciplines": [
+        "0301"
+      ],
+      "prereqCourses": [],
+      "desc": "小学道德与法治课程围绕自我认识、家庭生活、校园规则、公共秩序与国家安全常识展开，通过情境讨论、角色扮演和实践活动培养规则意识与责任观念。它重视行为习惯的养成，引导学生学会尊重他人、处理冲突并保护自己。"
+    },
+    {
+      "id": "civics_middle",
+      "name": "初中道德与法治",
+      "nameEn": "Middle School Morality and Rule of Law",
+      "stage": "middle",
+      "disciplines": [
+        "0301"
+      ],
+      "prereqCourses": [
+        "civics_primary"
+      ],
+      "desc": "初中道德与法治课程讲授成长中的心理调适、家庭与师生关系、法律基础、权利义务、国家制度与社会责任，也涉及网络言行规范。它要求学生能分析具体案例中的法律责任，辨别是非，并用规范的语言表达观点。讨论课上的观点表达需要有理有据。"
+    },
+    {
+      "id": "politics_hs",
+      "name": "高中思想政治",
+      "nameEn": "High School Ideology and Politics",
+      "stage": "high_school",
+      "disciplines": [
+        "0302"
+      ],
+      "prereqCourses": [
+        "civics_middle"
+      ],
+      "desc": "高中思想政治课程涵盖经济生活、政治生活、文化生活与哲学常识，讨论市场机制、国家治理、文化传承与唯物辩证法。它要求学生能运用概念分析时政材料，辨析不同观点的前提，并写出结构清晰的论述文。术语的准确使用是一切得分的基础。"
+    },
+    {
+      "id": "pe_primary",
+      "name": "小学体育与健康",
+      "nameEn": "Primary School Physical Education and Health",
+      "stage": "primary",
+      "disciplines": [
+        "0402"
+      ],
+      "prereqCourses": [],
+      "desc": "小学体育与健康课程以基本活动能力和游戏为主，内容包括走跑跳投、平衡与协调练习、球类入门、武术与韵律活动，也讲授用眼卫生、饮食与安全常识。它重视运动兴趣与习惯的养成，帮助学生在集体活动中学会合作与遵守规则。"
+    },
+    {
+      "id": "pe_middle",
+      "name": "初中体育与健康",
+      "nameEn": "Middle School Physical Education and Health",
+      "stage": "middle",
+      "disciplines": [
+        "0402"
+      ],
+      "prereqCourses": [
+        "pe_primary"
+      ],
+      "desc": "初中体育与健康课程系统训练田径、体操、球类、武术与耐力项目，讲授运动技能原理、体能评价与运动损伤预防。它要求学生掌握至少两项可长期坚持的运动，能自测心率与成绩，并理解准备活动与放松的作用。运动技能的形成需要反复练习与及时反馈。"
+    },
+    {
+      "id": "pe_hs",
+      "name": "高中体育与健康",
+      "nameEn": "High School Physical Education and Health",
+      "stage": "high_school",
+      "disciplines": [
+        "0402"
+      ],
+      "prereqCourses": [
+        "pe_middle"
+      ],
+      "desc": "高中体育与健康课程采用模块选修，涵盖球类、田径、游泳、武术、健美操与体能训练，配合健康知识与运动处方。它要求学生能制定个人锻炼计划，评价自身机能状态，理解运动对慢性病预防的意义并坚持规律锻炼。运动处方的制定要考虑个体健康状况。"
+    }
   ]
 }
