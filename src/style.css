@@ -30,29 +30,8 @@ body { font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; color:
 #app { position: fixed; inset: 0; }
 canvas { display: block; }
 
-/* 唯一一处"隐藏"工具类：#tooltip 的隐藏态（由 main.ts 切 .hidden） */
-#tooltip.hidden { display: none !important; }
-
-#tooltip {
-  position: fixed;
-  z-index: 12; /* 要盖在侧栏之上（侧栏 10），否则靠近侧栏的节点提示会被挡住 */
-  padding: 6px 10px;
-  border-radius: 6px;
-  background: rgba(12, 18, 32, 0.92);
-  border: 1px solid rgba(120, 160, 220, 0.35);
-  font-size: 13px;
-  pointer-events: none;
-  white-space: nowrap;
-}
-#tooltip .en { color: #8fa6c4; font-size: 11px; margin-left: 6px; }
-#tooltip .role {
-  margin-left: 8px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: 11px;
-  background: rgba(120, 160, 220, 0.22);
-  color: #cfe0ff;
-}
+/* ★ 全站没有"悬浮弹浮窗"的组件（用户要求）：三维悬停提示 #tooltip 连同它的 .hidden
+   工具类一起删掉了。悬停唯一的反馈是可交互节点上的 cursor: pointer。 */
 
 /* ── 左上角：Logo **浮在框外面**（背景全透明），它下方才是模糊的内容框 ──
    所以 #panel 只是定位容器（透明 + 不吃指针），玻璃外观搬到了 #panelBody。

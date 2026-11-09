@@ -7,7 +7,6 @@
   </head>
   <body class="booting">
     <div id="app"></div>
-    <div id="tooltip" class="hidden"></div>
     <!-- 左上角面板（左栏）：头部（Logo）+ 三级导航（类别 → 课程 → 知识点）。
          三块 .screen 排成一条横向 track，靠 --i 在**面板内部**左右滑动（#navView 负责裁剪）；
          每一层自己是一个纵向滚动容器。
@@ -15,7 +14,7 @@
            开合与内容互不影响 —— 开合开关在 sidebar.ts（leftOpen），内容在 panel.ts。 -->
     <aside id="panel">
       <div id="panelTop">
-        <h1 id="logo" title="AICLASS.CENTER" aria-label="AICLASS.CENTER">
+        <h1 id="logo" aria-label="AICLASS.CENTER">
           <span class="l1"><i>A</i><i>I</i><i>C</i><i>L</i><i>A</i><i>S</i><i>S</i><b class="dot">.</b></span>
           <!-- CENTER 拆成 6 个单字母格（3 列 × 2 行）：列中心对齐靠 grid 实现，
                不靠字距 —— 详见 style.css 的 #logo .cen。 -->
@@ -43,7 +42,7 @@
     <!-- ★ 两侧统一的「折叠把手」：贴屏幕边缘中部的竖排小把手。
          该侧收起时贴屏幕边缘，展开时贴到那一栏的内边缘（位移由 CSS 按 body 类驱动）。
          雪佛龙箭头指向 = 点击后这一栏要去的方向（指向内=收起，指向外=展开）。 -->
-    <button type="button" id="railL" class="rail" title="展开 / 收起左侧栏" aria-label="展开或收起左侧栏">
+    <button type="button" id="railL" class="rail" aria-label="展开或收起左侧栏">
       <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="url(#railGradL)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
         <!-- ★ 箭头用"主题色渐变"：取七色环上正好相对的两档（--rail-a / --rail-b，由 CSS 上色；
              这里的 stop-color 只是兜底）。右把手是它的**镜像** —— 同一对颜色、相反方向。 -->
@@ -56,7 +55,7 @@
         <path d="M15 4 7 12l8 8" />
       </svg>
     </button>
-    <button type="button" id="railR" class="rail" title="展开 / 收起右侧栏" aria-label="展开或收起右侧栏">
+    <button type="button" id="railR" class="rail" aria-label="展开或收起右侧栏">
       <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="url(#railGradR)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
         <defs>
           <linearGradient id="railGradR" gradientUnits="userSpaceOnUse" x1="17" y1="5" x2="7" y2="19">
@@ -75,7 +74,7 @@
            三层嵌套各自只动一个 transform，互不打架：
              .eye  → 眼球"来回看"（左右平移）/  .ic → 眨一下（垂直压扁）/  .spark → 星芒闪烁
            动画全在 CSS（见 style.css 的「搜索圆钮」一段）。 -->
-      <button type="button" class="searchBtn" title="问 AI" aria-label="问 AI">
+      <button type="button" class="searchBtn" aria-label="问 AI">
         <span class="eye">
           <svg class="ic" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path class="spark" d="M12 1.6C12.9 8.5 15.5 11.1 22.4 12C15.5 12.9 12.9 15.5 12 22.4C11.1 15.5 8.5 12.9 1.6 12C8.5 11.1 11.1 8.5 12 1.6Z" fill="currentColor" />
@@ -88,9 +87,6 @@
          取的是"两侧栏之间的自由带" —— 项目最多同时开两列，所以它**结构上不可能**压住侧栏。 -->
     <div id="askBar"></div>
     <div id="askPanel"></div>
-    <!-- 轻提示：给“点了但功能未接入”的控件（目前只有搜索钮）一个可见回应。
-         纯装饰，所以 CSS 里是 pointer-events:none。 -->
-    <div id="toast"></div>
     <!-- 右侧栏：当前聚焦对象（学科 / 课程 / 知识点）的介绍。内容由 src/intro.ts 生成。
          ★ 与左侧栏**同步开合**（同一个 open 开关，见 sidebar.ts）；顶部 #hudTop 是给右上角
            那颗 AI 星芒让出的空白。 -->

@@ -7,10 +7,9 @@
 //     ④ 页面级杂项（滚轮防误触、顶部搜索钮、窗口 resize、调试钩子）
 //   ⇒ **侧栏的任何行为都不要写在这里**：去改 sidebar.ts（它有完整的状态机说明）。
 import './style.css'
-import { DATA_SIGNATURE, DISC_HEX, NODES } from './data'
+import { DATA_SIGNATURE, DISC_HEX } from './data'
 import { buildGraph, type Graph } from './graph'
 import { layout, snapRootsToCircle, type LayoutMeta } from './layout'
-import { ROLE_LABEL } from './panel'
 import { relax } from './relax'
 import { View } from './scene'
 import { createSidebar } from './sidebar'
@@ -49,21 +48,12 @@ const app = document.getElementById('app')!
 const view = new View(app, g, pos, DISC_HEX, meta)
 if (baked) console.info('[layout] 使用构建期预计算坐标 public/layout.json')
 
-// 悬停工具提示（唯一的三维提示 UI；侧栏的 UI 全在各自的模块里）
-const tooltip = document.getElementById('tooltip')!
-let hovered = -1
+// ★ 全站不再有任何"悬浮后冒出浮窗"的东西（用户明确要求）：原来的三维悬停提示
+//   （#tooltip + main.ts 里的 pointermove 逻辑）与所有 title 属性都已移除。
+//   悬停只剩下**一个**反馈：可交互节点上的鼠标指针变 pointer。
 
 // ── 侧栏：左栏（panel）+ 右栏（hud）+ 详情卡 + 个人页 + 状态机，全在 sidebar.ts ──
-// 聚焦变化时收掉工具提示：指针下那个节点可能刚变成「不可交互」，等下次 pointermove 再决定。
-const sb = createSidebar(
-  g,
-  view,
-  () => {
-    hovered = -1
-    tooltip.classList.add('hidden')
-  },
-  toast, // 轻提示（语音未接入这类）—— 函数声明会提升，写在下面也能传
-)
+const sb = createSidebar(g, view, () => {})
 // ★ 取景锚点在渲染循环的首帧才定（见 tick 里的说明），这里不要提前 reframe：
 //   创建侧栏那一刻量到的自由带还不可靠。
 
@@ -71,35 +61,11 @@ const sb = createSidebar(
 const canvas = view.renderer.domElement
 
 canvas.addEventListener('pointermove', e => {
-  // ★ 触摸屏/笔没有真正的悬停：不弹 tooltip（否则 tap 时会先闪一下），也不改光标；
-  //   点击依旧走下面的 click 逻辑（那不是悬停，是"选中"）。
-  if (e.pointerType !== 'mouse') {
-    if (hovered !== -1) {
-      hovered = -1
-      tooltip.classList.add('hidden')
-    }
-    return
-  }
-  // ★ 穿透灰色节点：灰色是**失效状态**，不当遮挡物 —— 被灰点挡住的亮点照样能悬浮到
+  // 触摸屏/笔没有真正的悬停：不改光标（点击依旧走下面的 click 逻辑）
+  if (e.pointerType !== 'mouse') return
+  // ★ 穿透灰色节点：灰色是**失效状态**，不当遮挡物 —— 被灰点挡住的亮点照样算可交互
   const i = view.pick(e.clientX, e.clientY, true)
   canvas.style.cursor = i >= 0 ? 'pointer' : 'default'
-  if (i !== hovered) {
-    hovered = i
-    if (i >= 0) {
-      const n = NODES[i]
-      // 角色徽标（选中/前置/下游/同课程/关联）由侧栏当前聚焦算出的 roles 决定
-      const label = ROLE_LABEL[sb.roles ? sb.roles[i] : 0]
-      const badge = label ? `<span class="role">${label}</span>` : ''
-      tooltip.innerHTML = `${n.name}<span class="en">${n.nameEn}</span>${badge}`
-      tooltip.classList.remove('hidden')
-    } else {
-      tooltip.classList.add('hidden')
-    }
-  }
-  if (i >= 0) {
-    tooltip.style.left = `${e.clientX + 14}px`
-    tooltip.style.top = `${e.clientY + 14}px`
-  }
 })
 
 // ⚠ 拖动旋转后松左键，浏览器仍会补发一次 `click` → 会"顺手"选中一个点。
@@ -160,21 +126,10 @@ window.addEventListener(
   { capture: true },
 )
 
-/**
- * 顶部正中的搜索钮：POC 未接后端 —— 但**不能默默无响应**
- * （用户反馈过"部分元素可点击但无响应"），所以给一个可见的轻提示。
- * 真接上搜索时，把 toast 换成打开搜索浮层即可。
- */
-const toastEl = document.getElementById('toast')!
-let toastTimer = 0
-function toast(msg: string): void {
-  toastEl.textContent = msg
-  toastEl.classList.add('on')
-  window.clearTimeout(toastTimer)
-  toastTimer = window.setTimeout(() => toastEl.classList.remove('on'), 1800)
-}
+// 右上角星芒 = 星辰模式开关（两侧折叠 + 镜头原地上升 + 顶部提问条展开，全在 sidebar.ts）
+// ⚠ 原来这里还挂着一个「轻提示 toast」，只服务于"语音输入未接入"；语音按钮已按用户要求移除，
+//   toast 也就没有其它调用点，一并删掉（#toast 元素与样式也删了）。
 document.getElementById('searchTop')?.addEventListener('click', () => {
-  // ★ 星芒 = 星辰模式开关：两侧全部折叠 + 镜头原地上升 + 顶部提问条展开（全在 sidebar.ts）
   sb.toggleAsk()
 })
 

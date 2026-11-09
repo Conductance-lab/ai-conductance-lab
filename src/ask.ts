@@ -96,18 +96,18 @@ export function createAsk(hooks: AskHooks): Ask {
   // ★ 前面那颗星芒也是**按钮**：点它 = 收回星辰（用户要求"重新点击后可自动恢复"）
   bar.innerHTML = `
     <div class="askRow">
-      <button type="button" class="askSpark" title="收回星辰（Esc）" aria-label="收回星辰">
+      <button type="button" class="askSpark" aria-label="收回星辰">
         <svg viewBox="0 0 24 24" fill="none">
           <path d="${SPARK_PATH}" fill="currentColor" />
         </svg>
       </button>
       <input class="askIn" type="text" autocomplete="off" spellcheck="false"
-             placeholder="${esc(ASK_PLACEHOLDER)}" title="${esc(ASK_PLACEHOLDER)}" aria-label="向 AI 提问" />
-      <button type="button" class="askGo" title="确定" aria-label="确定">
+             placeholder="${esc(ASK_PLACEHOLDER)}" aria-label="向 AI 提问" />
+      <button type="button" class="askGo" aria-label="发送">
         <svg class="send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
              stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 2.6 2.7 9.3a.6.6 0 0 0 .05 1.14l7.2 2.6 2.6 7.2a.6.6 0 0 0 1.14.05L21.4 2.6Z" /><path d="M21.4 2.6 9.95 13.04" /></svg>
       </button>
-      <button type="button" class="askX" title="收起（Esc）" aria-label="收起">✕</button>
+      <button type="button" class="askX" aria-label="收起">✕</button>
     </div>`
 
   // ── 回复窗：一段可滚的对话区 ──

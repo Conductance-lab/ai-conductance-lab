@@ -390,7 +390,7 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
      */
     type Tone = 'up' | 'down' | 'rel' | 'sib'
     const relChip = (k: number, tone: Tone): string =>
-      `<button type="button" class="ivChip ivChip--${tone}" data-node="${k}" title="${esc(NODES[k].name)}"><span class="ivChipT">${esc(NODES[k].name)}</span></button>`
+      `<button type="button" class="ivChip ivChip--${tone}" data-node="${k}"><span class="ivChipT">${esc(NODES[k].name)}</span></button>`
     const group = (title: string, list: number[], tone: Tone): string =>
       list.length
         ? sec(
@@ -449,7 +449,7 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
       //   知识点 → 课程 → 学科 → 全局，退回哪一层由 sidebar 的 onBack 决定。
       //   样式与侧栏其它小控件同规格（见 .ivBack）。
       const head = focus
-        ? `<div class="ivTop"><button type="button" class="ivBack" data-back title="返回上一级"><i>‹</i>返回上一级</button></div>`
+        ? `<div class="ivTop"><button type="button" class="ivBack" data-back><i>‹</i>返回上一级</button></div>`
         : ''
       scroll.innerHTML =
         head +
