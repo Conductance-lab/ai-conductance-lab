@@ -93,6 +93,14 @@ export async function onRequestGet(context) {
     for (const m of picked) out.modelProbe.push({ model: m, ...(await rawCall(base, key, m, false)) })
   }
 
+  // ★ `?reach=1`：从**边缘函数内部**测各个上游域名能不能连通（不需要 key）。
+  //   背景：本机调网关 200、边缘调网关 502 provider_error，唯一变量是"出口位置"。
+  //   如果这里 open.bigmodel.cn 超时/报错，就坐实了"边缘出口摸不到智谱"。
+  if (url?.searchParams?.get('reach') === '1') {
+    out.reach = []
+    for (const h of REACH_HOSTS) out.reach.push({ host: h, ...(await reach(h)) })
+  }
+
   // ★ `?badkey=1`：故意用一把**无效** key 调同一接口。
   //   若返回 401 auth_failed → 说明边缘函数发出去的 key 是**真的被网关看到了**（鉴权正常）；
   //   若同样返回 502 provider_error → 说明网关根本没校验我们的 key（边缘直连被改走项目默认凭据），
@@ -112,6 +120,20 @@ export async function onRequestGet(context) {
   }
 
   return json(out)
+}
+
+/** 可达性探测目标：网关本身 + 两家上游官方域名（用于定位是不是出网问题） */
+const REACH_HOSTS = ['https://ai-gateway.edgeone.link/v1/models', 'https://open.bigmodel.cn/', 'https://api.deepseek.com/']
+
+/** 只用一次 GET 看能不能建连（不需要 key，也不关心业务状态码） */
+async function reach(h) {
+  const t0 = Date.now()
+  try {
+    const res = await fetch(h, { signal: AbortSignal.timeout?.(6000) })
+    return { status: res.status, ms: Date.now() - t0 }
+  } catch (err) {
+    return { error: String(err?.message || err), ms: Date.now() - t0 }
+  }
 }
 
 /** 用不同客户端身份复测网关（只是换个 UA，请求体/模型/key 完全一致） */
