@@ -17,6 +17,7 @@ const CORS = {
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: CORS })
 
 export async function onRequestGet(context) {
+  const url = new URL(context.request.url)
   const env = context.env ?? {}
   const base = (env.AI_GATEWAY_BASE_URL || '').replace(/\/+$/, '')
   const key = env.AI_GATEWAY_API_KEY || ''
@@ -64,7 +65,39 @@ export async function onRequestGet(context) {
     out.modelsProbe = { error: String(err?.message || err) }
   }
 
+  // ★ `?probe=1`：用当前配置**直连网关**发两次最小请求（stream / 非 stream），
+  //   把网关的原始状态码与响应体前 300 字带回来。
+  //   这是区分「流式通道坏了」还是「模型/上游整体不可用」的唯一办法 —— 只花 1 个 token。
+  if (url?.searchParams?.get('probe') === '1') {
+    out.probe = {
+      stream: await rawCall(base, key, model, true),
+      plain: await rawCall(base, key, model, false),
+    }
+  }
+
   return json(out)
+}
+
+/** 直连网关发一个最小请求，返回状态与响应片段（失败也只返回信息，不抛） */
+async function rawCall(base, key, model, stream) {
+  const t0 = Date.now()
+  try {
+    const res = await fetch(`${base}/chat/completions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+      body: JSON.stringify({
+        model,
+        messages: [{ role: 'user', content: 'hi' }],
+        max_tokens: 1,
+        stream,
+      }),
+      signal: AbortSignal.timeout?.(20000),
+    })
+    const text = await res.text()
+    return { status: res.status, ms: Date.now() - t0, body: text.slice(0, 300) }
+  } catch (err) {
+    return { error: String(err?.message || err), ms: Date.now() - t0 }
+  }
 }
 
 /** 只留 host（把可能带 token 的 query/path 都去掉） */
