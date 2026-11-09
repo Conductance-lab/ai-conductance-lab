@@ -250,6 +250,13 @@ const FOCUS_SINGLE_FACTOR = 0.35
  */
 const IDLE_MS = 10000
 const ORBIT_SPEED = 0.6
+/**
+ * 自转的"油门"渐变时长（秒）。
+ * ⚠ 为什么需要它：自转是**恒角速度**，而聚焦/全览是**缓入缓出**（首尾速度为 0）。
+ *   两者直接接在一起，速度是阶跃的 —— 缓动刚停就立刻 3.6°/s 开转，看着就是一下抖。
+ *   所以缓动期间把油门归零，缓动**结束后**再用 easeInOut 把转速从 0 推到满（首尾速度都是 0）。
+ */
+const ORBIT_RAMP = 1.8
 
 /** 滚轮/触控板的映射：auto = 按档位信息自动判；zoom / pan = 强制（换设备兜底，见 ?wheel=） */
 export type WheelMode = 'auto' | 'zoom' | 'pan'
@@ -352,6 +359,12 @@ export class View {
   private intent: { mode: ViewMode; id: number; members: readonly number[] | null } | null = null
   /** 是否正在缓慢自转（= 空闲表演中） */
   private orbitOn = false
+  /**
+   * 自转的"油门"（0..1）。
+   *   · 缓动进行中 / 星辰模式 / 已被用户打断 → 直接归 0（此时自转本来就被 applyMove 覆盖，看不见）；
+   *   · 缓动结束后从 0 用 easeInOut 升到 1（ORBIT_RAMP 秒），避免"缓动一停就匀速转"的硬接。
+   */
+  private orbitRamp = 0
   /**
    * 是否在星辰模式里。
    * ⚠ 不能用 `starHome !== null` 代它：退出星辰只是跑回 starHome，**不清** starHome
@@ -1491,20 +1504,35 @@ export class View {
     return this.startOrbit()
   }
 
-  /** 开启缓慢自转（幂等） */
+  /** 开启缓慢自转（幂等）—— 只置"想转"，真正的转速由 stepOrbit 淡入 */
   private startOrbit(): boolean {
     if (this.orbitOn) return true
     this.orbitOn = true
-    this.controls.autoRotateSpeed = ORBIT_SPEED
     this.controls.autoRotate = true
     return true
   }
 
-  /** 停下自转（幂等） */
+  /** 停下自转（幂等）：用户一动手就**硬停**，不留滑行，否则松手后画面还在自己转 */
   private stopOrbit(): void {
     if (!this.orbitOn) return
     this.orbitOn = false
     this.controls.autoRotate = false
+    this.controls.autoRotateSpeed = 0
+    this.orbitRamp = 0
+  }
+
+  /**
+   * 每帧推进自转油门（在 controls.update() **之前**调，转速本帧就生效）：
+   *   want = 1 只有当「开着自转 && 没在缓动 && 不在星辰模式」同时成立；
+   *   否则立刻归 0（缓动/星辰期间自转反正被覆盖/无意义）；
+   *   want = 1 时按 ORBIT_RAMP 秒把 0→1 推进，再经 easeInOut 映到转速（首尾速度为 0）。
+   */
+  private stepOrbit(dt: number): void {
+    const want = this.orbitOn && !this.move && !this.starOn
+    if (!want) this.orbitRamp = 0
+    else if (this.orbitRamp < 1) this.orbitRamp = Math.min(1, this.orbitRamp + dt / ORBIT_RAMP)
+    // ramp = 0 时 speed = 0：autoRotate 即使开着也不动，所以不需要每帧改 autoRotate 开关
+    this.controls.autoRotateSpeed = want ? ORBIT_SPEED * easeInOut(this.orbitRamp) : 0
   }
 
   /** 用户亲手动了镜头：空闲计时归零 + 收起自转 + 标记"机位已不是程序给的那个" */
@@ -1925,6 +1953,7 @@ export class View {
     const now = performance.now()
     const dt = this.frameAt ? Math.min(0.1, (now - this.frameAt) / 1000) : 0
     this.frameAt = now
+    this.stepOrbit(dt)
     this.controls.update(dt)
     this.tickIdle(now)
     this.applyDampedZoom()
