@@ -52,12 +52,13 @@ flowchart LR
 | 键 | 值 | 大小 |
 | --- | --- | --- |
 | `kb:index` | 总索引对象 | 76.5 KB |
+| `kb:site` | 站点说明（这是什么 / 怎么用 / FAQ） | 1.3 KB |
 | `kb:search` | 检索表 `[[id, name, nameEn, kind], …]` | 203.8 KB |
 | `kb:disc:<学科代码>` | 学科对象，如 `kb:disc:0807` | ~1 KB |
 | `kb:course:<课程 id>` | 课程对象，如 `kb:course:mcu` | ~10 KB |
 | `kb:node-shard:<0..11>` | 知识点分片（数组，≤250 项） | ~300 KB |
 
-静态回退路径与键名一一对应：`/kb/index.json`、`/kb/search.json`、`/kb/disc/<id>.json`、`/kb/course/<id>.json`、`/kb/node/<n>.json`。
+静态回退路径与键名一一对应：`/kb/index.json`、`/kb/site.json`、`/kb/search.json`、`/kb/disc/<id>.json`、`/kb/course/<id>.json`、`/kb/node/<n>.json`。
 
 > 值一律存**字符串**（`JSON.stringify`），读的时候 `JSON.parse`。这是 docs 项目里 KV 的既有用法，保持一致。
 
@@ -82,6 +83,7 @@ flowchart LR
 | 请求 | 说明 |
 | --- | --- |
 | `GET /api/kb` | 总索引 |
+| `GET /api/kb?about=1` | **站点说明**：这是什么、怎么用、FAQ（AI 的“最短上下文”） |
 | `GET /api/kb?kind=disc&id=0807` | 学科：课程清单 + 数量 |
 | `GET /api/kb?kind=course&id=mcu` | 课程：知识点 + **教学路线 `outline`** |
 | `GET /api/kb?kind=node&id=<nodeId>` | 知识点：前置 / 延伸 / 关联 / 所属课程 |
@@ -101,6 +103,7 @@ flowchart LR
     "counts": { "groups": 12, "disciplines": 92, "courses": 178, "nodes": 2949 },
     "endpoints": {
       "index": "/api/kb",
+      "about": "/api/kb?about=1",
       "disc": "/api/kb?kind=disc&id=<学科代码>",
       "course": "/api/kb?kind=course&id=<课程 id>",
       "node": "/api/kb?kind=node&id=<知识点 id>",
@@ -187,6 +190,31 @@ flowchart LR
 }
 ```
 
+### 4.5 站点说明（`?about=1`）
+
+“这个网站是什么、怎么用、都有什么” 的**最短上下文**，源码是手写的 `data/site-kb.json`，
+`npm run kb` 时把统计数填进去生成 `public/kb/site.json`：
+
+```json
+{
+  "ok": true,
+  "data": {
+    "name": "AICLASS.CENTER",
+    "tagline": "一座为 AI 教学而构建的知识世界。",
+    "summary": "……",
+    "layers": [{ "name": "学科", "desc": "…" }, { "name": "课程", "desc": "…" }, { "name": "知识点", "desc": "…" }],
+    "relations": { "前置": "…", "延伸": "…", "关联": "…" },
+    "howToUse": ["…"],
+    "faq": [{ "q": "如何使用这个知识库？", "a": "…" }, { "q": "这里都有哪些内容？", "a": "…" }],
+    "notes": ["回答时优先引用真实存在的名称，不要编造"],
+    "counts": { "groups": 12, "disciplines": 92, "courses": 178, "nodes": 2949 }
+  }
+}
+```
+
+`agents/_kb.ts` 的 `buildSiteBrief()` 把这份文档拼成 system prompt 的“本站知识库”一节，
+所以本地 `/chat` 助教能直接回答那两个默认问题，而不是泛泛而谈。
+
 ---
 
 ## 5. AI 的取数流程
@@ -210,9 +238,10 @@ sequenceDiagram
 1. **"我想学 X"** → 索引 → 匹配课程 → `kind=course` → 读 `outline` 给出学习顺序。
 2. **"X 是什么 / 为什么先学它"** → `?q=X` → 命中 `link` → `kind=node` → 看 `pre` / `next`。
 3. **"这里都有什么"** → 索引的 `groups` + `counts` 直接回答，不必再取数。
+4. **"这是什么东西 / 怎么用"** → `?about=1`（站点说明：定位 / 三层结构 / 怎么用 / FAQ）。
 
-**计数规则**：上面每一次成功的取数（索引、disc、course、node、search）+1；`?stats=1` 不算。
-当 `/chat` 的 AI 助教也读了一次知识库（把目录塞进 system prompt），同样 +1 —— 见 `agents/_kb.ts` 的 `bumpAiFetch()`。
+**计数规则**：上面每一次成功的取数（索引、about、disc、course、node、search）+1；`?stats=1` 不算。
+当 `/chat` 的 AI 助教也读了一次知识库（把站点说明 + 目录塞进 system prompt），同样 +1 —— 见 `agents/_kb.ts` 的 `bumpAiFetch()`。
 
 ---
 
@@ -228,6 +257,7 @@ npm run build  # 内含 kb 之前需先手动跑一次；public/kb 会随 dist �
 ```
 public/kb/
   index.json          76.5 KB
+  site.json            1.3 KB
   search.json        203.8 KB
   disc/               92 个
   course/            178 个

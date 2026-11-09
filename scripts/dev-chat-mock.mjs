@@ -45,6 +45,13 @@ export function devChatMock() {
         const q = url.searchParams
         if (q.get('stats') === '1') return sendJson(res, { ok: true, data: { ai_fetch_count: aiFetch } })
 
+        if (q.get('about') === '1') {
+          const site = await readKb('site.json')
+          if (!site) return sendJson(res, { ok: false, error: 'run `npm run kb` first' }, 503)
+          aiFetch++
+          return sendJson(res, { ok: true, data: site })
+        }
+
         const kind = (q.get('kind') || '').trim()
         const id = (q.get('id') || '').trim()
         const keyword = (q.get('q') || '').trim()

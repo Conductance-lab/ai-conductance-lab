@@ -2,6 +2,7 @@
  * 把 data/*.json 烘成一份"给 AI 读的知识库镜像"，输出到 public/kb/。
  *
  *   public/kb/index.json         知识库总索引（学科 / 课程 / 节点→分片号 / 用法说明）
+ *   public/kb/site.json          站点说明（这是什么、怎么用、FAQ）—— 给 AI 的“最短上下文”
  *   public/kb/disc/<id>.json     学科：包含哪些课程、多少个知识点
  *   public/kb/course/<id>.json   课程：知识点清单 + **依赖顺序排好的教学路线（outline）**
  *   public/kb/node/<n>.json      知识点分片（每片 250 个，含前置/延伸/关联）
@@ -187,6 +188,7 @@ const indexBytes = await write('index.json', {
   counts: { groups: GROUPS.length, disciplines: SUBJECTS.length, courses: coursesRaw.length, nodes: nodesRaw.length },
   endpoints: {
     index: '/api/kb',
+    about: '/api/kb?about=1',
     disc: '/api/kb?kind=disc&id=<学科代码>',
     course: '/api/kb?kind=course&id=<课程 id>',
     node: '/api/kb?kind=node&id=<知识点 id>',
@@ -217,8 +219,16 @@ const searchBytes = await write('search.json', [
 ])
 bytes += searchBytes
 
+// 站点说明（“简单知识库”本体）：给 AI 讲清这是什么地方、怎么用、常见问答。
+// 源文件 data/site-kb.json（手写），这里只把动态统计数填进去，保证和实际数据一致。
+const siteSrc = readJson('site-kb.json')
+const counts = { groups: GROUPS.length, disciplines: SUBJECTS.length, courses: coursesRaw.length, nodes: nodesRaw.length }
+const siteBytes = await write('site.json', { ...siteSrc, counts, updated: new Date().toISOString().slice(0, 10) })
+bytes += siteBytes
+
 console.log(`[kb] 已生成：`)
 console.log(`  index.json           ${(indexBytes / 1024).toFixed(1)} KB`)
+console.log(`  site.json            ${(siteBytes / 1024).toFixed(1)} KB`)
 console.log(`  search.json          ${(searchBytes / 1024).toFixed(1)} KB`)
 console.log(`  disc/                 ${SUBJECTS.length} 个文件`)
 console.log(`  course/               ${coursesRaw.length} 个文件`)

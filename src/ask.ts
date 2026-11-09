@@ -43,13 +43,13 @@ export interface AskHooks {
 export interface Ask {
   open(): void
   close(): void
-  /** "思考中"占位（真接口接上后由请求的开始/结束驱动） */
+  /** 「AI 正在回答」加载态（请求开始 → 第一个文字到达/结束 之间） */
   setBusy(on: boolean): void
-  /** 流式回答：先摆出提问气泡 + 一个空回答气泡，再一帧帧填字 */
+  /** 新一轮提问：**整块覆盖**上一轮，先摆出问题行 + 空回答区 */
   beginAnswer(text: string): void
   appendAnswer(delta: string): void
   endAnswer(): void
-  /** 请求失败：把那句友好提示写进当前回答气泡里 */
+  /** 请求失败：把那句友好提示写进当前回答区内 */
   failAnswer(msg?: string): void
   /** 追加一问一答（非流式，留给将来需要一次给全的接口） */
   push(text: string, reply: AskReply): void
@@ -81,6 +81,12 @@ const esc = (s: string): string =>
 
 /** 换行 → <br>（回复正文只支持这一种格式，够用且不会被注入） */
 const lines = (s: string): string => esc(s).replace(/\n/g, '<br>')
+
+/**
+ * 「AI 正在回答」加载态：一句话 + 三个脉动的小点。
+ * 放在回答区**上方**（分割线之下），第一个文字到达就整行撤掉 —— 所以不会跟正文抢位置。
+ */
+const THINK_HTML = '<div class="askThink" id="askThink"><span>AI 正在回答</span><i></i><i></i><i></i></div>'
 
 export function createAsk(hooks: AskHooks): Ask {
   const bar = document.getElementById('askBar')!
@@ -177,55 +183,54 @@ export function createAsk(hooks: AskHooks): Ask {
     setBusy(on): void {
       // ⚠ 挂 .askCard（不是外层 #askPanel）—— CSS 的高亮写的是 `.askCard.busy`
       panel.querySelector('.askCard')?.classList.toggle('busy', on)
-      if (on) {
-        const d = document.createElement('div')
-        d.className = 'askThink'
-        d.id = 'askThink'
-        d.textContent = '正在想…'
-        scroll.appendChild(d)
-        scroll.scrollTop = scroll.scrollHeight
-      } else {
+      if (!on) {
         document.getElementById('askThink')?.remove()
+        return
       }
+      if (document.getElementById('askThink')) return
+      // 摆在回答区之**上**（问题行/分割线之下）：正文从它下面开始长，撤掉时不跳动
+      const box = scroll.querySelector('.askA--stream') ?? scroll.querySelector('.askA')
+      if (box) box.insertAdjacentHTML('beforebegin', THINK_HTML)
+      else scroll.insertAdjacentHTML('beforeend', THINK_HTML)
     },
     push(text, reply): void {
-      document.getElementById('askThink')?.remove()
       const tools = reply.tools?.length
         ? `<div class="askTools">${reply.tools.map(t => `<span class="tl">${esc(t)}</span>`).join('')}</div>`
         : ''
       const picks = reply.picks.length
         ? `<div class="askPicks">${reply.picks.map(pickHtml).join('')}</div>`
         : ''
-      scroll.insertAdjacentHTML(
-        'beforeend',
-        `<div class="askQ">${esc(text)}</div>
-         <div class="askA">${lines(reply.intro)}${tools}${picks}</div>`,
-      )
-      scroll.scrollTop = scroll.scrollHeight
+      // 与流式一致：不留历史，直接换掉上一轮
+      scroll.innerHTML = `<div class="askQ">${esc(text)}</div>
+         <div class="askA">${lines(reply.intro)}${tools}${picks}</div>`
+      scroll.scrollTop = 0
     },
 
-    // ── 流式回答：一行提问 + 一个空回答，之后 appendAnswer 一帧帧填 ──
+    // ── 新一轮提问：整块覆盖上一轮；问题就是回复窗的第一行 ──
     beginAnswer(text): void {
-      // 第一次提问时清掉“空态”（那段介绍 + 两个预设问题），让对话从顶部开始
-      if (scroll.querySelector('.askHello')) scroll.innerHTML = ''
-      document.getElementById('askThink')?.remove()
+      // ★ 不留历史（用户要求）：上一次的问题和回答整块扔掉，重新显示新的问答
+      scroll.innerHTML = ''
+      // 第 1 行 = 问题本身（不是气泡，是一行标题；CSS 用下边框当分割线），下面是回答
       scroll.insertAdjacentHTML(
         'beforeend',
         `<div class="askQ">${esc(text)}</div><div class="askA askA--stream"></div>`,
       )
-      scroll.scrollTop = scroll.scrollHeight
+      scroll.scrollTop = 0
     },
     appendAnswer(delta): void {
       const box = scroll.querySelector<HTMLElement>('.askA--stream')
       if (!box) return
+      document.getElementById('askThink')?.remove() // 第一个字到了就撤掉加载态
       const near = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 60
       box.textContent = (box.textContent ?? '') + delta
       if (near) scroll.scrollTop = scroll.scrollHeight // 只在贴底时自动跟随，别抢用户上滚
     },
     endAnswer(): void {
+      document.getElementById('askThink')?.remove()
       scroll.querySelector('.askA--stream')?.classList.remove('askA--stream')
     },
     failAnswer(msg): void {
+      document.getElementById('askThink')?.remove()
       const box = scroll.querySelector<HTMLElement>('.askA--stream')
       if (box) box.textContent = msg ?? '😵 当前 AI 接口繁忙，正在努力修复，带来不便还请谅解。'
       scroll.scrollTop = scroll.scrollHeight

@@ -10,7 +10,7 @@
 import { createLogger, sseEvent, createSSEResponse, corsResponse, streamChat } from '../_shared'
 import type { ChatMessage } from '../_shared'
 import { resolveModelName } from '../_model'
-import { buildCatalog, bumpAiFetch, loadKb } from '../_kb'
+import { buildCatalog, buildSiteBrief, bumpAiFetch, loadKb } from '../_kb'
 
 const logger = createLogger('aiclass-chat')
 
@@ -34,6 +34,7 @@ function buildSystemPrompt(
   env: Record<string, string | undefined>,
   pageContext?: PageContext,
   catalog?: string,
+  siteBrief?: string,
 ): string {
   let prompt =
     env.SYSTEM_PROMPT ||
@@ -45,6 +46,12 @@ function buildSystemPrompt(
       '如果用户问的是如何使用本站，直接说明"把 AICLASS.CENTER 交给你的 AI 即可开始学习"。',
     ].join('')
 
+  // ① 站点说明（这是什么 / 怎么用 / 常见问答）—— 回答“这网站能干什么”时的依据
+  if (siteBrief) {
+    prompt += '\n\n---\n## 本站知识库（AICLASS.CENTER 自身）\n' + siteBrief
+  }
+
+  // ② 真实目录（防止模型编造课程名）
   if (catalog) {
     prompt +=
       '\n\n---\n## 知识库目录（真实存在的内容，只可引用这里出现的名称）\n' +
@@ -81,13 +88,17 @@ export async function onRequest(context: any) {
   const baseURL = env.AI_GATEWAY_BASE_URL || ''
   const apiKey = env.AI_GATEWAY_API_KEY || ''
 
-  // ★ 先读一次知识库：① 把真实目录塞进 system prompt；② 给「AI 访问次数」KV 计数 +1
+  // ★ 先读知识库：① 站点说明 + 真实目录塞进 system prompt；② 给「AI 访问次数」KV 计数 +1
   const origin: string = new URL(context.request.url).origin
-  const kbIndex = await loadKb(env, origin, 'kb:index', '/kb/index.json')
+  const [kbIndex, siteDoc] = await Promise.all([
+    loadKb(env, origin, 'kb:index', '/kb/index.json'),
+    loadKb(env, origin, 'kb:site', '/kb/site.json'),
+  ])
   const catalog = buildCatalog(kbIndex)
-  if (kbIndex) await bumpAiFetch(env)
+  const siteBrief = buildSiteBrief(siteDoc)
+  if (kbIndex || siteDoc) await bumpAiFetch(env)
 
-  const systemPrompt = buildSystemPrompt(env, pageContext, catalog)
+  const systemPrompt = buildSystemPrompt(env, pageContext, catalog, siteBrief)
 
   if (!_history.has(conversationId)) _history.set(conversationId, [])
   const history = _history.get(conversationId)!

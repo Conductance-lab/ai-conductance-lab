@@ -67,6 +67,45 @@ export async function bumpAiFetch(env: any): Promise<number | null> {
 let _catalogCache = ''
 
 /**
+ * 把「站点说明」（public/kb/site.json，源头是 data/site-kb.json）拼成 system prompt 的一节。
+ * 这一段回答的是“本网站是什么、怎么用、都有什么”，也就是用户最常问的那两个问题。
+ */
+export function buildSiteBrief(site: any): string {
+  if (!site) return ''
+  const out: string[] = []
+  out.push(`**名称：** ${site.name}——${site.tagline}`)
+  if (site.summary) out.push(`**它是什么：** ${site.summary}`)
+  for (const p of site.purpose ?? []) out.push(`- ${p}`)
+
+  if (site.layers?.length) {
+    out.push('\n**三层结构：**')
+    for (const l of site.layers) out.push(`- ${l.name}：${l.desc}`)
+  }
+  const rel = site.relations ?? {}
+  const relKeys = Object.keys(rel)
+  if (relKeys.length) {
+    out.push('\n**三种关系：**' + relKeys.map((k) => `${k}=${rel[k]}`).join('；'))
+  }
+
+  if (site.howToUse?.length) {
+    out.push('\n**怎么用：**')
+    for (const h of site.howToUse) out.push(`- ${h}`)
+  }
+
+  if (site.faq?.length) {
+    out.push('\n**常见问答：**')
+    for (const f of site.faq) out.push(`- 问：${f.q}\n  答：${f.a}`)
+  }
+
+  if (site.notes?.length) {
+    out.push('\n**回答规矩：**')
+    for (const n of site.notes) out.push(`- ${n}`)
+  }
+
+  return out.join('\n')
+}
+
+/**
  * 把 index.json 压成一段「AI 看得懂又不至于太长」的目录文本：
  *   12 门类 → 92 学科（带代码）→ 178 门课程（带 id 与节点数）
  * 全部课程名约 6KB / 2k tokens，对 128k 上下文的 flash 模型完全够用。
@@ -93,7 +132,6 @@ export function buildCatalog(index: any): string {
     `本知识库共 ${counts.groups ?? '?'} 个门类、${counts.disciplines ?? '?'} 个学科、` +
     `${counts.courses ?? '?'} 门课程、${counts.nodes ?? '?'} 个知识点。\n` +
     '格式说明：学科名[学科代码]；课程名(课程id·知识点数)。回答里提到课程时请用这里的**原名**。'
-
   _catalogCache = `${head}\n\n${lines.join('\n\n')}`
   return _catalogCache
 }

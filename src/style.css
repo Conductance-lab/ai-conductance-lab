@@ -1165,16 +1165,17 @@ body.is-ask #hint { opacity: 0; transition: opacity var(--slide) ease; }
   transition: background .16s ease, border-color .16s ease;
 }
 .askChip:hover { background: rgba(120, 200, 255, 0.15); border-color: rgba(150, 225, 255, 0.5); }
+/* ★ 问题 = 回复窗的**第一行**（不是对话气泡）：一行标题 + 一条分割线，线下才是回答。
+   结构上它就是 `.askScroll` 的第一个子元素，所以紧贴着输入框下方。 */
 .askQ {
-  width: fit-content;
-  max-width: 80%;
-  margin: 12px 0 9px auto;
-  padding: 8px 12px;
-  border-radius: 12px 12px 3px 12px;
-  background: rgba(94, 234, 212, 0.14);
-  border: 1px solid rgba(94, 234, 212, 0.3);
-  color: #eafaf7;
-  font-size: 13px;
+  margin: 0 0 12px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid rgba(150, 210, 255, 0.18);
+  color: #f1f6ff;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.55;
+  word-break: break-word;
 }
 .askA { font-size: 13px; line-height: 1.68; color: #dfe9f7; }
 .askTools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
@@ -1211,7 +1212,33 @@ body.is-ask #hint { opacity: 0; transition: opacity var(--slide) ease; }
 .askPick .pkTitle { font-size: 13px; font-weight: 600; }
 .askPick .pkSub { margin-left: 2px; font-size: 11px; color: rgba(200, 220, 245, 0.6); }
 .askPick .pkGo { margin-left: auto; color: rgba(180, 220, 255, 0.7); }
-.askThink { padding: 6px 0 2px; font-size: 12px; color: rgba(200, 220, 245, 0.62); }
+/* 「AI 正在回答」：一行字 + 三个脉动点；第一个文字到达就整行撤掉 */
+.askThink {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 0 9px;
+  font-size: 12px;
+  color: rgba(206, 226, 248, 0.7);
+}
+.askThink span { margin-right: 3px; }
+.askThink i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #5eead4;
+  opacity: 0.3;
+  animation: thinkPulse 1.15s ease-in-out infinite;
+}
+.askThink i:nth-of-type(2) { animation-delay: 0.15s; }
+.askThink i:nth-of-type(3) { animation-delay: 0.3s; }
+@keyframes thinkPulse {
+  0%, 100% { opacity: 0.26; transform: translateY(0); }
+  35% { opacity: 0.95; transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .askThink i { animation: none; opacity: 0.6; }
+}
 
 
 /* ══════════════════════════════════════════════════════════════════════════
