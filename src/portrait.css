@@ -8,7 +8,7 @@
    骨架（与横屏的差别）：
      · 顶部左：Logo 原地不动（它仍在 #panel 里，但 #panel 退化成全屏透明层）
      · 底部  ：#dock —— 长条圆角矩形（两个方形开关）+ 压在它上沿的星芒
-     · 两栏  ：变成**同一块抽屉**（左 16 / 右 16 / 下 110，高度 58vh 上限 520），
+     · 两栏  ：变成**同一块抽屉**（左 16 / 右 16 / 下 = dock 顶 + 10，高度 58vh 上限 520），
                互斥显示；点画布空白 = 收起抽屉（不会"两侧一起开"）
      · 取景  ：sidebar.anchor() 在竖屏返回**纵向**自由带（抽屉上方那一条），
                于是三维内容自动被推到上半屏，不会被抽屉压住
@@ -30,13 +30,16 @@ body.is-portrait #panel { padding: 16px; }      /* 只有 Logo 是流内子元�
 body.is-portrait #hudTop { display: none; }
 
 /* ── ② 抽屉：两栏共用同一块区域，靠 is-left / is-right 决定谁出来 ── */
+/* ★ 抽屉底边与底部胶囊的距离，**和星芒态"回复窗到提问条"用同一套算法**：
+     bottom = --dock-b + --dock-h + 10px（= 胶囊上沿再留 10px）。
+     以前写死 110px，比胶囊上沿多出 38px，看上去框底"悬在半空"。 */
 body.is-portrait #panelBody,
 body.is-portrait #hudBody {
   position: fixed;
   left: 16px;
   right: 16px;
   top: auto;
-  bottom: 110px;
+  bottom: calc(var(--dock-b) + var(--dock-h) + 10px);
   width: auto;
   height: min(58vh, 520px);
   /* 收起态：平移到底部下方（只作为"不可见"的实现，**不参与过渡** —— 见下面的 transition: none） */

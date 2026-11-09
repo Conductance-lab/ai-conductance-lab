@@ -112,8 +112,21 @@ export function createSidebar(g: Graph, view: View, onFocusChanged: () => void):
    * 横屏不用它 —— 横屏是 open 一个开关同时管两侧。两者共用同一块抽屉区域。
    */
   let side: 'l' | 'r' | null = null
-  /** 抽屉底部为 dock 留出的高度（与 portrait.css 里的 bottom: 110px 对齐） */
-  const DOCK_RESERVE = 110
+  /**
+   * 底部为 dock 留出的高度：`--dock-b + --dock-h + 10`，与 portrait.css 里抽屉的
+   * `bottom: calc(var(--dock-b) + var(--dock-h) + 10px)` **完全同一套算法**。
+   * ★ 从 CSS 变量现算（带缓存）而不是写死 110 —— 以后改胶囊尺寸不会两边漂移；
+   *   而 anchor() 是每帧调用的，所以只读一次 getComputedStyle。
+   */
+  let dockReserveCache = 0
+  function dockReserve(): number {
+    if (dockReserveCache) return dockReserveCache
+    const cs = getComputedStyle(document.body)
+    const h = parseFloat(cs.getPropertyValue('--dock-h'))
+    const b = parseFloat(cs.getPropertyValue('--dock-b'))
+    dockReserveCache = (Number.isFinite(h) ? h : 56) + (Number.isFinite(b) ? b : 16) + 10
+    return dockReserveCache
+  }
 
   /** 三维当前状态（由 applyHighlight 写，只读给外部） */
   let mode: ViewMode = 'none'
@@ -335,7 +348,7 @@ export function createSidebar(g: Graph, view: View, onFocusChanged: () => void):
     // ── 竖屏：抽屉贴在屏幕下方，自由带是**纵向**的一条（抽屉上沿以上、且避开 dock）──
     //   三维内容因此被推到上半屏，不会被抽屉压住；没开抽屉时也只让出 dock 那一条。
     if (portrait) {
-      let top = Math.max(0, vh - DOCK_RESERVE)
+      let top = Math.max(0, vh - dockReserve())
       for (const sel of ['#panelBody', '#hudBody']) {
         const el = document.querySelector(sel)
         if (!el) continue
