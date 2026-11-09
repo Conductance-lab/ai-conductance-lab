@@ -2,6 +2,7 @@
  * 知识库读取 API —— 面向 AI 的"取数口"。
  *
  *   GET /api/kb                          总索引（学科 / 课程 / 节点分片表 / 用法）
+ *   GET /api/kb?about=1                  站点说明：这是什么、怎么用、FAQ（AI 的“最短上下文”）
  *   GET /api/kb?kind=disc&id=0807        学科：课程清单 + 数量
  *   GET /api/kb?kind=course&id=mcu       课程：知识点清单 + 依赖排序后的教学路线 outline
  *   GET /api/kb?kind=node&id=limit       知识点：前置 / 延伸 / 关联 / 所属课程
@@ -92,6 +93,14 @@ export async function onRequestGet(context) {
   // 只读统计（首页展示用，绝不自增）
   if (q.get('stats') === '1') {
     return json({ ok: true, data: { ai_fetch_count: await readAiFetch(env) } })
+  }
+
+  // 站点说明（“这是什么地方”）—— 与知识数据一样算一次取数
+  if (q.get('about') === '1') {
+    const site = await load(env, origin, 'kb:site', '/kb/site.json')
+    if (!site) return json({ ok: false, error: 'kb site doc missing' }, 503)
+    await bumpAiFetch(env)
+    return json({ ok: true, data: site })
   }
 
   const kind = (q.get('kind') || '').trim()
