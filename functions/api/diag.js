@@ -93,6 +93,14 @@ export async function onRequestGet(context) {
     for (const m of picked) out.modelProbe.push({ model: m, ...(await rawCall(base, key, m, false)) })
   }
 
+  // ★ `?badkey=1`：故意用一把**无效** key 调同一接口。
+  //   若返回 401 auth_failed → 说明边缘函数发出去的 key 是**真的被网关看到了**（鉴权正常）；
+  //   若同样返回 502 provider_error → 说明网关根本没校验我们的 key（边缘直连被改走项目默认凭据），
+  //   那就必须在控制台给这个项目绑定 zai 的模型密钥。
+  if (url?.searchParams?.get('badkey') === '1') {
+    out.badKeyProbe = await rawCall(base, 'sk-invalid-diag-probe-0000', model, false)
+  }
+
   // ★ `?ua=1`：同一份配置、同一个模型，只改 `User-Agent` 重试 3 次。
   //   边缘函数默认 UA 是 `undici`，浏览器/curl 则不是 —— 如果 UA 不同结果不同，
   //   就说明网关按调用方 UA/客户端类型做了分流（边缘内部直连走的是另一条路）。
