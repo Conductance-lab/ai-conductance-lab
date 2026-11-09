@@ -39,12 +39,15 @@ body.is-portrait #hudBody {
   bottom: 110px;
   width: auto;
   height: min(58vh, 520px);
-  /* 收起态：从底部下方滑出（横屏那套左右平移在这里全部让位） */
+  /* 收起态：平移到底部下方（只作为"不可见"的实现，**不参与过渡** —— 见下面的 transition: none） */
   transform: translateY(calc(100% + 24px));
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: transform var(--slide), opacity .2s ease, visibility 0s linear var(--slide-dur);
+  /* ★ 竖屏**不做进出动画**（用户要求）：点哪个方钮就是哪一块直接出现/消失。
+     两个抽屉互相切换时，一进一出同时跑会互相干扰（一块在升、一块在降），
+     直接换掉反而干净。横屏那套 --slide 左右滑动不受影响。 */
+  transition: none;
 }
 /* 展开态：比横屏那两条规则更具体，所以一定赢（顺序也放在它们之后） */
 body.is-portrait.is-left #panelBody,
@@ -53,8 +56,15 @@ body.is-portrait.is-right #hudBody {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transition: transform var(--slide), opacity .2s ease, visibility 0s linear 0s;
+  transition: none;
 }
+
+/* 抽屉内部边距比横屏小一档（12/13/14 → 8/9/10）：同样的高度里多让出两行字。
+   ⚠ 抽屉**本身**的上下位置不动（顶部间隙不变），只是里面那圈留白收窄；
+     #crumbsBar 是绝对定位的，得跟着改成同一组数值，否则它会比内容缩进多 4px。 */
+body.is-portrait #panelBody { padding: 8px 9px 10px; }
+body.is-portrait #crumbsBar { inset: 8px 9px auto; }
+body.is-portrait #intro { padding: 9px 10px 11px; }
 
 /* ── ③ 底部栏 dock ── */
 #dock {
@@ -86,66 +96,68 @@ body.is-ask #dock {
   pointer-events: none;
 }
 
-/* 长条圆角矩形：两个方钮分列两端，中间留给上方的星芒 */
+/* 长条圆角矩形：两个图标按钮分列两端，中间留给上方的星芒。
+   ★ 圆角只用**一种**：28 = 56/2（纯半圆端），里面的按钮也是 999（同一种弧），
+     所以不再有"方角方盒套在圆角长盒里"那种錯位感。 */
 #dockBar {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   width: min(420px, calc(100vw - 32px));
-  height: 52px;
-  padding: 0 7px;
-  border-radius: 999px;
-  border: 1px solid rgba(150, 210, 255, 0.16);
-  background: rgba(12, 18, 32, 0.66);
-  backdrop-filter: blur(16px) saturate(1.2);
+  height: 56px;
+  padding: 0 6px;
+  border-radius: 28px;
+  border: 1px solid rgba(150, 210, 255, 0.14);
+  background: rgba(12, 18, 32, 0.62);
+  backdrop-filter: blur(18px) saturate(1.25);
   box-shadow:
-    0 0 0 1px rgba(120, 170, 255, 0.06),
-    0 12px 30px rgba(0, 0, 0, 0.45);
+    0 0 0 1px rgba(120, 170, 255, 0.05),
+    0 14px 34px rgba(0, 0, 0, 0.48);
   pointer-events: auto;
 }
 
-/* 方形展开框（左 = 知识架构 / 右 = 详细文本） */
+/* 展开开关：**纯图标按钮**（无描边、无底色）—— 之前是"带边框的方盒套在长胶囊里"，
+   一眼就是两道圆角、两种弧度，所以去掉了。圆角 999 只用于 hover/激活的圆形高亮。 */
 .dockBtn {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   padding: 0;
-  border-radius: 12px;
-  border: 1px solid rgba(140, 180, 240, 0.2);
-  background: rgba(255, 255, 255, 0.045);
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
   color: #b6c6dc;
   cursor: pointer;
-  transition: background .16s ease, border-color .16s ease, color .16s ease, transform .16s ease, box-shadow .16s ease;
+  transition: background .16s ease, color .16s ease, transform .16s ease, box-shadow .16s ease;
 }
-.dockBtn svg { display: block; width: 19px; height: 19px; }
-.dockBtn:hover { background: rgba(120, 200, 255, 0.16); border-color: rgba(150, 225, 255, 0.5); color: #fff; }
+.dockBtn svg { display: block; width: 20px; height: 20px; }
+.dockBtn:hover { background: rgba(120, 200, 255, 0.14); color: #fff; }
 .dockBtn:active { transform: scale(.94); }
-.dockBtn:focus-visible { outline: 2px solid rgba(120, 200, 255, 0.8); outline-offset: 3px; }
-/* 当前展开的那一侧 = 青边高亮（互斥，最多亮一个） */
+.dockBtn:focus-visible { outline: 2px solid rgba(120, 200, 255, 0.8); outline-offset: 2px; }
+/* 当前展开的那一侧：圆形青色高亮（描边用 inset，不会额外撑大盒子） */
 body.is-left #dockL,
 body.is-right #dockR {
   color: #eafaf7;
-  border-color: rgba(94, 234, 212, 0.55);
-  background: rgba(94, 234, 212, 0.14);
-  box-shadow: 0 0 14px rgba(94, 234, 212, 0.22);
+  background: rgba(94, 234, 212, 0.15);
+  box-shadow: inset 0 0 0 1px rgba(94, 234, 212, 0.42);
 }
 
-/* 星芒：压在长条上沿正中间。外圈七色环与右上角那颗同一个 --ring（同一套主题色）。
-   那一圈**与页面底色同色的 box-shadow** 是"坐垫"：把星芒从长条上托起来，
-   视觉上才是"星芒 + 下方的长条"，而不是一颗贴在条上的按钮。 */
+/* 星芒：**压在长条上沿**（不是浮在半空）—— 下沿没进长条 10px，看上去是"坐在条里"。
+   外圈七色环与右上角那颗同一个 --ring；不另加与底色同色的"坐垫"环：
+   那是让"星离条太远"的元凶（视觉上把两者切开了一道缝）。 */
 #dockStar {
   position: absolute;
   left: 50%;
-  bottom: 44px;
+  bottom: 46px; /* 长条高 56，星高 44 ⇒ 重叠 10px */
   transform: translateX(-50%);
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -153,10 +165,9 @@ body.is-right #dockR {
   color: #eaf3ff;
   background: conic-gradient(from -90deg, var(--ring, #5eead4 0 33%, #60a5fa 33% 66%, #a78bfa 66% 100%));
   box-shadow:
-    0 0 0 1px rgba(150, 210, 255, 0.35),
-    0 0 18px rgba(94, 234, 212, 0.3),
-    0 10px 24px rgba(0, 0, 0, 0.5),
-    0 0 0 7px rgba(11, 15, 26, 0.78);
+    0 0 0 1px rgba(150, 210, 255, 0.32),
+    0 0 20px rgba(94, 234, 212, 0.28),
+    0 10px 22px rgba(0, 0, 0, 0.5);
   transition: transform .18s ease, box-shadow .2s ease;
   pointer-events: auto;
 }
@@ -165,13 +176,13 @@ body.is-right #dockR {
   position: absolute;
   inset: 3px;
   border-radius: 50%;
-  background: rgba(10, 16, 30, 0.82);
+  background: rgba(10, 16, 30, 0.84);
   backdrop-filter: blur(6px) saturate(1.2);
 }
 #dockStar svg {
   position: relative;
-  width: 18px;
-  height: 18px;
+  width: 19px;
+  height: 19px;
   animation: sparkTwinkle 2.7s ease-in-out infinite;
 }
 #dockStar:hover { transform: translateX(-50%) scale(1.06); }
@@ -200,7 +211,7 @@ body.is-portrait #hint {
    展开态：升到 dock 上方，横向铺满（所以多动画一个 bottom）。 */
 body.is-portrait #askBar {
   top: auto;
-  bottom: 57px;
+  bottom: 61px; /* 对底部星芒的星心（16 + 46 + 22 = 84）⇒ 84 − 46/2 */
   width: 56px;
   transform: translateX(-50%);
 }
