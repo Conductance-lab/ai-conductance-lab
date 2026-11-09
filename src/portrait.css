@@ -1,0 +1,238 @@
+
+/* ══════════════════════════════════════════════════════════════════════════
+   ★★ 竖屏模式（body.is-portrait）—— 视口比例放不下两栏时的**另一套骨架**
+   ══════════════════════════════════════════════════════════════════════════
+   触发判据**只有一处**：sidebar.ts 的 matchMedia（竖屏，或宽度 < 900px），
+   它只写 body.is-portrait；这里不重复写媒体查询 —— 免得两边判据漂移。
+
+   骨架（与横屏的差别）：
+     · 顶部左：Logo 原地不动（它仍在 #panel 里，但 #panel 退化成全屏透明层）
+     · 底部  ：#dock —— 长条圆角矩形（两个方形开关）+ 压在它上沿的星芒
+     · 两栏  ：变成**同一块抽屉**（左 16 / 右 16 / 下 110，高度 58vh 上限 520），
+               互斥显示；点画布空白 = 收起抽屉（不会"两侧一起开"）
+     · 取景  ：sidebar.anchor() 在竖屏返回**纵向**自由带（抽屉上方那一条），
+               于是三维内容自动被推到上半屏，不会被抽屉压住
+
+   ★ 位移方向也跟着换：横屏是左右滑，竖屏是**上下滑**（抽屉从底部升起）。
+     ⚠ 显隐一律 opacity / transform / visibility —— 项目铁律：不碰 display 硬切。
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── ① 两个容器退化成全屏透明层：Logo 留左上，抽屉自己 fixed 定位 ── */
+body.is-portrait #panel,
+body.is-portrait #hud {
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: auto;
+}
+body.is-portrait #panel { padding: 16px; }      /* 只有 Logo 是流内子元素 */
+body.is-portrait #hudTop { display: none; }
+
+/* ── ② 抽屉：两栏共用同一块区域，靠 is-left / is-right 决定谁出来 ── */
+body.is-portrait #panelBody,
+body.is-portrait #hudBody {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  top: auto;
+  bottom: 110px;
+  width: auto;
+  height: min(58vh, 520px);
+  /* 收起态：从底部下方滑出（横屏那套左右平移在这里全部让位） */
+  transform: translateY(calc(100% + 24px));
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform var(--slide), opacity .2s ease, visibility 0s linear var(--slide-dur);
+}
+/* 展开态：比横屏那两条规则更具体，所以一定赢（顺序也放在它们之后） */
+body.is-portrait.is-left #panelBody,
+body.is-portrait.is-right #hudBody {
+  transform: none;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: transform var(--slide), opacity .2s ease, visibility 0s linear 0s;
+}
+
+/* ── ③ 底部栏 dock ── */
+#dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 16px;
+  z-index: 12;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  pointer-events: none;              /* 空白处不挡三维视图（只剩两个方钮和长条可点） */
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+  transition: opacity .22s ease, transform .3s cubic-bezier(.33, 1, .68, 1), visibility 0s linear .3s;
+}
+body.is-portrait #dock {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity .22s ease .06s, transform .3s cubic-bezier(.33, 1, .68, 1), visibility 0s;
+}
+/* 星辰模式：dock 让位给提问条（星芒从它原位升起，读起来是同一颗星） */
+body.is-ask #dock {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+  pointer-events: none;
+}
+
+/* 长条圆角矩形：两个方钮分列两端，中间留给上方的星芒 */
+#dockBar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(420px, calc(100vw - 32px));
+  height: 52px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(150, 210, 255, 0.16);
+  background: rgba(12, 18, 32, 0.66);
+  backdrop-filter: blur(16px) saturate(1.2);
+  box-shadow:
+    0 0 0 1px rgba(120, 170, 255, 0.06),
+    0 12px 30px rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
+}
+
+/* 方形展开框（左 = 知识架构 / 右 = 详细文本） */
+.dockBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 12px;
+  border: 1px solid rgba(140, 180, 240, 0.2);
+  background: rgba(255, 255, 255, 0.045);
+  color: #b6c6dc;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, color .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+.dockBtn svg { display: block; width: 19px; height: 19px; }
+.dockBtn:hover { background: rgba(120, 200, 255, 0.16); border-color: rgba(150, 225, 255, 0.5); color: #fff; }
+.dockBtn:active { transform: scale(.94); }
+.dockBtn:focus-visible { outline: 2px solid rgba(120, 200, 255, 0.8); outline-offset: 3px; }
+/* 当前展开的那一侧 = 青边高亮（互斥，最多亮一个） */
+body.is-left #dockL,
+body.is-right #dockR {
+  color: #eafaf7;
+  border-color: rgba(94, 234, 212, 0.55);
+  background: rgba(94, 234, 212, 0.14);
+  box-shadow: 0 0 14px rgba(94, 234, 212, 0.22);
+}
+
+/* 星芒：压在长条上沿正中间。外圈七色环与右上角那颗同一个 --ring（同一套主题色）。
+   那一圈**与页面底色同色的 box-shadow** 是"坐垫"：把星芒从长条上托起来，
+   视觉上才是"星芒 + 下方的长条"，而不是一颗贴在条上的按钮。 */
+#dockStar {
+  position: absolute;
+  left: 50%;
+  bottom: 44px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  color: #eaf3ff;
+  background: conic-gradient(from -90deg, var(--ring, #5eead4 0 33%, #60a5fa 33% 66%, #a78bfa 66% 100%));
+  box-shadow:
+    0 0 0 1px rgba(150, 210, 255, 0.35),
+    0 0 18px rgba(94, 234, 212, 0.3),
+    0 10px 24px rgba(0, 0, 0, 0.5),
+    0 0 0 7px rgba(11, 15, 26, 0.78);
+  transition: transform .18s ease, box-shadow .2s ease;
+  pointer-events: auto;
+}
+#dockStar::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: rgba(10, 16, 30, 0.82);
+  backdrop-filter: blur(6px) saturate(1.2);
+}
+#dockStar svg {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  animation: sparkTwinkle 2.7s ease-in-out infinite;
+}
+#dockStar:hover { transform: translateX(-50%) scale(1.06); }
+#dockStar:active { transform: translateX(-50%) scale(.95); }
+#dockStar:focus-visible { outline: 2px solid rgba(120, 200, 255, 0.8); outline-offset: 4px; }
+
+/* ── ④ 竖屏下退场的横屏控件 ── */
+body.is-portrait .rail { opacity: 0; visibility: hidden; pointer-events: none; }
+body.is-portrait #searchTop { opacity: 0; visibility: hidden; pointer-events: none; transform: scale(.6); }
+/* 机构署名挪到右上角（原来在底部正中，竖屏被 dock 占着） */
+body.is-portrait #hint {
+  left: auto;
+  right: 16px;
+  bottom: auto;
+  top: 20px;
+  transform: none;
+  max-width: 46vw;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── ⑤ 星辰模式改从**正下方**升起（横屏那套是"从右上角星芒滑下来"）──
+   收起态：56×46 的小胶囊，正压在底部星芒上（星心 = 16 + 44 + 20 = 80px）；
+   展开态：升到 dock 上方，横向铺满（所以多动画一个 bottom）。 */
+body.is-portrait #askBar {
+  top: auto;
+  bottom: 57px;
+  width: 56px;
+  transform: translateX(-50%);
+}
+body.is-portrait.is-ask #askBar {
+  bottom: 82px;
+  width: min(720px, calc(100vw - 32px));
+  transform: translateX(-50%) translateY(0);
+}
+body.is-portrait #askPanel {
+  top: auto;
+  bottom: 138px;
+  width: min(720px, calc(100vw - 32px));
+  transform: translateX(-50%) translateY(10px);
+}
+body.is-portrait.is-ask #askPanel { transform: translateX(-50%) translateY(0); }
+body.is-portrait #askPanel .askScroll { max-height: min(42vh, 380px); }
+/* 竖屏多动画一个 bottom（展开时"升起"的感觉就在这一项上） */
+body.is-portrait #askBar,
+body.is-portrait #askPanel {
+  transition:
+    opacity .18s ease,
+    transform var(--slide),
+    width var(--slide),
+    bottom var(--slide),
+    visibility 0s linear var(--slide-dur);
+}
+body.is-portrait.is-ask #askBar,
+body.is-portrait.is-ask #askPanel {
+  transition:
+    opacity .18s ease,
+    transform var(--slide),
+    width var(--slide),
+    bottom var(--slide),
+    visibility 0s linear 0s;
+}

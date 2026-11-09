@@ -7,6 +7,7 @@
 //     ④ 页面级杂项（滚轮防误触、顶部搜索钮、窗口 resize、调试钩子）
 //   ⇒ **侧栏的任何行为都不要写在这里**：去改 sidebar.ts（它有完整的状态机说明）。
 import './style.css'
+import './portrait.css' // 竖屏模式（body.is-portrait）那一套骨架，单独成文件便于比对横屏规则
 import { DATA_SIGNATURE, DISC_HEX } from './data'
 import { buildGraph, type Graph } from './graph'
 import { layout, snapRootsToCircle, type LayoutMeta } from './layout'

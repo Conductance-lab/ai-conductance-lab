@@ -1317,14 +1317,22 @@ export class View {
     this.applyViewOffset()
   }
 
-  /** 把 appliedShift 写进投影视锥（尺寸变了也要重写，所以 resize 里也会调） */
+  /**
+   * 把 appliedShift 写进投影视锥（尺寸变了也要重写，所以 resize 里也会调）。
+   * ★★ 两个符号都取反：`setViewOffset(fullW, fullH, x, y, w, h)` 的 x/y 是"在整幅图里
+   *   取哪块子窗口"（y 从**上边**量），所以正 x/y 会让画面往**左/上**跑。
+   *   而 anchor 的语义是"视觉中心相对画布中心的偏移（正 = 右 / 下）" ⇒ 画面要往右/下跑，
+   *   两个都要取反。
+   *   ⚠ 纵向这一半在横屏里永远是 0（只有左右两栏），所以**从未被验证过**；竖屏接入后
+   *   才发现原来写的是 `y`（没取反）→ 抽屉一开、内容反而往抽屉那边跑。
+   */
   private applyViewOffset(): void {
     const el = this.renderer.domElement
     const w = el.clientWidth
     const h = el.clientHeight
     if (!w || !h) return
     const { x, y } = this.appliedShift
-    if (x || y) this.camera.setViewOffset(w, h, -x, y, w, h)
+    if (x || y) this.camera.setViewOffset(w, h, -x, -y, w, h)
     else this.camera.clearViewOffset()
     // setViewOffset / clearViewOffset 内部都会 updateProjectionMatrix()
   }
@@ -1478,9 +1486,17 @@ export class View {
     this.panPending.set(0, 0, 0)
   }
 
-  /** 自由带标识（spanW + offsetX 合成一个数）—— 只用来判"变了没 / 停稳了没" */
+  /**
+   * 自由带标识 —— 只用来判"变了没 / 停稳了没"。
+   * ⚠ 必须同时含**横向与纵向**分量：横屏只靠左右两栏切（横向），
+   *   而竖屏的自由带是纵向的（抽屉上沿），只算 spanW/offsetX 就永远认为"没变"，
+   *   于是 applyMove 里那条"按最终自由带重算距离"永远不触发。
+   */
   private bandKey(): number {
-    return this.anchor.spanW * 1e4 + this.anchor.offsetX
+    return (
+      Math.round(this.anchor.spanW + this.anchor.offsetX) * 1e6 +
+      Math.round(this.anchor.spanH + this.anchor.offsetY)
+    )
   }
 
   /**
@@ -1739,6 +1755,17 @@ export class View {
     this.intent = null
     this.dirty = false
     this.frameCamera(instant)
+  }
+
+  /**
+   * 自由带的**形态**变了（横屏↔竖屏：从"左右两条栏之间的横向带"变成"抽屉上方的纵向带"）时
+   * 重新取景：有 intent 就重现它（还在看同一个对象），没有就回全览。
+   * 不这么做的话，新画幅下内容会按旧画幅算出的距离挂着 —— 竖屏一看就溢出。
+   */
+  refit(): void {
+    const it = this.intent
+    if (it) this.focusOn(it.mode, it.id, it.members)
+    else this.reframe(false)
   }
 
   /**

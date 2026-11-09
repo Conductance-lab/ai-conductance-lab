@@ -74,6 +74,10 @@ export type Sidebar = {
     mode: ViewMode
     modeId: number
     bodyClass: string
+    /** 是否竖屏骨架（宽度不足 / 竖屏）；此时 open 无意义，看 side */
+    portrait: boolean
+    /** 竖屏下当前展开的那一侧（互斥）；横屏恒为 null */
+    side: 'l' | 'r' | null
   }
   /** 调试 / 自检用实例（业务代码一律走上面的高层入口） */
   readonly panel: Panel
@@ -88,12 +92,28 @@ export type Sidebar = {
  */
 export function createSidebar(g: Graph, view: View, onFocusChanged: () => void): Sidebar {
   // ══ 1. 状态 ══════════════════════════════════════════════════════════
-  /** 两侧同步开合。默认**打开**：左侧图例 + 右侧品牌介绍（用户要求） */
+  /** 两侧同步开合（**横屏语义**）。默认**打开**：左侧图例 + 右侧品牌介绍（用户要求） */
   let open = true
   /** 当前聚焦（左右两栏共用）。null = 总览 */
   let focus: Focus = null
   /** 星辰模式（独占；期间两侧按收起算） */
   let askOpen = false
+
+  // ── 竖屏模式（视口比例放不下两栏时）───────────────────────────────
+  /**
+   * ★ 唯一判据：竖屏（宽 < 高）**或**宽度不足以并排放下两栏（< 900px）。
+   *   写进 body.is-portrait，CSS 那边不再重复一遍媒体查询（免得两边判据漂移）。
+   *   900 的由来：16 + 272 + 中间自由带 + 272 + 16，再窄就没得看了。
+   */
+  const PORTRAIT_MQ = window.matchMedia('(max-aspect-ratio: 1/1), (max-width: 900px)')
+  let portrait = PORTRAIT_MQ.matches
+  /**
+   * 竖屏下当前展开的**那一侧**（互斥）：'l' 知识架构 / 'r' 详细文本 / null 都收起。
+   * 横屏不用它 —— 横屏是 open 一个开关同时管两侧。两者共用同一块抽屉区域。
+   */
+  let side: 'l' | 'r' | null = null
+  /** 抽屉底部为 dock 留出的高度（与 portrait.css 里的 bottom: 110px 对齐） */
+  const DOCK_RESERVE = 110
 
   /** 三维当前状态（由 applyHighlight 写，只读给外部） */
   let mode: ViewMode = 'none'
@@ -125,12 +145,21 @@ export function createSidebar(g: Graph, view: View, onFocusChanged: () => void):
 
   // ══ 3. 布局写入（body 类）⭐ 三维高亮的唯一出口就在这里 ═══════════════
   /**
+   * 当前是不是"有一栏可见"：
+   *   横屏 = open（两侧同进同出）；竖屏 = side !== null（一次只开一侧）。
+   * 三维高亮与布局类都只读这一个判据，所以两套语义不会打架。
+   */
+  function sideVisible(): boolean {
+    return portrait ? side !== null : open
+  }
+
+  /**
    * 三维当前该显示什么：
-   *   · 两侧收起 / 星辰模式 → **默认全局态**（内容保留，只是不亮）；
+   *   · 没有栏可见 / 星辰模式 → **默认全局态**（内容保留，只是不亮）；
    *   · 否则按 focus：disc / course / node 三选一（互斥）。
    */
   function applyHighlight(): void {
-    const t = open && !askOpen ? focus : null
+    const t = sideVisible() && !askOpen ? focus : null
     mode = t ? t.kind : 'none'
     modeId = t ? t.id : -1
     view.setSelected(t && t.kind === 'node' ? t.id : -1)
@@ -140,9 +169,11 @@ export function createSidebar(g: Graph, view: View, onFocusChanged: () => void):
   /** 把状态写成 body 类（CSS 负责位移/过渡），并重算高亮 */
   function applyLayout(): void {
     const c = document.body.classList
-    const vis = open && !askOpen
-    c.toggle('is-left', vis)
-    c.toggle('is-right', vis)
+    const vis = sideVisible() && !askOpen
+    // 竖屏里"哪一侧出来"由 side 决定；横屏永远是两侧一起
+    c.toggle('is-portrait', portrait)
+    c.toggle('is-left', vis && (!portrait || side === 'l'))
+    c.toggle('is-right', vis && (!portrait || side === 'r'))
     c.toggle('is-folded', !vis)
     c.toggle('is-ask', askOpen)
     applyHighlight()
@@ -170,8 +201,12 @@ export function createSidebar(g: Graph, view: View, onFocusChanged: () => void):
     // —— 右栏（介绍）——
     intro.show(next)
 
-    // 选了东西就一定看得见（两侧一起开）
-    if (next) open = true
+    // 选了东西就一定看得见：横屏把两侧一起打开；竖屏切到「详细文本」那一侧
+    // （在知识架构里点一条 → 看它的介绍，这就是移动端最自然的下一步）
+    if (next) {
+      open = true
+      if (portrait) side = 'r'
+    }
     applyLayout()
     if (next && withCamera) focusCurrent()
     onFocusChanged()
@@ -239,12 +274,51 @@ export function createSidebar(g: Graph, view: View, onFocusChanged: () => void):
   }
 
   // ══ 6. 用户手势入口 ═══════════════════════════════════════════════════
-  /** 点"空白" / Esc：两侧一起收 / 一起开，**不回总览、不清 focus** */
+  /** 点"空白" / Esc：横屏两侧一起收 / 一起开；竖屏只收起当前那道抽屉 */
   function blank(): void {
     if (askOpen) return setAsk(false)
+    if (portrait) {
+      // 竖屏的抽屉是**互斥**的，没有"两侧一起开"这回事：空白 = 收起当前那道
+      if (side) {
+        side = null
+        applyLayout()
+      }
+      return
+    }
     open = !open
     applyLayout()
   }
+
+  /**
+   * 竖屏底部两个方形开关：开/关对应那一侧的抽屉（互斥 + 再点一次收起）。
+   * 横屏时它们不可见（dock 只在 is-portrait 显示），所以不做横屏兼容。
+   */
+  function toggleSide(which: 'l' | 'r'): void {
+    if (askOpen) return
+    side = side === which ? null : which
+    applyLayout()
+    onFocusChanged()
+  }
+
+  // 竖屏底部栏：左 = 知识架构、右 = 详细文本、中间星芒 = 星辰模式（与右上角那颗同一动作）
+  document.getElementById('dockL')?.addEventListener('click', () => toggleSide('l'))
+  document.getElementById('dockR')?.addEventListener('click', () => toggleSide('r'))
+  document.getElementById('dockStar')?.addEventListener('click', () => setAsk(!askOpen))
+
+  /**
+   * 视口比例跨过阈值（旋转屏幕 / 拖窗口）：换一套骨架。
+   * 自由带从「横向一条」变成「纵向一条」，所以要让 View 按新锚点重新取景
+   * （否则内容会按旧画幅算出来的距离挂着，竖屏一看就溢出）。
+   */
+  function onPortraitChange(): void {
+    const next = PORTRAIT_MQ.matches
+    if (next === portrait) return
+    portrait = next
+    side = null // 两套语义不串：竖屏的互斥抽屉每次从"都收起"开始
+    applyLayout()
+    view.refit()
+  }
+  PORTRAIT_MQ.addEventListener('change', onPortraitChange)
 
   /** 3D 画布上点了节点：聚焦它（不缩放镜头），两侧一起开 */
   function nodeFromCanvas(i: number): void {
@@ -260,6 +334,21 @@ export function createSidebar(g: Graph, view: View, onFocusChanged: () => void):
    * ⚠ 必须用画布的 clientWidth/Height；上下不参与（侧栏都贴边）。
    */
   function anchor(vw: number, vh: number): { offsetX: number; offsetY: number; spanW: number; spanH: number } {
+    // ── 竖屏：抽屉贴在屏幕下方，自由带是**纵向**的一条（抽屉上沿以上、且避开 dock）──
+    //   三维内容因此被推到上半屏，不会被抽屉压住；没开抽屉时也只让出 dock 那一条。
+    if (portrait) {
+      let top = Math.max(0, vh - DOCK_RESERVE)
+      for (const sel of ['#panelBody', '#hudBody']) {
+        const el = document.querySelector(sel)
+        if (!el) continue
+        const cs = getComputedStyle(el)
+        if (cs.visibility === 'hidden' || cs.display === 'none') continue
+        const r = el.getBoundingClientRect()
+        if (r.height > 0) top = Math.min(top, Math.max(0, r.top))
+      }
+      const spanH = Math.max(160, top)
+      return { offsetX: 0, offsetY: spanH / 2 - vh / 2, spanW: vw, spanH }
+    }
     const spans: number[] = []
     for (const sel of ['#panelBody', '#hudBody']) {
       const el = document.querySelector(sel)
@@ -467,7 +556,7 @@ export function createSidebar(g: Graph, view: View, onFocusChanged: () => void):
     blank,
     toggleAsk: () => setAsk(!askOpen),
     anchor,
-    state: () => ({ open, focus, askOpen, mode, modeId, bodyClass: document.body.className }),
+    state: () => ({ open, focus, askOpen, mode, modeId, portrait, side, bodyClass: document.body.className }),
     panel,
     intro,
     ask,
