@@ -240,6 +240,17 @@ const A_EDGE_DIM = 0.24
  */
 const FOCUS_SINGLE_FACTOR = 0.35
 
+/**
+ * ── 空闲自动表演（用户要求：超过 10s 没动过 3D 视角就自动取景 + 缓慢自转）──
+ *   · IDLE_MS       无手动操作多久后触发；
+ *   · ORBIT_SPEED   OrbitControls 的 autoRotateSpeed（它按 `2π/60 × speed` rad/s 转，
+ *                   0.6 ≈ 3.6°/s ≈ 一圈 100s —— 很慢，只当展示）。
+ * 触发时**只在用户动过镜头之后**才重新取景：如果上一次聚焦/全览的机位还在，
+ * 就不再缩一次（用户要求"已经缩放到焦点对象则不再缩放"）。
+ */
+const IDLE_MS = 10000
+const ORBIT_SPEED = 0.6
+
 /** 滚轮/触控板的映射：auto = 按档位信息自动判；zoom / pan = 强制（换设备兜底，见 ?wheel=） */
 export type WheelMode = 'auto' | 'zoom' | 'pan'
 
@@ -328,6 +339,27 @@ export class View {
   /** 地面圆盘的半径与高度（星辰模式解"要多高才看不见树"要用，见 solveStarRise） */
   private groundR = 0
   private groundY = 0
+
+  // ── 空闲自动表演（见 tickIdle）───────────────────────────────────────
+  /** 最近一次**手动**操作镜头的时间戳（ms）。任何拖拽/平移/缩放都会刷新它 */
+  private lastInput = 0
+  /** 上次程序化取景之后，用户是否亲手动过镜头（只有动过才值得再取一次景） */
+  private dirty = false
+  /**
+   * 应用"想让你看的东西"：focusOn 记下来，reframe 清空。
+   * 空闲自动取景要复现同一件事，所以必须记住参数（set 模式还要 members）。
+   */
+  private intent: { mode: ViewMode; id: number; members: readonly number[] | null } | null = null
+  /** 是否正在缓慢自转（= 空闲表演中） */
+  private orbitOn = false
+  /**
+   * 是否在星辰模式里。
+   * ⚠ 不能用 `starHome !== null` 代它：退出星辰只是跑回 starHome，**不清** starHome
+   *   （否则 reframe 那种绝对机位就没得回），拿它当判据会让空闲表演退出后再也不触发。
+   */
+  private starOn = false
+  /** 渲染循环的上一帧时间戳（自动自转按真实 delta 推进，掉帧也不会变速） */
+  private frameAt = 0
   /**
    * 星辰模式：
    *   · `starHome` = 进入前记下的机位（target / 方向 / 距离），退出时**逐项**跑回去；
@@ -448,7 +480,14 @@ export class View {
     this.controls.mouseButtons = { LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN }
     // ★ 任何手动操作（旋转 / 平移 / 滚轮 / 触屏手势）都立即放弃程序化聚焦 ——
     //   镜头缓动只是"帮你一眼看过去"，用户一动就无条件让位。
-    this.controls.addEventListener('start', () => this.cancelFocus())
+    //   同时把"空闲自动展示"的计时归零（见 tickIdle）。
+    this.controls.addEventListener('start', () => {
+      this.cancelFocus()
+      this.onUserInput()
+    })
+    // 缓慢自转由 OrbitControls 自己转（它只在 state === NONE 时生效，不会和拖拽打架）
+    this.controls.autoRotateSpeed = ORBIT_SPEED
+    this.lastInput = performance.now()
     const el = this.renderer.domElement
     el.addEventListener('wheel', e => this.onWheel(e), { passive: false })
     // 触摸屏：单指旋转 / 双指拖动平移由 OrbitControls 负责，这里只补两指**捏合缩放**
@@ -1289,6 +1328,9 @@ export class View {
    */
   focusOn(mode: ViewMode, id: number, members: readonly number[] | null = null): void {
     if (mode === 'none' || id < 0) return
+    // 记住"该看什么"：空闲自动取景要复现的就是这一句（见 tickIdle）
+    this.intent = { mode, id, members }
+    this.dirty = false
     const idx: number[] = []
     if (mode === 'disc') {
       for (let i = 0; i < this.g.n; i++) if (NODE_DISCS[i].includes(id)) idx.push(i)
@@ -1395,6 +1437,8 @@ export class View {
     dur: number = MOVE_DUR,
   ): void {
     const c = this.controls
+    // 程序化的一趟缓动也算"刚刚有动作"：空闲倒计时从这里重新开始
+    this.lastInput = performance.now()
     // 目的距离可能远小于当前 minDistance（贴得很近的一簇），先把范围放开，
     // 否则 controls.update() 会把机位夹回去、缓动被"顶着"走
     c.minDistance = Math.min(c.minDistance, dist * 0.8)
@@ -1421,6 +1465,53 @@ export class View {
   /** 自由带标识（spanW + offsetX 合成一个数）—— 只用来判"变了没 / 停稳了没" */
   private bandKey(): number {
     return this.anchor.spanW * 1e4 + this.anchor.offsetX
+  }
+
+  /**
+   * 空闲自动展示（用户要求）：超过 {@link IDLE_MS} 没手动动过 3D 视角，就
+   *   ① **只在用户确实动过镜头（dirty）时**才重新取景 —— 有焦点对象就复现它的 focusOn，
+   *     没有就回全览；已经停在那个取景上就不再缩一次（用户明确要求）；
+   *   ② 然后开始绕 controls.target **缓慢自转**，直到用户再动手。
+   * 星辰模式（树已沉出画面）、已在自转、或正在缓动时不触发。
+   * 返回是否已进入自转（调试/自检用）。
+   */
+  private tickIdle(now: number): boolean {
+    // 星辰模式（树已沉出画面）不表演；未满 IDLE_MS 不动
+    if (this.starOn) return this.orbitOn
+    if (now - this.lastInput < IDLE_MS) return this.orbitOn
+    // ★ 先看 dirty 再判 orbitOn：一旦"用户动过镜头"就先归位，再接着转 —— 不要因为
+    //   已经在自转就跳过归位（那样只会围着一个被随手拉歪的机位继续转）。
+    if (this.dirty) {
+      this.dirty = false
+      const it = this.intent
+      // focusOn 会重新登记 intent；reframe 会清空它（全览本来就没有 intent）
+      if (it) this.focusOn(it.mode, it.id, it.members)
+      else this.reframe(false)
+    }
+    return this.startOrbit()
+  }
+
+  /** 开启缓慢自转（幂等） */
+  private startOrbit(): boolean {
+    if (this.orbitOn) return true
+    this.orbitOn = true
+    this.controls.autoRotateSpeed = ORBIT_SPEED
+    this.controls.autoRotate = true
+    return true
+  }
+
+  /** 停下自转（幂等） */
+  private stopOrbit(): void {
+    if (!this.orbitOn) return
+    this.orbitOn = false
+    this.controls.autoRotate = false
+  }
+
+  /** 用户亲手动了镜头：空闲计时归零 + 收起自转 + 标记"机位已不是程序给的那个" */
+  private onUserInput(): void {
+    this.lastInput = performance.now()
+    this.dirty = true
+    this.stopOrbit()
   }
 
   /** 用户一动手就放弃程序化的聚焦（滚轮 / 拖拽 / 触屏手势都会调它） */
@@ -1482,6 +1573,11 @@ export class View {
    */
   setStars(on: boolean): void {
     const c = this.controls
+    // 星辰模式期间不做空闲表演（树已经沉出画面了，转起来只是白白费电）
+    this.stopOrbit()
+    this.starOn = on
+    this.dirty = false
+    this.lastInput = performance.now()
     // ★ 画面平移与镜头**同一段时长**（进 3s / 出 1.8s）：侧栏折叠会把内容挤出画面中心，
     //   这段横向回正必须和纵向上升同起同止，否则就是“先横着顿一下再往上”。
     //   在这里预置，只为紧跟着的那一段平移生效；普通侧栏折叠仍是 PAN_DUR。
@@ -1606,8 +1702,11 @@ export class View {
   reframe(instant = true): void {
     this.cancelFocus()
     this.starHome = null
+    this.starOn = false
     this.starBoost = 0
     this.starAnim.dur = 0
+    this.intent = null
+    this.dirty = false
     this.frameCamera(instant)
   }
 
@@ -1822,7 +1921,12 @@ export class View {
   }
 
   render() {
-    this.controls.update()
+    // 真实 delta 喂给 OrbitControls：自转速度与帧率无关（掉帧不会变慢/变快）
+    const now = performance.now()
+    const dt = this.frameAt ? Math.min(0.1, (now - this.frameAt) / 1000) : 0
+    this.frameAt = now
+    this.controls.update(dt)
+    this.tickIdle(now)
     this.applyDampedZoom()
     this.applyMove()
     this.applyStarBoost()
@@ -1898,6 +2002,7 @@ export class View {
   private onWheel(e: WheelEvent) {
     // 用户一滚，程序化的聚焦缓动就交还给用户
     this.cancelFocus()
+    this.onUserInput()
     const c = this.controls
     if (!c.enabled) return
     e.preventDefault() // 同时拦住浏览器的页面缩放与两指返回手势
@@ -1948,6 +2053,8 @@ export class View {
       return
     }
     this.touchPts.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    // 触屏：摸到画布就算"在看东西"，空闲计时归零
+    this.onUserInput()
     // 触点数变了 → 只重算基准间距，**不施加缩放**，否则换指/加减指瞬间会跳一下
     this.pinchPrev = this.pinchDistance()
     // 合成事件（测试）没有真实 pointer，setPointerCapture 会抛；真实触摸不会
