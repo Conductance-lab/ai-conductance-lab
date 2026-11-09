@@ -40,9 +40,10 @@
     <!-- 页面底部的小字：站点归属（原先是操作提示条；提示已收进 .hint 的语义里，这里只留落款） -->
     <div id="hint">北京电导星隅科技发展中心</div>
     <!-- ★ 竖屏模式（body.is-portrait）的底部栏。横屏放不下两栏时接管全部操作：
-           · 中间：AI 星芒（点它 = 星辰模式，从正下方升起提问条）
-           · 两侧：两个方形开关 —— 左 = 知识架构（左侧栏），右 = 详细文本（右侧栏）；
-             两者**互斥**，共用同一块抽屉区域（见 style.css 的「竖屏模式」一段）。
+           · 一条**紧凑胶囊**，高度只有一个值（--dock-h），正好容下三个 44px 圆钮：
+             左 = 知识架构（左侧栏）、中 = AI 星芒（星辰模式）、右 = 详细文本（右侧栏）；
+             左右两个**互斥**，共用同一块抽屉区域（见 portrait.css 的「竖屏」一段）。
+         三者同高、同圆、同一行 —— 星芒不再单独浮在长条上方，整体是一块东西。
          横屏时整块 opacity:0 / visibility:hidden，既不可见也不吃点击。 -->
     <div id="dock">
       <div id="dockBar">
@@ -58,6 +59,12 @@
             <circle cx="19.1" cy="17.1" r="1.9" />
           </svg>
         </button>
+        <!-- 星芒（正中间）：七色环走与右上角那颗同一个 --ring 变量 -->
+        <button type="button" id="dockStar" aria-label="问 AI">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 1.6C12.9 8.5 15.5 11.1 22.4 12C15.5 12.9 12.9 15.5 12 22.4C11.1 15.5 8.5 12.9 1.6 12C8.5 11.1 11.1 8.5 12 1.6Z" fill="currentColor" />
+          </svg>
+        </button>
         <button type="button" id="dockR" class="dockBtn" aria-label="详细文本">
           <!-- 详细文本：三行左对齐的文字线 -->
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -67,12 +74,6 @@
           </svg>
         </button>
       </div>
-      <!-- 星芒：压在长条上沿正中间（七色环走与右上角那颗同一个 --ring 变量） -->
-      <button type="button" id="dockStar" aria-label="问 AI">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M12 1.6C12.9 8.5 15.5 11.1 22.4 12C15.5 12.9 12.9 15.5 12 22.4C11.1 15.5 8.5 12.9 1.6 12C8.5 11.1 11.1 8.5 12 1.6Z" fill="currentColor" />
-        </svg>
-      </button>
     </div>
     <!-- ★ 两侧统一的「折叠把手」：贴屏幕边缘中部的竖排小把手。
          该侧收起时贴屏幕边缘，展开时贴到那一栏的内边缘（位移由 CSS 按 body 类驱动）。

@@ -201,12 +201,10 @@ export function createSidebar(g: Graph, view: View, onFocusChanged: () => void):
     // —— 右栏（介绍）——
     intro.show(next)
 
-    // 选了东西就一定看得见：横屏把两侧一起打开；竖屏切到「详细文本」那一侧
-    // （在知识架构里点一条 → 看它的介绍，这就是移动端最自然的下一步）
-    if (next) {
-      open = true
-      if (portrait) side = 'r'
-    }
+    // 选了东西就一定看得见：横屏把两侧一起打开。
+    // ★ 竖屏**不自动切抽屉**（用户要求）：在「知识架构」里点条目只更新三维高亮与两侧内容，
+    //   要不要看详情由用户自己点底部右边那个钮 —— 互斥抽屉的切换权只归用户。
+    if (next) open = true
     applyLayout()
     if (next && withCamera) focusCurrent()
     onFocusChanged()
