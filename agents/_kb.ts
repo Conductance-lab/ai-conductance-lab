@@ -9,7 +9,8 @@
  *   它才能说出**真实存在**的课程名和知识点名，而不是编一个。
  */
  
-/** 取 KV 绑定：EdgeOne 里既可能是 env.xxx，也可能是全局注入（与 docs 项目同一套兼容写法） */
+/** 取 KV 绑定：EdgeOne 里既可能是 env.xxx，也可能是全局注入（与 docs 项目同一套兼容写法）
+ *  ⚠ 不用 `eval(name)`：esbuild 打包时会报 direct-eval 警告，打包后作用域也不可靠。 */
 function bind(env: any, name: string): any {
   try {
     if (env && env[name]) return env[name]
@@ -17,9 +18,7 @@ function bind(env: any, name: string): any {
     /* env 可能是只读代理 */
   }
   try {
-    // eslint-disable-next-line no-eval
-    const g: any = eval(`typeof ${name} !== 'undefined' ? ${name} : undefined`)
-    return g ?? undefined
+    return (globalThis as any)[name] ?? undefined
   } catch {
     return undefined
   }

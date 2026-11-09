@@ -25,12 +25,15 @@ const CORS = {
   'cache-control': 'no-store',
 }
 
-/** EdgeOne 的 KV 绑定可能挂在 env 上，也可能作为全局变量注入 —— 两种都试 */
+/**
+ * 取 KV 绑定：EdgeOne 里既可能挂在 env 上，也可能作为**全局变量**注入（与 docs 项目同一套兼容写法）。
+ * ⚠ 不要用 `eval(name)` 去探测全局：esbuild 会给 `[WARNING] Using direct eval with a bundler…`，
+ *   而且打包后作用域变了，能不能读到并不确定。`globalThis[name]` 等价且安全。
+ */
 function bind(env, name) {
   if (env && env[name]) return env[name]
   try {
-    // eslint-disable-next-line no-eval
-    const g = eval(name)
+    const g = typeof globalThis !== 'undefined' ? globalThis[name] : undefined
     return g ?? null
   } catch {
     return null
