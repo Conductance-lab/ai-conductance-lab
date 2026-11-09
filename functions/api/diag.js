@@ -83,8 +83,34 @@ export async function onRequestGet(context) {
     }
   }
 
+  // ★ `?models=1`：从**边缘函数内部**逐个探候选模型，看是"只有这个模型不行"还是"整条上游都不行"。
+  //   只允许白名单里的 id（不开放给公网当代理用），每个只花 1 个 token。
+  //   一次最多 4 个（边缘函数有超时，4×6s 封顶）。
+  if (url?.searchParams?.get('models') === '1') {
+    const want = (url.searchParams.get('list') || '').split(',').map((s) => s.trim()).filter(Boolean)
+    const picked = (want.length ? want : CANDIDATE_MODELS).filter((m) => CANDIDATE_MODELS.includes(m)).slice(0, 4)
+    out.modelProbe = []
+    for (const m of picked) out.modelProbe.push({ model: m, ...(await rawCall(base, key, m, false)) })
+  }
+
   return json(out)
 }
+
+/** 候选模型（只用于自检探测；不在白名单里的 id 不会被调用） */
+const CANDIDATE_MODELS = [
+  'zai/glm-4-flash-250414',
+  'zai/glm-4.5-flash',
+  'zai/glm-4-flash',
+  'zai/glm-4-air',
+  'zai/glm-4-plus',
+  'deepseek/deepseek-chat',
+  'deepseek/deepseek-v3',
+  'qwen/qwen-turbo',
+  'qwen/qwen-plus',
+  'hunyuan/hunyuan-lite',
+  'hunyuan/hunyuan-turbos-latest',
+  'moonshot/kimi-k2-0711-preview',
+]
 
 /** 直连网关发一个最小请求，返回状态与响应片段（失败也只返回信息，不抛） */
 async function rawCall(base, key, model, stream) {
