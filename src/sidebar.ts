@@ -483,23 +483,28 @@ export function createSidebar(g: Graph, view: View, onFocusChanged: () => void):
         body: JSON.stringify({ message: text, pageContext: contextOf(focus) }),
         signal: chatAbort.signal,
       })
-      if (!resp.ok || !resp.body) throw new Error(`HTTP ${resp.status}`)
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
+      if (!resp.body) throw new Error('响应没有 body')
 
       const reader = resp.body.getReader()
       const dec = new TextDecoder()
       let buf = ''
       let gotText = false
-      for (;;) {
-        const { done, value } = await reader.read()
-        if (done) break
-        buf += dec.decode(value, { stream: true })
+      let done = false
+      while (!done) {
+        const chunk = await reader.read()
+        if (chunk.done) break
+        buf += dec.decode(chunk.value, { stream: true })
         const lines = buf.split('\n')
         buf = lines.pop() ?? ''
         for (const line of lines) {
           if (!line.startsWith('data:')) continue
           const raw = line.slice(5).trim()
           if (!raw) continue
-          if (raw === '[DONE]') return
+          if (raw === '[DONE]') {
+            done = true
+            break
+          }
           let ev: any
           try {
             ev = JSON.parse(raw)
@@ -517,8 +522,17 @@ export function createSidebar(g: Graph, view: View, onFocusChanged: () => void):
           }
         }
       }
+      // ★ 一条 data: 都没解析出来 —— 这不是"回答为空"，是 /chat 根本没吐 SSE。
+      //   线上最常见的原因：EdgeOne 那边没有这条 agent 路由（被静态回退成了 index.html），
+      //   或者网关一个字节都没回。把它说清楚，比留一个空气泡有用。
+      if (!gotText) throw new Error('没有收到任何回答内容（/chat 可能未部署，或被静态页兜底）')
     } catch (err) {
-      if ((err as any)?.name !== 'AbortError') ask.failAnswer()
+      if ((err as any)?.name !== 'AbortError') {
+        // ★ 把**具体原因**带出来（HTTP 状态 / 网关报错 / 空响应）：
+        //   线上"AI 用不了"有好几种成因，只写一句"接口繁忙"等于什么都没说。
+        const why = (err as any)?.message ? String((err as any).message) : ''
+        ask.failAnswer(why ? `😵 AI 没有回答成功。\n\n原因：${why}` : undefined)
+      }
     } finally {
       ask.setBusy(false)
       ask.endAnswer()
