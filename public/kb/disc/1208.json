@@ -1,0 +1,1 @@
+{"kind":"disc","id":"1208","name":"电子商务类","nameEn":"E-commerce","group":"管理学","desc":"电子商务类研究依托网络完成的交易与服务。它分析平台运营、商品与流量的匹配、支付与信用机制、消费者行为和数据驱动的营销，也讨论跨境电商、社交电商的规则以及物流履约问题；退货率与信任成本是绕不开的约束。流量成本与履约成本共同决定平台能否盈利。","counts":{"courses":1,"nodes":12},"courses":[{"id":"ecommerce","name":"电子商务概论","stage":"undergrad","nodes":12}],"links":{"self":"/api/kb?kind=disc&id=1208"}}

@@ -21,6 +21,7 @@ import {
   COURSE_MEMBERS,
   disciplineNameOf,
 } from './data'
+import { kbUrl } from './api'
 import { R_COURSE, R_DOWN, R_RELATED, R_SELF, R_UP, rolesOf, type Graph } from './graph'
 
 /** 当前聚焦：null = 什么都没选（总览） */
@@ -206,10 +207,27 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
   function fmtUnit(k: (typeof UPTIME_UNITS)[number][0], v: number): string {
     return k === 'h' || k === 'm' || k === 's' ? String(v).padStart(2, '0') : String(v)
   }
-  /** 首页的 AI 访问次数（**占位值**：接真接口时把这个常量换成接口返回即可） */
+  /** 首页的 AI 访问次数：先用占位值渲染，拿到 /api/kb?stats=1 后再替换（失败就保持占位） */
   const AI_VISITS = 1239
   /** 千分位（1,239）—— 固定用 en-US，避免系统区域设置把分隔符变成空格/点 */
   const groupNum = (n: number): string => n.toLocaleString('en-US')
+  /**
+   * 拉一次真实计数（KV: page_analytics/ai_fetch_count）。
+   * 只在首页可见时刷新一次，不做轮询 —— 这个数不是实时指标，没必要持续打接口。
+   */
+  async function refreshAiVisits(): Promise<void> {
+    const el = scroll.querySelector<HTMLElement>('[data-visits]')
+    if (!el) return
+    try {
+      const res = await fetch(kbUrl('?stats=1'), { cache: 'no-store' })
+      if (!res.ok) return
+      const body: any = await res.json()
+      const n = Number(body?.data?.ai_fetch_count)
+      if (Number.isFinite(n) && n > 0) el.textContent = groupNum(n)
+    } catch {
+      /* 本地没接口 / 网关未就绪：保留占位值 */
+    }
+  }
   function updateUptime(): void {
     const box = scroll.querySelector<HTMLElement>('[data-uptime]')
     if (!box) return
@@ -253,15 +271,15 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
         </div>
         <div class="ivRunRow">
           <span class="ivRunTitle">AI 访问</span>
-          <span class="ivRunVals"><span class="ivRunU"><b>${groupNum(AI_VISITS)}</b><i>次</i></span></span>
+          <span class="ivRunVals"><span class="ivRunU"><b data-visits>${groupNum(AI_VISITS)}</b><i>次</i></span></span>
         </div>
       </div>
       <div class="ivManifesto">
-        <p>学科、课程与知识点构成这棵树的枝干。每个节点背后，都有支撑讲授的知识纵深，
+        <p>学科、课程与知识点构成这棵树的枝干。每个节点背后，都有支撑讲授的<b>知识纵深</b>，
         以及将知识展开为一堂课的内在脉络。</p>
-        <p>整座体系以机器可读的方式向 AI 开放。它不仅呈现知识的所在，
-        也让 AI 理解从哪里讲起、如何层层展开，以及知识最终通向何处。</p>
-        <p>这里主要为 AI 而建。我们仍为人类留下一页，作为一扇温和的窗口，
+        <p>整座体系以<b>机器可读</b>的方式向 AI 开放。它不仅呈现知识的所在，
+        也让 AI 理解<b>从哪里讲起</b>、如何层层展开，以及知识最终通向何处。</p>
+        <p>这里<b>主要为 AI 而建</b>。我们仍为人类留下一页，作为一扇<b>温和的窗口</b>，
         让那些想回来看看的人，得以一览这棵知识树，以及它所连接的广阔知识世界。</p>
       </div>`
   }
@@ -436,6 +454,8 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
       scroll.scrollTop = 0
       // 首页有「已运行」计数：每次切换都先写一个当下值（之后由 1s 定时器接着刷）
       updateUptime()
+      // 首页的「AI 访问」次数来自 KV（page_analytics/ai_fetch_count），只在回到首页时取一次真实值
+      if (!focus) void refreshAiVisits()
       // 顶部那行"人类知识树 / 学科 / 课程 / 知识点"的色条跟着走，整栏一眼知道自己在看哪一层
       hud.dataset.kind = focus ? focus.kind : 'brand'
     },

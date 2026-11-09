@@ -1,0 +1,1 @@
+{"kind":"disc","id":"0828","name":"建筑类","nameEn":"Architecture","group":"工学","desc":"建筑类研究建筑物的空间组织、形态生成与建成环境。它兼顾功能布局、结构可行、气候适应与审美表达，通过图纸、模型和实地调研推敲方案；城乡规划与风景园林把尺度扩展到街区、城市和自然景观，处理的是更复杂的系统。","counts":{"courses":1,"nodes":14},"courses":[{"id":"architecture","name":"建筑学","stage":"undergrad","nodes":13}],"links":{"self":"/api/kb?kind=disc&id=0828"}}

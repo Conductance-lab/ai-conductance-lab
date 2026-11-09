@@ -10,6 +10,7 @@
 import { createLogger, sseEvent, createSSEResponse, corsResponse, streamChat } from '../_shared'
 import type { ChatMessage } from '../_shared'
 import { resolveModelName } from '../_model'
+import { buildCatalog, bumpAiFetch, loadKb } from '../_kb'
 
 const logger = createLogger('aiclass-chat')
 
@@ -29,7 +30,11 @@ type PageContext = { title?: string; content?: string }
  * 系统提示词：讲清"这是什么、怎么用、知识范围"。
  * 线上可以用环境变量 SYSTEM_PROMPT 覆盖（与 docs 项目同一个开关名）。
  */
-function buildSystemPrompt(env: Record<string, string | undefined>, pageContext?: PageContext): string {
+function buildSystemPrompt(
+  env: Record<string, string | undefined>,
+  pageContext?: PageContext,
+  catalog?: string,
+): string {
   let prompt =
     env.SYSTEM_PROMPT ||
     [
@@ -39,6 +44,16 @@ function buildSystemPrompt(env: Record<string, string | undefined>, pageContext?
       '要求：用中文回答；语言简洁准确，适合初学者；能落到具体学科 / 课程 / 知识点名称上；',
       '如果用户问的是如何使用本站，直接说明"把 AICLASS.CENTER 交给你的 AI 即可开始学习"。',
     ].join('')
+
+  if (catalog) {
+    prompt +=
+      '\n\n---\n## 知识库目录（真实存在的内容，只可引用这里出现的名称）\n' +
+      catalog +
+      '\n\n需要某个课程/知识点的具体内容时，可按索引里给出的接口取：' +
+      '`/api/kb?kind=course&id=<课程id>`、`/api/kb?kind=node&id=<知识点id>`、`/api/kb?q=<关键词>`。'
+  } else {
+    prompt += '\n\n（知识库目录暂时不可用；不确定的课程名不要编造，改为引导用户去左侧目录查看。）'
+  }
 
   if (pageContext && (pageContext.title || pageContext.content)) {
     prompt += '\n\n---\n## 用户当前正在看的内容\n'
@@ -65,7 +80,14 @@ export async function onRequest(context: any) {
   const model = resolveModelName(env)
   const baseURL = env.AI_GATEWAY_BASE_URL || ''
   const apiKey = env.AI_GATEWAY_API_KEY || ''
-  const systemPrompt = buildSystemPrompt(env, pageContext)
+
+  // ★ 先读一次知识库：① 把真实目录塞进 system prompt；② 给「AI 访问次数」KV 计数 +1
+  const origin: string = new URL(context.request.url).origin
+  const kbIndex = await loadKb(env, origin, 'kb:index', '/kb/index.json')
+  const catalog = buildCatalog(kbIndex)
+  if (kbIndex) await bumpAiFetch(env)
+
+  const systemPrompt = buildSystemPrompt(env, pageContext, catalog)
 
   if (!_history.has(conversationId)) _history.set(conversationId, [])
   const history = _history.get(conversationId)!

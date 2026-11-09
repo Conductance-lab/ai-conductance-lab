@@ -1,0 +1,1 @@
+{"kind":"disc","id":"0818","name":"交通运输类","nameEn":"Transportation","group":"工学","desc":"交通运输类研究人与货物在路网上的移动如何组织。它分析交通流特性与通行能力，做需求预测、路径优化与信号配时，也涉及道路、轨道、港口和机场的规划设计以及载运工具的运用；安全与效率往往需要权衡，拥堵治理尤其如此。","counts":{"courses":1,"nodes":14},"courses":[{"id":"transportation_engineering","name":"交通运输工程","stage":"undergrad","nodes":14}],"links":{"self":"/api/kb?kind=disc&id=0818"}}

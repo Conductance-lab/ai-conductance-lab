@@ -1,0 +1,1 @@
+{"kind":"disc","id":"0305","name":"马克思主义理论类","nameEn":"Marxist Theory","group":"法学","desc":"马克思主义理论类系统研读经典文本，考察唯物史观、剩余价值学说与科学社会主义的论证结构。它既做文本考据与思想史梳理，也关注理论同当代资本主义、社会主义实践之间的对话，形成独立的阐释路径与批判方法，而非停留于结论复述。","counts":{"courses":1,"nodes":12},"courses":[{"id":"marxism_basic","name":"马克思主义基本原理","stage":"undergrad","nodes":12}],"links":{"self":"/api/kb?kind=disc&id=0305"}}

@@ -1,0 +1,1 @@
+{"kind":"disc","id":"0704","name":"天文学类","nameEn":"Astronomy","group":"理学","desc":"天文学类依靠接收天体发出的辐射来推断其性质。它用望远镜与探测器获取光谱、光度与时序数据，借物理定律反演温度、质量与距离，研究恒星演化、星系结构和宇宙学；观测条件受限，使统计推断与模型比较显得格外重要。","counts":{"courses":1,"nodes":14},"courses":[{"id":"astronomy","name":"天文学导论","stage":"undergrad","nodes":14}],"links":{"self":"/api/kb?kind=disc&id=0704"}}

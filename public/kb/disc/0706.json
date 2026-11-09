@@ -1,0 +1,1 @@
+{"kind":"disc","id":"0706","name":"大气科学类","nameEn":"Atmospheric Science","group":"理学","desc":"大气科学类研究大气的运动、物理过程与化学组成。它用流体力学方程描述风场与气压场，用辐射传输解释能量收支，通过数值模式做天气预报和气候预估；观测网站、卫星反演与资料同化共同支撑起从数据到预报的整条推断链条。","counts":{"courses":1,"nodes":16},"courses":[{"id":"atmospheric_science","name":"大气科学","stage":"undergrad","nodes":14}],"links":{"self":"/api/kb?kind=disc&id=0706"}}

@@ -44,6 +44,7 @@
 // ══════════════════════════════════════════════════════════════════════════
 import { createAsk, type Ask, type AskPick } from './ask'
 import { COURSE_MEMBERS, COURSES, DISCIPLINES, NODES, NODE_COURSES, disciplineNameOf } from './data'
+import { CHAT_URL } from './api'
 import { rolesOf, type Graph } from './graph'
 import { createIntro, type Focus, type Intro } from './intro'
 import { createPanel, type Panel } from './panel'
@@ -314,9 +315,8 @@ export function createSidebar(g: Graph, view: View, onFocusChanged: () => void):
    *     `error_message`（错误）、`data: [DONE]`（结束）；
    *   · 请求头带 `makers-conversation-id`：后端按它把同一个会话路由到同一个实例、串对话历史。
    *   ⚠ 本地 `npm run dev` 时没有 EdgeOne 函数，由 scripts/dev-chat-mock.mjs 在 Vite 里模拟 /chat；
-   *     要用真接口可设 `VITE_CHAT_URL`（例如线上域名 + `/chat`）。
+   *     要用真接口可设 `VITE_API_BASE`（整站后端）或 `VITE_CHAT_URL`（只指聊天）。
    */
-  const CHAT_URL: string = (import.meta as any).env?.VITE_CHAT_URL || '/chat'
   /** 会话 id：这次页面会话里复用，后端凭它保存多轮上下文 */
   const CHAT_CID = globalThis.crypto?.randomUUID?.() ?? `c${Date.now()}${Math.random().toString(16).slice(2)}`
   /** 当前这条流的取消句柄（关掉星辰模式时要掐断） */

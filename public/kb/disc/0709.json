@@ -1,0 +1,1 @@
+{"kind":"disc","id":"0709","name":"地质学类","nameEn":"Geology","group":"理学","desc":"地质学类研究岩石、地层、构造与矿产的形成历史。它通过野外剖面观察、矿物岩石鉴定与同位素测年恢复地质事件的先后次序，解释山脉隆升、盆地沉降与矿床富集；时间尺度常以百万年计，结论要靠在多个露头上采样验证。","counts":{"courses":1,"nodes":14},"courses":[{"id":"geology","name":"地质学","stage":"undergrad","nodes":14}],"links":{"self":"/api/kb?kind=disc&id=0709"}}

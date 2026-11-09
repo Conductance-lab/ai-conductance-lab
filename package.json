@@ -11,6 +11,7 @@
     "validate": "node scripts/validate.mjs",
     "audit": "node scripts/validate.mjs --audit",
     "granularity": "node scripts/granularity.mjs",
+    "kb": "node scripts/seed-kb.mjs",
     "check": "node scripts/validate.mjs && tsc --noEmit"
   },
   "dependencies": {

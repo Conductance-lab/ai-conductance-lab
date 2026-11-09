@@ -1,0 +1,99 @@
+/**
+ * 知识库（KB）的**服务端读取层** —— 与 functions/api/kb.js 读写的是同一份数据：
+ *   · 存储：EdgeOne KV 绑定 `kb`（键 kb:index / kb:disc:<id> / kb:course:<id> / kb:node-shard:<n> / kb:search）
+ *     没绑 KV 时自动回落到静态文件 `/kb/*.json`（构建时由 scripts/seed-kb.mjs 生成）。
+ *   · 计数：KV 绑定 `page_analytics` 的 `ai_fetch_count`（与 docs-conductance-lab 同一个计数器）。
+ *
+ * 为什么聊天这边也要读 KB：
+ *   模型本身并不知道我们这棵树里到底有哪些学科/课程名。把「紧凑目录」塞进 system prompt，
+ *   它才能说出**真实存在**的课程名和知识点名，而不是编一个。
+ */
+ 
+/** 取 KV 绑定：EdgeOne 里既可能是 env.xxx，也可能是全局注入（与 docs 项目同一套兼容写法） */
+function bind(env: any, name: string): any {
+  try {
+    if (env && env[name]) return env[name]
+  } catch {
+    /* env 可能是只读代理 */
+  }
+  try {
+    // eslint-disable-next-line no-eval
+    const g: any = eval(`typeof ${name} !== 'undefined' ? ${name} : undefined`)
+    return g ?? undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** 读一个 KB 对象：先 KV，再静态文件 */
+export async function loadKb(env: any, origin: string, kvKey: string, staticPath: string): Promise<any | null> {
+  const store = bind(env, 'kb')
+  if (store?.get) {
+    try {
+      const raw = await store.get(kvKey)
+      if (raw) return typeof raw === 'string' ? JSON.parse(raw) : raw
+    } catch {
+      /* KV 挂了就回落静态 */
+    }
+  }
+  try {
+    const res = await fetch(new URL(staticPath, origin).toString())
+    if (res.ok) return await res.json()
+  } catch {
+    /* ignore */
+  }
+  return null
+}
+
+/**
+ * 「AI 访问次数」+1。
+ *   · 每次真正读了一次知识库就 +1（统计接口自己不算，见 functions/api/kb.js）；
+ *   · 读-改-写不是原子的，但这是个展示用的计数，几毫秒内的并发丢失可以接受。
+ */
+export async function bumpAiFetch(env: any): Promise<number | null> {
+  const store = bind(env, 'page_analytics')
+  if (!store?.get || !store?.put) return null
+  try {
+    const cur = Number(await store.get('ai_fetch_count')) || 0
+    const next = cur + 1
+    await store.put('ai_fetch_count', String(next))
+    return next
+  } catch {
+    return null
+  }
+}
+
+/** 紧凑目录的缓存（同一实例上只拼一次；索引本身在构建期就不会变了） */
+let _catalogCache = ''
+
+/**
+ * 把 index.json 压成一段「AI 看得懂又不至于太长」的目录文本：
+ *   12 门类 → 92 学科（带代码）→ 178 门课程（带 id 与节点数）
+ * 全部课程名约 6KB / 2k tokens，对 128k 上下文的 flash 模型完全够用。
+ */
+export function buildCatalog(index: any): string {
+  if (_catalogCache) return _catalogCache
+  if (!index || !Array.isArray(index.groups)) return ''
+
+  const lines: string[] = []
+  for (const g of index.groups) {
+    const discs: string[] = []
+    for (const d of g.disciplines ?? []) {
+      // 该学科下的课程（courses[].disciplines 里带 id）
+      const names = (index.courses ?? [])
+        .filter((c: any) => (c.disciplines ?? []).some((x: any) => x.id === d.id))
+        .map((c: any) => `${c.name}(${c.id}${c.nodes ? `·${c.nodes}点` : ''})`)
+      discs.push(names.length ? `${d.name}[${d.id}]: ${names.join('、')}` : `${d.name}[${d.id}]`)
+    }
+    lines.push(`### ${g.code} ${g.name}\n${discs.join('\n')}`)
+  }
+
+  const counts = index.counts ?? {}
+  const head =
+    `本知识库共 ${counts.groups ?? '?'} 个门类、${counts.disciplines ?? '?'} 个学科、` +
+    `${counts.courses ?? '?'} 门课程、${counts.nodes ?? '?'} 个知识点。\n` +
+    '格式说明：学科名[学科代码]；课程名(课程id·知识点数)。回答里提到课程时请用这里的**原名**。'
+
+  _catalogCache = `${head}\n\n${lines.join('\n\n')}`
+  return _catalogCache
+}

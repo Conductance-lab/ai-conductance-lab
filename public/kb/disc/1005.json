@@ -1,0 +1,1 @@
+{"kind":"disc","id":"1005","name":"中医学类","nameEn":"Traditional Chinese Medicine","group":"医学","desc":"中医学类以阴阳五行、脏腑经络等理论解释生理与病理，通过望闻问切收集信息进行辨证。它使用中药、针灸、推拿等手段施治，强调个体化与整体调节；现代研究则借临床对照试验、药理分析和成分鉴定检验其疗效与安全边界。","counts":{"courses":1,"nodes":15},"courses":[{"id":"tcm","name":"中医学基础","stage":"undergrad","nodes":15}],"links":{"self":"/api/kb?kind=disc&id=1005"}}

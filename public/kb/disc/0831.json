@@ -1,0 +1,1 @@
+{"kind":"disc","id":"0831","name":"公安技术类","nameEn":"Public Security Technology","group":"工学","desc":"公安技术类用自然科学手段服务侦查与物证鉴定。它研究痕迹、文件、微量物证、DNA 与电子数据的发现、提取和解释，强调检验过程的规范与可重复；法庭科学的要求使证据链的完整性成为关键，任何环节的疏漏都可能使结论失效。","counts":{"courses":1,"nodes":14},"courses":[{"id":"forensic_technology","name":"刑事科学技术","stage":"undergrad","nodes":14}],"links":{"self":"/api/kb?kind=disc&id=0831"}}

@@ -1,0 +1,1 @@
+{"kind":"disc","id":"0827","name":"食品科学与工程类","nameEn":"Food Science and Engineering","group":"工学","desc":"食品科学与工程类研究食品的加工、保藏与安全。它考察原料成分、微生物与酶的作用、热杀菌和低温贮藏对品质的影响，设计生产线并控制危害因素；感官评价、货架期试验与营养成分检测是常规手段，口味与安全需同时兼顾。","counts":{"courses":1,"nodes":14},"courses":[{"id":"food_science","name":"食品科学与工程","stage":"undergrad","nodes":14}],"links":{"self":"/api/kb?kind=disc&id=0827"}}

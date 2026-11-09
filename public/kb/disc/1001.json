@@ -1,0 +1,1 @@
+{"kind":"disc","id":"1001","name":"基础医学类","nameEn":"Basic Medicine","group":"医学","desc":"基础医学类研究人体的正常结构与功能，以及疾病的基本机制。解剖、组织胚胎、生理、生化、病理、免疫与病原生物学构成主干，多用实验模型揭示细胞和分子层面的变化，为临床诊断与治疗提供原理支撑，也解释疗效差异的来源。","counts":{"courses":1,"nodes":20},"courses":[{"id":"basic_medicine","name":"基础医学","stage":"undergrad","nodes":25}],"links":{"self":"/api/kb?kind=disc&id=1001"}}

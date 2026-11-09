@@ -1,0 +1,1 @@
+{"kind":"disc","id":"0202","name":"财政学类","nameEn":"Public Finance","group":"经济学","desc":"财政学类处理政府收支的两端：钱从哪里来，花到哪里去，效果又如何。它分析税收的负担归属与效率损失，评估公共支出的成本收益，也讨论预算制度、政府债务与转移支付对分配格局的影响；方法上兼顾理论建模、财政数据分析与政策方案比较。","counts":{"courses":1,"nodes":13},"courses":[{"id":"public_finance","name":"财政学","stage":"undergrad","nodes":13}],"links":{"self":"/api/kb?kind=disc&id=0202"}}

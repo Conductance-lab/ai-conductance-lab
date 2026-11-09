@@ -1,0 +1,1 @@
+{"kind":"disc","id":"0816","name":"纺织类","nameEn":"Textile Engineering","group":"工学","desc":"纺织类研究纤维如何变成纱线、织物与成品。它考察纤维性能、纺纱与织造工艺、染整化学以及服装结构设计，用强力、透气性、色牢度等指标评价品质，也在开发功能纤维与产业用纺织品，把材料性能同终端用途对应起来。后整理工序决定手感、光泽与外观的最终效果。","counts":{"courses":1,"nodes":14},"courses":[{"id":"textile_engineering","name":"纺织科学与工程","stage":"undergrad","nodes":14}],"links":{"self":"/api/kb?kind=disc&id=0816"}}
