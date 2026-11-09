@@ -29,7 +29,15 @@ export async function onRequestGet(context) {
       /** 只报"有没有"，不报值 */
       baseUrlConfigured: Boolean(base),
       baseUrlHost: base ? safeHost(base) : null,
+      /** 完整 base URL（公开地址，不含密钥）；用它比对两个项目是否一字不差（比如有没有 /v1） */
+      baseUrl: base || null,
       apiKeyConfigured: Boolean(key),
+      /**
+       * ★ 密钥**指纹**：只给长度与前 12 位 sha256，永远不返回明文。
+       *   和另一个项目比一下就知道"是不是同一把 key"（不同项目的环境变量最容易出错）。
+       */
+      apiKeyLength: key ? key.length : 0,
+      apiKeySha256: key ? (await sha256Hex(key)).slice(0, 12) : null,
       model,
     },
     modelsProbe: null,
@@ -106,5 +114,15 @@ function safeHost(u) {
     return new URL(u).host
   } catch {
     return null
+  }
+}
+
+/** 密钥指纹：sha256 前 12 位（不可逆，仅用于比对是不是同一把 key） */
+async function sha256Hex(s) {
+  try {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))
+    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
+  } catch {
+    return 'unavailable'
   }
 }
