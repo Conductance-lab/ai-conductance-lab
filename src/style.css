@@ -555,10 +555,14 @@ body.is-right #railR .chev { transform: rotate(180deg); } /* 右栏展开 → �
   bottom: 14px;
   transform: translateX(-50%);
   z-index: 10;
-  font-size: 12px;
-  color: #7f92ab;
-  /* 中缝变窄后允许折行（原来的 nowrap 会被卡片压住） */
-  max-width: calc(100vw - 640px);
+  /* 落款式小字：比正文再小一档（10.5 = 侧栏标签档），字距略放开，像一行机构署名。
+     ⚠ 这里必须写死数值 —— `--sb-fs-label` 只定义在 #panelBody / #intro 上，在 #hint 里取不到。 */
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: #6f8199;
+  /* 现在是一行机构名（不再是需要折行的操作提示）：单行不折，宽度只做兜底 */
+  white-space: nowrap;
+  max-width: calc(100vw - 32px);
   text-align: center;
   line-height: 1.6;
 }
