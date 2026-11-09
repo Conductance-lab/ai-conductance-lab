@@ -241,14 +241,15 @@ const A_EDGE_DIM = 0.24
 const FOCUS_SINGLE_FACTOR = 0.35
 
 /**
- * ── 空闲自动表演（用户要求：超过 10s 没动过 3D 视角就自动取景 + 缓慢自转）──
- *   · IDLE_MS       无手动操作多久后触发；
+ * ── 空闲自动表演（用户要求：超过一段时间没动过 3D 视角就自动取景 + 缓慢自转）──
+ *   · IDLE_MS       无手动操作多久后触发（用户要求 10s → 缩短到 5s）；
  *   · ORBIT_SPEED   OrbitControls 的 autoRotateSpeed（它按 `2π/60 × speed` rad/s 转，
  *                   0.6 ≈ 3.6°/s ≈ 一圈 100s —— 很慢，只当展示）。
  * 触发时**只在用户动过镜头之后**才重新取景：如果上一次聚焦/全览的机位还在，
  * 就不再缩一次（用户要求"已经缩放到焦点对象则不再缩放"）。
+ * ⚠ 首屏**不等这 5 秒**：构造函数把 lastInput 假装成 IDLE_MS 之前，第一帧就开始淡入自转。
  */
-const IDLE_MS = 10000
+const IDLE_MS = 5000
 const ORBIT_SPEED = 0.6
 /**
  * 自转的"油门"渐变时长（秒）。
@@ -500,7 +501,9 @@ export class View {
     })
     // 缓慢自转由 OrbitControls 自己转（它只在 state === NONE 时生效，不会和拖拽打架）
     this.controls.autoRotateSpeed = ORBIT_SPEED
-    this.lastInput = performance.now()
+    // ★ 首屏不等空闲计时：把“上次手动操作”假装成 IDLE_MS 之前，第一帧就开始自转
+    //   （转速仍由 stepOrbit 的油门淡入，所以是“立刻开始、缓缓均匀”而不是一上来就满速）
+    this.lastInput = performance.now() - IDLE_MS
     const el = this.renderer.domElement
     el.addEventListener('wheel', e => this.onWheel(e), { passive: false })
     // 触摸屏：单指旋转 / 双指拖动平移由 OrbitControls 负责，这里只补两指**捏合缩放**
