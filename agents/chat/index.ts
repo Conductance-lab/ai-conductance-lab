@@ -110,6 +110,13 @@ export async function onRequest(context: any) {
   async function* generate(sig?: AbortSignal): AsyncGenerator<string> {
     let lastPing = Date.now()
     try {
+      // ★ 配置缺失时给一句人话，而不是让 fetch('' + '/chat/completions') 报 "Failed to fetch"
+      if (!baseURL || !apiKey) {
+        throw new Error(
+          'AI 网关未配置：请在 EdgeOne 项目的环境变量里设置 AI_GATEWAY_BASE_URL / AI_GATEWAY_API_KEY' +
+            '（另可选 AI_GATEWAY_MODEL，默认 zai/glm-4-flash-250414）',
+        )
+      }
       const messages: ChatMessage[] = [{ role: 'system', content: systemPrompt }, ...history]
       let assistantText = ''
 

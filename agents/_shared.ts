@@ -100,16 +100,30 @@ export async function* streamChat(
   const body: any = { model, messages, stream: true, max_tokens: 8192 }
   if (tools && tools.length > 0) body.tools = tools
 
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-    body: JSON.stringify(body),
-    signal,
-  })
+  const payload = JSON.stringify(body)
+  /**
+   * ★ 5xx 重试一次。
+   *   网关（或其上游 provider）的网络抖动很常见，实测会直接回
+   *   `502 {"error":{"message":"Provider network request failed","type":"provider_error"}}`。
+   *   这种错误多数几百毫秒后就正常，不值得让用户看到一条失败气泡。
+   *   ⚠ 只重试 5xx：4xx 是配置/请求本身错了（key 失效、模型名写错），重试没意义。
+   */
+  let res: Response | null = null
+  for (let attempt = 1; ; attempt++) {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+      body: payload,
+      signal,
+    })
+    if (res.ok) break
 
-  if (!res.ok) {
     const text = await res.text().catch(() => '')
-    throw new Error(`${res.status} ${text.slice(0, 200)}`)
+    if (res.status >= 500 && attempt < 2 && !signal?.aborted) {
+      await new Promise((r) => setTimeout(r, 700))
+      continue
+    }
+    throw new Error(`模型网关 ${res.status}（${model}）：${text.slice(0, 300)}`)
   }
 
   const reader = res.body?.getReader()
