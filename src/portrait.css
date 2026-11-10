@@ -33,45 +33,71 @@ body.is-portrait #hudTop { display: none; }
 /* ★ 抽屉底边与底部胶囊的距离，**和星芒态"回复窗到提问条"用同一套算法**：
      bottom = --dock-b + --dock-h + 10px（= 胶囊上沿再留 10px）。
      以前写死 110px，比胶囊上沿多出 38px，看上去框底"悬在半空"。 */
-/* ★★ 进出要有动画，**换内容不要**（用户要求，2026-11）：
-      · 打开 / 收起      → 从底部升起 / 落回（transform + opacity，带缓出曲线）；
-      · 左抽屉 ⇄ 右抽屉  → 只是换了内容，不该看到"一块升、一块降"。由 JS 在这次切换期间
-        给 body 挂 `.drawer-swap`（见 sidebar.ts 的 setSide），把过渡临时关掉，换完再放开；
-      · 抽屉内部翻到子页面（点 chip / 返回上一级）→ side 没变，这里根本不会触发过渡。 */
+/* ★★ 竖屏抽屉的四条铁律（2026-11 定，全部是实测出来的）：**
+   ① **玻璃挂在抽屉自己身上**（#panelBody / #hudBody），不是挂在里面的卡片上。
+      横屏时右栏的玻璃在 #intro 上、左栏在 #panelBody 上 —— 两栏结构不同，
+      "滑动时模糊什么时候出现"因此出现了差值。竖屏把它们拉平，两边完全同构。
+   ② **不能过渡 opacity。** opacity < 1 会让元素（作为祖先时连同整个子树）变成
+      backdrop root，backdrop-filter 当场失效。实测（玻璃后面铺 1px 黑白竖条，
+      量相邻像素平均差：模糊 ≈ 0，清晰 ≈ 250~400）：
+        opacity=0.5 + 静止            → 254/388（模糊全没）
+      所以淡入淡出会把玻璃"闪"到动画末尾才出现 —— 就是"挤进来时没模糊"。
+   ③ **不要用 transform 做大位移升降。** 同样会把 backdrop-filter 打成失效，实测：
+        translateY(8px)   → 0   （还行）
+        translateY(60%)   → 392 （糊不住）
+        clip-path 揭示    → 288 （糊不住）
+        **改 bottom（布局升降）→ 0 ✅**
+      所以进出用 `bottom` 做升降，不碰 transform。
+   ④ 不能写 will-change：它同样让元素变成 backdrop root（详见下方注释）。
+   ★ 换内容（l ⇄ r）仍然不动画：由 sidebar.ts 的 setSide 临时给 body 挂 `.drawer-swap`。 */
 body.is-portrait #panelBody,
 body.is-portrait #hudBody {
+  /* 抽屉自己的两个尺寸变量：收起态就是靠 bottom 减去它们算出来的 */
+  --drawer-h: min(58vh, 520px);
+  --drawer-bottom: calc(var(--dock-b) + var(--dock-h) + 10px);
   position: fixed;
   left: 16px;
   right: 16px;
   top: auto;
-  bottom: calc(var(--dock-b) + var(--dock-h) + 10px);
   width: auto;
-  height: min(58vh, 520px);
-  /* 收起态：平移到底部下方（配合 opacity 一起淡出，只看得到升降） */
-  transform: translateY(calc(100% + 24px));
-  opacity: 0;
+  height: var(--drawer-h);
+  /* 玻璃：两栏用同一组 token（左栏本来就有，右栏原来靠子元素 #intro） */
+  background: var(--sb-bg);
+  border: 1px solid var(--sb-line);
+  border-radius: var(--sb-radius-card);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(10px) saturate(1.15);
+  overflow: hidden;
+  overflow: clip; /* 内容不能溢出圆角；clip 也不会变成滚动容器 */
+  /* 收起态：整块沉到屏幕下方（用 bottom 升降，见铁律③） */
+  bottom: calc(0px - var(--drawer-h) - 24px);
   visibility: hidden;
   pointer-events: none;
-  /* ⚠ 这里**绝对不能写 will-change**（踩过）：`will-change: transform` 会让本元素成为
-     **backdrop root**，于是里面 #intro 的 `backdrop-filter: blur(10px)` 采不到身后的画面 ——
-     竖屏详情卡立刻变成纯色不透明，磨砂毛玻璃没了（横屏正常，因为那里没有 will-change）。
-     单靠 `transform` 动画不会造成这个问题（transform 只建 containing block，不建 backdrop root）。 */
+  /* ⚠ 这里**绝对不能写 will-change**（踩过两次）：`will-change: transform` 会让本元素成为
+     **backdrop root**，于是 backdrop-filter 采不到身后的画面 —— 竖屏抽屉立刻变成纯色不透明，
+     磨砂毛玻璃没了。 */
   transition:
-    transform .34s cubic-bezier(.33, 1, .68, 1),
-    opacity .22s ease,
-    visibility 0s linear .34s; /* 收起时要等动画跑完才真正藏起来 */
+    bottom .34s cubic-bezier(.33, 1, .68, 1),
+    visibility 0s linear .34s; /* 收起时等升完了再真正藏起来 */
 }
 /* 展开态：比横屏那两条规则更具体，所以一定赢（顺序也放在它们之后） */
 body.is-portrait.is-left #panelBody,
 body.is-portrait.is-right #hudBody {
-  transform: none;
-  opacity: 1;
+  bottom: var(--drawer-bottom);
   visibility: visible;
   pointer-events: auto;
   transition:
-    transform .34s cubic-bezier(.33, 1, .68, 1),
-    opacity .22s ease,
+    bottom .34s cubic-bezier(.33, 1, .68, 1),
     visibility 0s linear 0s;
+}
+/* 竖屏下 #intro 不再是"卡片"：玻璃已经上移到抽屉那层，它退化成纯内容层。
+   否则会**两层玻璃叠在一起**（抽屉一层 + 卡片一层），既多余又会把边框多画一遍。 */
+body.is-portrait #intro {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  backdrop-filter: none;
 }
 /* 左 ⇄ 右互换的这一帧：两块同时在动会互相干扰，直接换掉（由 setSide 临时挂上） */
 body.drawer-swap #panelBody,

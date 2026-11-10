@@ -147,7 +147,8 @@ canvas { display: block; }
    · 行与 chip 统一高度 24（左栏图例 chip、列表行、右栏可点行与关系 chip 全部 24）
    · 色阶五级：fg1 主 / fg2 正文 / fg3 次级 / fg4 标签 / fg5 最弱 */
 #panelBody,
-#intro {
+#intro,
+#hudBody {
   --sb-fs-hero: 19px;
   --sb-fs-title: 16px;
   --sb-fs-body: 11.5px;
