@@ -9,10 +9,22 @@
  */
 import { createLogger, sseEvent, createSSEResponse, corsResponse, streamChat } from '../_shared'
 import type { ChatMessage } from '../_shared'
-import { resolveModelName } from '../_model'
-import { buildCatalog, buildScopeBrief, buildSiteBrief, bumpAiFetch, loadKb } from '../_kb'
+import { buildCatalog, buildScopeBrief, buildSiteBrief, readKb } from '../_kb'
 
 const logger = createLogger('aiclass-chat')
+
+/**
+ * 网关配置（**最简形态**：三个环境变量，缺了就用默认值）：
+ *   AI_GATEWAY_BASE_URL  必填，例：https://ai-gateway.edgeone.link/v1
+ *   AI_GATEWAY_API_KEY   必填
+ *   AI_GATEWAY_MODEL     可选，默认下面的常量
+ * ⚠ 海外部署时智谱（zai/*）调不通（网关回 502 provider_error），
+ *   换个在控制台里已开通的 provider 即可，只需改这个环境变量。
+ */
+const DEFAULT_MODEL = 'zai/glm-4-flash-250414'
+
+/** 给用户看的唯一一句错误文案（细节只进日志，不回给前端） */
+const FAIL_TEXT = 'AI 暂时不可用，请稍后再试。'
 
 /** 保留最近多少轮消息（user+assistant） */
 const MAX_HISTORY = 20
@@ -157,20 +169,19 @@ export async function onRequest(context: any) {
 
   const signal: AbortSignal | undefined = context.request.signal
   const conversationId: string = body.conversation_id || context.conversation_id || ''
-  const model = resolveModelName(env)
+  const model = env.AI_GATEWAY_MODEL || DEFAULT_MODEL
   const baseURL = env.AI_GATEWAY_BASE_URL || ''
   const apiKey = env.AI_GATEWAY_API_KEY || ''
 
-  // ★ 先读知识库：① 站点说明 + 真实目录塞进 system prompt；② 给「AI 访问次数」KV 计数 +1
+  // ★ 读知识库：站点说明 + 真实目录塞进 system prompt（纯静态文件，一次 fetch）
   const origin: string = new URL(context.request.url).origin
   const [kbIndex, siteDoc] = await Promise.all([
-    loadKb(env, origin, 'kb:index', '/kb/index.json'),
-    loadKb(env, origin, 'kb:site', '/kb/site.json'),
+    readKb(origin, '/kb/index.json'),
+    readKb(origin, '/kb/site.json'),
   ])
   const catalog = buildCatalog(kbIndex)
   const siteBrief = buildSiteBrief(siteDoc)
   const scopeBrief = buildScopeBrief(siteDoc)
-  if (kbIndex || siteDoc) await bumpAiFetch(env)
 
   const systemPrompt = buildSystemPrompt(
     env,
@@ -191,12 +202,12 @@ export async function onRequest(context: any) {
   async function* generate(sig?: AbortSignal): AsyncGenerator<string> {
     let lastPing = Date.now()
     try {
-      // ★ 配置缺失时给一句人话，而不是让 fetch('' + '/chat/completions') 报 "Failed to fetch"
+      // 配置缺失 / 网关报错：细节只进日志，前端只收到 FAIL_TEXT 一句话
       if (!baseURL || !apiKey) {
-        throw new Error(
-          'AI 网关未配置：请在 EdgeOne 项目的环境变量里设置 AI_GATEWAY_BASE_URL / AI_GATEWAY_API_KEY' +
-            '（另可选 AI_GATEWAY_MODEL，默认 zai/glm-4-flash-250414）',
-        )
+        logger.error('[config] AI_GATEWAY_BASE_URL / AI_GATEWAY_API_KEY 未配置')
+        yield sseEvent({ type: 'error_message', content: FAIL_TEXT })
+        yield 'data: [DONE]\n\n'
+        return
       }
       const messages: ChatMessage[] = [{ role: 'system', content: systemPrompt }, ...history]
       let assistantText = ''
@@ -222,7 +233,7 @@ export async function onRequest(context: any) {
         // 客户端主动断开：什么都不做
       } else {
         logger.error('[stream] error:', err?.message || err)
-        yield sseEvent({ type: 'error_message', content: err?.message || 'An error occurred' })
+        yield sseEvent({ type: 'error_message', content: FAIL_TEXT })
       }
     }
     yield 'data: [DONE]\n\n'

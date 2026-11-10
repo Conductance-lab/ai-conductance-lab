@@ -10,10 +10,9 @@
  * 为什么是这些粒度：AI 提问通常是"这门课怎么讲 / 这个点在哪 / 有哪些课"，
  *   course 粒度一次就能拿到讲一堂课需要的全部上下文；node 分片兜住"精确命中一个点"。
  *
- * ★ 对外只有**静态文件**：没有 /api 路由、没有函数、没有鉴权。
- *   把站点地址交给任意 AI，它读 /kb/index.json 就能顺着 links 把整棵树拿走。
- *   同一份内容也是 KV 的种子（键名映射见 docs/kb.md）：
- *   kb:index / kb:site / kb:disc:<id> / kb:course:<id> / kb:node-shard:<n> / kb:search
+ * ★ 对外只有**静态文件**：没有 /api 路由、没有函数、没有鉴权、**也不进 KV**。
+ *   把站点地址交给任意 AI，它读 /kb/index.json 就能顺着 links 把整棵树拿走；
+ *   站内助手（agents/chat）也是直接 fetch 这些文件（清单见 docs/kb.md）。
  *
  * 用法：npm run kb        （build 里不会自动跑，需要时手动跑一次）
  */

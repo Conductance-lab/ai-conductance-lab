@@ -16,7 +16,7 @@
 | 不能一次吐 2.7 MB | 索引只放"名字 + id + 数量"；正文按 **disc / course / node** 分文件 |
 | 一个知识点的正文太大 | 2949 个知识点分成 **12 个分片**（每片 ≤250），索引里有 `nodeShard` 映射表 |
 | 要能关键词直达 | `/kb/search.json` 是 `[id, 名称, 英文名, 类型]` 的平表，子串匹配即可 |
-| 要知道被 AI 访问了多少次 | 站内聊天每次成功读库会在 KV `page_analytics/ai_fetch_count` +1（外部 AI 读静态文件不计数） |
+| 要知道被 AI 访问了多少次 | ——不做。不绑 KV、不计数：静态文件被谁读、读了几次本就无从统计，也不值得为此加一层存储 |
 
 数据源是仓库里的 `data/*.json`（`disciplines` / `courses` / `nodes` / `edges`），**构建期**烘出静态镜像，运行期只读。
 
@@ -29,20 +29,19 @@ flowchart LR
   A["data/disciplines.json<br/>courses.json / nodes.json / edges.json"]
   B["scripts/seed-kb.mjs<br/>npm run kb"]
   C["public/kb/**<br/>静态镜像 ≈2.7MB"]
-  D["EdgeOne KV 绑定 kb<br/>kb:index / kb:site / kb:disc:* / kb:course:* / kb:node-shard:* / kb:search"]
   F["外部 AI / Agent"]
   G["站内助手 agents/chat<br/>/chat"]
 
   A --> B --> C
-  C -. 可选写入 .-> D
   C -->|"GET /kb/*.json"| F
-  D --> G
   C --> G
   F -->|"顺着 links 继续取"| C
 ```
 
 - **对外**：只有 `public/kb/**` 这些文件，随站点一起部署，CDN 直接伺服。
-- **对内**：站内助手（`agents/chat`）也读同一份数据（先 KV 再静态），把「紧凑目录」塞进 system prompt，避免它编造课程名。
+- **对内**：站内助手（`agents/chat`）也从同域 `fetch('/kb/index.json')` 读同一份数据，把「紧凑目录」塞进 system prompt，避免它编造课程名。
+
+> 不绑定 KV、不写访问计数、不做缓存层：文件就在自己站点上，多一层存储只会多一处要运维的东西。
 
 ---
 
@@ -56,19 +55,6 @@ flowchart LR
 | `/kb/disc/<学科代码>.json` | 学科对象，如 `0807.json` | ~1 KB |
 | `/kb/course/<课程id>.json` | 课程对象（含教学路线 `outline`） | ~5–18 KB |
 | `/kb/node/<0..11>.json` | 知识点分片（数组，≤250 项，含前置/延伸/关联） | ~300 KB |
-
-### 3.1 KV 命名空间 `kb`（可选，只是加速）
-
-| 键 | 值 |
-| --- | --- |
-| `kb:index` | 总索引对象 |
-| `kb:site` | 站点说明 |
-| `kb:search` | 检索表 |
-| `kb:disc:<学科代码>` | 学科对象 |
-| `kb:course:<课程id>` | 课程对象 |
-| `kb:node-shard:<0..11>` | 知识点分片 |
-
-没绑 KV 也能用（回落到静态文件）；绑了只是读得更快。
 
 ---
 

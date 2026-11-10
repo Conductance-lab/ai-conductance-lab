@@ -540,7 +540,7 @@ export function createSidebar(g: Graph, view: View): Sidebar {
         signal: chatAbort.signal,
       })
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
-      if (!resp.body) throw new Error('响应没有 body')
+      if (!resp.body) throw new Error('no body')
 
       const reader = resp.body.getReader()
       const dec = new TextDecoder()
@@ -574,20 +574,18 @@ export function createSidebar(g: Graph, view: View): Sidebar {
             }
             ask.appendAnswer(ev.delta)
           } else if (ev.type === 'error_message') {
+            // 服务端只说一句人话（FAIL_TEXT），细节在它自己的日志里
             throw new Error(ev.content || 'stream error')
           }
         }
       }
-      // ★ 一条 data: 都没解析出来 —— 这不是"回答为空"，是 /chat 根本没吐 SSE。
-      //   线上最常见的原因：EdgeOne 那边没有这条 agent 路由（被静态回退成了 index.html），
-      //   或者网关一个字节都没回。把它说清楚，比留一个空气泡有用。
-      if (!gotText) throw new Error('没有收到任何回答内容（/chat 可能未部署，或被静态页兜底）')
+      if (!gotText) throw new Error('empty stream')
     } catch (err) {
       if ((err as any)?.name !== 'AbortError') {
-        // ★ 把**具体原因**带出来（HTTP 状态 / 网关报错 / 空响应）：
-        //   线上"AI 用不了"有好几种成因，只写一句"接口繁忙"等于什么都没说。
-        const why = (err as any)?.message ? String((err as any).message) : ''
-        ask.failAnswer(why ? `😵 AI 没有回答成功。\n\n原因：${why}` : undefined)
+        // ★ 对用户只给**一句话**（用户要求：不要暴露网关 / HTTP / 上游的复杂原因）；
+        //   具体成因仍然打到控制台，方便自己排查。
+        console.warn('[ask] 失败：', (err as any)?.message || err)
+        ask.failAnswer('😵 AI 暂时不可用，请稍后再试。')
       }
     } finally {
       ask.setBusy(false)

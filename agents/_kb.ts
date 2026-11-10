@@ -1,61 +1,18 @@
 /**
- * 知识库（KB）的**服务端读取层** —— 读的就是 scripts/seed-kb.mjs 烘出来的那包静态 JSON：
- *   · 存储：EdgeOne KV 绑定 `kb`（键 kb:index / kb:disc:<id> / kb:course:<id> / kb:node-shard:<n> / kb:search）
- *     没绑 KV 时自动回落到静态文件 `/kb/*.json`（构建时由 scripts/seed-kb.mjs 生成）。
- *   · 计数：KV 绑定 `page_analytics` 的 `ai_fetch_count`（与 docs-conductance-lab 同一个计数器）。
+ * 知识库（KB）的**服务端读取层** —— 读的就是 scripts/seed-kb.mjs 烘出来的那包静态 JSON。
  *
- * ★ 对外**没有 /api 路由**：整包 JSON 就放在站点根下的 /kb/，任何 AI 直接读就行（见 docs/kb.md）。
- *   站内聊天读它，只是为了把「紧凑目录」塞进 system prompt，让模型能说出真实存在的课程名。
+ * ★ 只有一条路：`fetch('{origin}/kb/xxx.json')`。
+ *   不再有 KV、不再有绑定、不再有「先 KV 再回落静态」的两条路径，也没有访问计数 ——
+ *   文件就在自己的站点上，多一层存储只会多一处要运维的东西（见 docs/kb.md）。
+ *
+ * 站内聊天读它，只是为了把「紧凑目录」塞进 system prompt，让模型能说出真实存在的课程名。
  */
- 
-/** 取 KV 绑定：EdgeOne 里既可能是 env.xxx，也可能是全局注入（与 docs 项目同一套兼容写法）
- *  ⚠ 不用 `eval(name)`：esbuild 打包时会报 direct-eval 警告，打包后作用域也不可靠。 */
-function bind(env: any, name: string): any {
-  try {
-    if (env && env[name]) return env[name]
-  } catch {
-    /* env 可能是只读代理 */
-  }
-  try {
-    return (globalThis as any)[name] ?? undefined
-  } catch {
-    return undefined
-  }
-}
 
-/** 读一个 KB 对象：先 KV，再静态文件 */
-export async function loadKb(env: any, origin: string, kvKey: string, staticPath: string): Promise<any | null> {
-  const store = bind(env, 'kb')
-  if (store?.get) {
-    try {
-      const raw = await store.get(kvKey)
-      if (raw) return typeof raw === 'string' ? JSON.parse(raw) : raw
-    } catch {
-      /* KV 挂了就回落静态 */
-    }
-  }
+/** 读一份静态 KB JSON；拿不到就返回 null（聊天照常继续，只是少一节上下文） */
+export async function readKb(origin: string, path: string): Promise<any | null> {
   try {
-    const res = await fetch(new URL(staticPath, origin).toString())
-    if (res.ok) return await res.json()
-  } catch {
-    /* ignore */
-  }
-  return null
-}
-
-/**
- * 「AI 访问次数」+1。
- *   · 每次真正读了一次知识库就 +1（本站已无 /api 路由，计数只在聊天这条路上发生）；
- *   · 读-改-写不是原子的，但这是个展示用的计数，几毫秒内的并发丢失可以接受。
- */
-export async function bumpAiFetch(env: any): Promise<number | null> {
-  const store = bind(env, 'page_analytics')
-  if (!store?.get || !store?.put) return null
-  try {
-    const cur = Number(await store.get('ai_fetch_count')) || 0
-    const next = cur + 1
-    await store.put('ai_fetch_count', String(next))
-    return next
+    const res = await fetch(new URL(path, origin).toString())
+    return res.ok ? await res.json() : null
   } catch {
     return null
   }
