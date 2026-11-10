@@ -90,9 +90,11 @@ export type Sidebar = {
 /**
  * @param g        知识骨架（算 roles、取节点数）
  * @param view     三维视图（唯一改高亮的地方）
- * @param onFocusChanged 聚焦变化时回调（main 用它收掉悬停工具提示）
+ *
+ * ★ 以前还多一个 `onFocusChanged` 回调，只用于“收掉三维悬停提示”——
+ *   提示整个下线后它永远是个空函数，所以连参数一起删了（少一个需同步的状态出口）。
  */
-export function createSidebar(g: Graph, view: View, onFocusChanged: () => void): Sidebar {
+export function createSidebar(g: Graph, view: View): Sidebar {
   // ══ 1. 状态 ══════════════════════════════════════════════════════════
   /** 两侧同步开合（**横屏语义**）。默认**打开**：左侧图例 + 右侧品牌介绍（用户要求） */
   let open = true
@@ -238,7 +240,6 @@ export function createSidebar(g: Graph, view: View, onFocusChanged: () => void):
     // ★ 先落布局再动镜头：focusCurrent() 要按"抽屉已经出来"的自由带算距离，
     //   顺序反了会按旧画幅算，缓动到位后还会偏。
     if (next) focusCurrent()
-    onFocusChanged()
   }
 
   /**
@@ -326,7 +327,6 @@ export function createSidebar(g: Graph, view: View, onFocusChanged: () => void):
     if (askOpen) return
     side = side === which ? null : which
     applyLayout()
-    onFocusChanged()
   }
 
   // 竖屏底部栏：左 = 知识架构、右 = 详细文本、中间星芒 = 星辰模式（与右上角那颗同一动作）
@@ -362,10 +362,7 @@ export function createSidebar(g: Graph, view: View, onFocusChanged: () => void):
     // 短路时不调 applyLayout，所以这里得自己补一次（幂等，重复调用无害）。
     if (portrait) side = 'r'
     setFocus({ kind: 'node', id: i })
-    if (portrait) {
-      applyLayout()
-      onFocusChanged()
-    }
+    if (portrait) applyLayout()
   }
 
   /**

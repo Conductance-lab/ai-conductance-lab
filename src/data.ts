@@ -22,11 +22,6 @@ export interface Discipline {
    */
   desc?: string
 }
-export interface Major {
-  id: string
-  subject: string
-  name: string
-}
 export interface Course {
   id: string
   name: string
@@ -61,10 +56,9 @@ export interface EdgePair {
   type: 'prereq' | 'related'
 }
 
-const discDoc = discRaw as { groups: Group[]; subjects: Discipline[]; majors?: Major[] }
+const discDoc = discRaw as { groups: Group[]; subjects: Discipline[] }
 export const GROUPS: Group[] = discDoc.groups
 export const DISCIPLINES: Discipline[] = discDoc.subjects
-export const MAJORS: Major[] = discDoc.majors ?? []
 export const COURSES: Course[] = (coursesRaw as { courses: Course[] }).courses
 export const NODES: KNode[] = nodesRaw as unknown as KNode[]
 
@@ -80,12 +74,12 @@ const DISC_ALIAS: Record<string, string> = {
   cs: '0809',
 }
 
-// ── 一次性建好的索引 ──
+// ── 一次性建好的索引（对外只暴露上层真正要用的那几个）──
 export const N: number = NODES.length
-export const NODE_IDS: string[] = NODES.map(n => n.id)
+const NODE_IDS: string[] = NODES.map(n => n.id)
 export const NODE_INDEX: Map<string, number> = new Map(NODE_IDS.map((id, i) => [id, i]))
-export const DISC_INDEX: Map<string, number> = new Map(DISCIPLINES.map((d, i) => [d.id, i]))
-export const COURSE_INDEX: Map<string, number> = new Map(COURSES.map((c, i) => [c.id, i]))
+const DISC_INDEX: Map<string, number> = new Map(DISCIPLINES.map((d, i) => [d.id, i]))
+const COURSE_INDEX: Map<string, number> = new Map(COURSES.map((c, i) => [c.id, i]))
 
 /** 学科 id（含旧别名）→ 下标 */
 export function discIndex(id: string): number {

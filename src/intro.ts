@@ -22,6 +22,7 @@ import {
   disciplineNameOf,
 } from './data'
 import { R_COURSE, R_DOWN, R_RELATED, R_SELF, R_UP, rolesOf, type Graph } from './graph'
+import { esc } from './text'
 
 /** 当前聚焦：null = 什么都没选（总览） */
 export type Focus = { kind: 'disc' | 'course' | 'node'; id: number } | null
@@ -47,10 +48,6 @@ const ROOT_KINDS: Record<Focus extends null ? never : 'disc' | 'course' | 'node'
   node: '知识点',
 }
 
-const esc = (s: string): string =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-
-/** 每类相关项最多列这么多（与左栏一致：详情要短，chip 本身可点着跳） */
 const MAX_REL = 8
 
 /**

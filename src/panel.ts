@@ -31,16 +31,6 @@ import {
   disciplineNameOf,
 } from './data'
 import type { Graph } from './graph'
-import { R_COURSE, R_DOWN, R_RELATED, R_SELF, R_UP } from './graph'
-
-/** 角色 → 悬停提示里的徽标文案（main.ts 的 tooltip 用） */
-export const ROLE_LABEL: Record<number, string> = {
-  [R_SELF]: '选中',
-  [R_UP]: '前置',
-  [R_DOWN]: '下游',
-  [R_COURSE]: '同课程',
-  [R_RELATED]: '关联',
-}
 
 export type PanelHooks = {
   /** 点图例里的专业类 chip / 面包屑里的专业类 → 切到该专业类的课程列表 */

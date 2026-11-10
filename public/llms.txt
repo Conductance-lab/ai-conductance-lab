@@ -1,0 +1,37 @@
+# AICLASS.CENTER
+
+> 面向 AI 教学而构建的人类知识树：**学科 → 课程 → 知识点**三层，用前置 / 延伸 / 关联连成一张可被机器读取的关系网。
+>
+> **给 AI 的用法只有一句话：不要去渲染本站页面，直接读下面的 JSON。**
+
+本站是一个纯静态站，知识库就是一包公开的 JSON —— 没有 /api、没有鉴权、不需要注册或密钥。
+把你的 AI 指向 `https://aiclass.center/`，它读一次总索引就能顺着 `links` 把整棵树拿走。
+
+## 先读这个
+
+- [总索引](https://aiclass.center/kb/index.json)：规模统计 `counts`、各层取数路径 `files`、知识点 → 分片号 `nodeShard`。
+
+## 取数规则
+
+1. 入口只有 `/kb/index.json`，不要猜别的路径；
+2. 只跟着对象里的 `links` 往下走（`links.disc` / `links.node` 直接就是文件地址）；
+3. 知识点是**分片数组**：先查 `index.json` 的 `nodeShard[id]` 得到分片号 n，再读 `/kb/node/<n>.json`，在数组里按 `id` 找；
+4. 全部只读、无鉴权、无查询参数，错误只有 404。
+
+## 文件清单
+
+- [/kb/index.json](https://aiclass.center/kb/index.json) —— 总索引（先读这个）
+- [/kb/site.json](https://aiclass.center/kb/site.json) —— 站点说明：这是什么、怎么用、FAQ
+- [/kb/search.json](https://aiclass.center/kb/search.json) —— 检索表 `[id, 名称, 英文名, 'course' | 'node']`，做子串匹配
+- `/kb/disc/<学科代码>.json` —— 一个学科下的课程清单
+- `/kb/course/<课程id>.json` —— 一门课的知识点清单 + 按课内依赖排好序的教学路线 `outline`
+- `/kb/node/<分片号>.json` —— 知识点分片（每片 ≤250），每项带 `pre` / `next` / `rel`
+
+## 规模
+
+12 个门类、92 个专业类、178 门课程、2949 个知识点（以 `index.json` 的 `counts` 为准，不要硬编码）。
+
+## 边界
+
+本站自带的站内聊天**只讲解这个知识库是什么、怎么用**（概况与用法）。
+概念讲解、学习路线、跨课程推理这类工作请在你读完 JSON 之后自己完成 —— 那才是本站想让你做的事。

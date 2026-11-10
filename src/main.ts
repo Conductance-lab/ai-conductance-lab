@@ -11,7 +11,6 @@ import './portrait.css' // 竖屏模式（body.is-portrait）那一套骨架，�
 import { DATA_SIGNATURE, DISC_HEX } from './data'
 import { buildGraph, type Graph } from './graph'
 import { layout, snapRootsToCircle, type LayoutMeta } from './layout'
-import { relax } from './relax'
 import { View } from './scene'
 import { createSidebar } from './sidebar'
 
@@ -36,6 +35,9 @@ async function obtainLayout(g: Graph): Promise<{ pos: Float32Array; meta: Layout
     /* 没有烘好的布局 —— 正常回退 */
   }
   const { pos, meta } = layout(g)
+  // ★ 只有"没烘过 / 烘的不是这份数据"才会走到这里：relax 是唯一随规模线性增长的计算，
+  //   所以它**不在主包里**——按需动态 import，正常首屏一个字节都不下载。
+  const { relax } = await import('./relax')
   relax(pos, g)
   return { pos, meta, baked: false }
 }
@@ -54,7 +56,7 @@ if (baked) console.info('[layout] 使用构建期预计算坐标 public/layout.j
 //   悬停只剩下**一个**反馈：可交互节点上的鼠标指针变 pointer。
 
 // ── 侧栏：左栏（panel）+ 右栏（hud）+ 详情卡 + 个人页 + 状态机，全在 sidebar.ts ──
-const sb = createSidebar(g, view, () => {})
+const sb = createSidebar(g, view)
 // ★ 取景锚点在渲染循环的首帧才定（见 tick 里的说明），这里不要提前 reframe：
 //   创建侧栏那一刻量到的自由带还不可靠。
 

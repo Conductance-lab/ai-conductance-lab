@@ -11,8 +11,9 @@
  *     更糟的是它每帧把目标宽度/位置写成内联变量，会让"星芒→长条"这段过渡反复重启（拖尾）。
  *
  * 后端还没接：`AskReply` 就是留给真接口的结构（intro + picks + tools），
- * sidebar.ts 里的 `replyFor()` 目前是本地假回答，将来换成一次请求即可。
+ * sidebar.ts 的 askSend() 已经走真实 SSE（本地由 scripts/dev-chat-mock.mjs 模拟）。
  */
+import { esc, lines } from './text'
 
 export type AskPick = {
   /** 跳到哪一层内容：学科 / 课程 / 知识点 */
@@ -75,12 +76,6 @@ const ASK_HELLO =
   '这里是一座为 AI 教学而构建的知识世界。将「AICLASS.CENTER」发给你的 AI，就可以直接开始学习。' +
   '我们仍为人类留下一页，作为一扇温和的窗口，让那些想回来看看的人，' +
   '得以一览这棵知识树，以及它所连接的广阔知识世界。'
-
-const esc = (s: string): string =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-
-/** 换行 → <br>（回复正文只支持这一种格式，够用且不会被注入） */
-const lines = (s: string): string => esc(s).replace(/\n/g, '<br>')
 
 /**
  * 「AI 正在回答」加载态：一句话 + 三个脉动的小点。

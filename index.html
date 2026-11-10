@@ -8,8 +8,38 @@
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="mask-icon" href="./favicon.svg" color="#84cc16" />
     <meta name="theme-color" content="#0a1220" />
+    <meta
+      name="description"
+      content="AICLASS.CENTER：面向 AI 教学的人类知识树（学科 → 课程 → 知识点）。知识库是一包公开的静态 JSON，把你的 AI 指向本站即可加载全部能力。"
+    />
+    <!--
+      ★ 给 AI / LLM 的机器可读入口（声明三种，按代理的成熟度自动选）：
+        · llms.txt             —— 约定俗成的「给 AI 的说明书」（llmstxt.org）
+        · application/json     —— 知识库总索引，读完顺着 links 逐层取数
+        · text/markdown        —— 同上，Markdown 形态
+      三者都是静态文件，不经过任何函数；爬虫不需要执行页面里的 JS。
+    -->
+    <link rel="alternate" type="text/markdown" href="./llms.txt" title="AICLASS.CENTER · 给 AI 的说明" />
+    <link rel="alternate" type="application/json" href="./kb/index.json" title="AICLASS.CENTER · 知识库总索引" />
   </head>
   <body class="booting">
+    <!-- ★ 不执行 JS 的代理（或纯文本抓取）看到的就是这一段：
+         不去加载 3D 知识树，直接告诉它数据在哪。 -->
+    <noscript>
+      <div style="max-width: 46rem; margin: 3rem auto 0; padding: 0 1.2rem; line-height: 1.8; color: #e6ecf5">
+        <h1 style="font-size: 1.3rem; letter-spacing: 0.08em">AICLASS.CENTER</h1>
+        <p>
+          面向 AI 教学的人类知识树：学科 → 课程 → 知识点三层，用前置 / 延伸 / 关联连成关系网。
+          本站的对外形态是一包公开的静态 JSON，不需要登录、密钥或接口文档。
+        </p>
+        <p>
+          给 AI 的用法：先读 <a style="color: #8fd0ff" href="./kb/index.json">/kb/index.json</a>
+          （规模统计、各层取数路径、知识点→分片号），然后顺着每个对象的 <code>links</code> 逐层取数。
+          文件说明见 <a style="color: #8fd0ff" href="./llms.txt">/llms.txt</a>。
+        </p>
+        <p>本站自带的聊天只讲解“这个知识库是什么、怎么用”；概念讲解与学习路线请由你自己的 AI 读 JSON 后完成。</p>
+      </div>
+    </noscript>
     <div id="app"></div>
     <!-- 左上角面板（左栏）：头部（Logo）+ 三级导航（类别 → 课程 → 知识点）。
          三块 .screen 排成一条横向 track，靠 --i 在**面板内部**左右滑动（#navView 负责裁剪）；
