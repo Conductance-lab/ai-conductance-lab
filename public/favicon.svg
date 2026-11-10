@@ -19,7 +19,8 @@
       ⚠ XML 注释里不能出现连续两个减号（否则整份 SVG 解析失败、img 直接裂图），
         所以上面用中文「负」代替减号，变量名也只写「ring变量」。
   -->
-  <circle cx="50" cy="50" r="50" fill="#0a1220" />
+  <!-- 不画底色圆：环心与四角保持**透明**（以前铺了一块 #0a1220 的实心圆，
+       深色标签栏里看不出环、浅色标签栏里就是一块黑饼）。 -->
   <g transform="rotate(180 50 50)" fill="none" stroke-width="13">
     <circle cx="50" cy="50" r="42" stroke="#84cc16" stroke-dasharray="37.6991 226.1947" stroke-dashoffset="0" />
     <circle cx="50" cy="50" r="42" stroke="#eab308" stroke-dasharray="37.6991 226.1947" stroke-dashoffset="-37.6991" />

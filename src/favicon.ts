@@ -36,7 +36,8 @@ export function paintFavicon(colors: string[]): void {
     .join('')
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">` +
-    `<circle cx="50" cy="50" r="50" fill="#0a1220"/>` +
+    // ★ 不画底色圆：图标中间（环心）与四角都保持**透明**，让标签页/系统的背景透上来。
+    //   以前铺了一个 #0a1220 的实心圆，结果深色模式下看不出环、浅色模式下变成一块黑饼。
     `<g transform="rotate(180 50 50)" fill="none" stroke-width="${STROKE}">${arcs}</g>` +
     `</svg>`
 
