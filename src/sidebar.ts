@@ -217,6 +217,7 @@ export function createSidebar(g: Graph, view: View, onFocusChanged: () => void):
     // 选了东西就一定看得见：横屏把两侧一起打开。
     // ★ 竖屏**不自动切抽屉**（用户要求）：在「知识架构」里点条目只更新三维高亮与两侧内容，
     //   要不要看详情由用户自己点底部右边那个钮 —— 互斥抽屉的切换权只归用户。
+    //   （唯一例外：直接点**3D 画布上的节点**，那条走 nodeFromCanvas()，会自动打开详情抽屉）
     if (next) open = true
     applyLayout()
     if (next && withCamera) focusCurrent()
@@ -331,10 +332,23 @@ export function createSidebar(g: Graph, view: View, onFocusChanged: () => void):
   }
   PORTRAIT_MQ.addEventListener('change', onPortraitChange)
 
-  /** 3D 画布上点了节点：聚焦它（不缩放镜头），两侧一起开 */
+  /**
+   * 3D 画布上点了节点：聚焦它（不缩放镜头），并打开详情。
+   * ★ 竖屏**自动切到最右侧的详情抽屉**（用户要求）：在手机/竖屏里点节点，
+   *   本意就是"我要读这个知识点的内容"，让用户再点一次底部第三个钮是多余的一步。
+   *   注意只看"点画布"这一条路径 —— 在左栏「知识架构」里点条目仍然**不自动切抽屉**
+   *   （那是之前明确要求的：切换权归用户）。
+   */
   function nodeFromCanvas(i: number): void {
     if (askOpen) setAsk(false)
+    // 先改 side 再 setFocus：setFocus 对"同一个知识点再点一次"有短路，
+    // 短路时不调 applyLayout，所以这里得自己补一次（幂等，重复调用无害）。
+    if (portrait) side = 'r'
     setFocus({ kind: 'node', id: i }, false)
+    if (portrait) {
+      applyLayout()
+      onFocusChanged()
+    }
   }
 
   /**
