@@ -354,6 +354,16 @@ export class View {
   /** 上次程序化取景之后，用户是否亲手动过镜头（只有动过才值得再取一次景） */
   private dirty = false
   /**
+   * ★ 用户是否**亲自定过画幅**（滚轮 / 双指缩放 / 平移）。
+   *   dirty 只回答"机位还是不是程序给的那个"，它**分不清**两种动手：
+   *     · 拖拽旋转 → 构图可能歪了，空闲时该重新取景；
+   *     · 滚轮缩放 / 平移 → 用户明确选定了画幅，空闲时**不能**把它抹掉。
+   *   所以另立一个标记，只由 zoomBy / panByPixels 置位，由程序化取景
+   *   （startMove=聚焦/星辰、reframe/refit=全览）清零。
+   *   症状背景：以前滚轮缩进去，停 5 秒就被空闲自动取景弹回全览，看着像"滚轮不管用"。
+   */
+  private userFramed = false
+  /**
    * 应用"想让你看的东西"：focusOn 记下来，reframe 清空。
    * 空闲自动取景要复现同一件事，所以必须记住参数（set 模式还要 members）。
    */
@@ -1463,6 +1473,8 @@ export class View {
     const c = this.controls
     // 程序化的一趟缓动也算"刚刚有动作"：空闲倒计时从这里重新开始
     this.lastInput = performance.now()
+    // ★ 这是程序化的取景（聚焦 / 星辰 / 全览）：画幅由程序决定，清掉"用户自己定过"的标记
+    this.userFramed = false
     // 目的距离可能远小于当前 minDistance（贴得很近的一簇），先把范围放开，
     // 否则 controls.update() 会把机位夹回去、缓动被"顶着"走
     c.minDistance = Math.min(c.minDistance, dist * 0.8)
@@ -1503,6 +1515,8 @@ export class View {
    * 空闲自动展示（用户要求）：超过 {@link IDLE_MS} 没手动动过 3D 视角，就
    *   ① **只在用户确实动过镜头（dirty）时**才重新取景 —— 有焦点对象就复现它的 focusOn，
    *     没有就回全览；已经停在那个取景上就不再缩一次（用户明确要求）；
+   *     ★ 但**用户自己缩放过 / 平移过**（userFramed）就跳过整段取景：那是他选定的画幅，
+   *       不许抹掉（否则"滚轮缩进去 → 停 5 秒 → 弹回全览"，看起来就像滚轮不管用）。
    *   ② 然后开始绕 controls.target **缓慢自转**，直到用户再动手。
    * 星辰模式（树已沉出画面）、已在自转、或正在缓动时不触发。
    * 返回是否已进入自转（调试/自检用）。
@@ -1515,6 +1529,8 @@ export class View {
     //   已经在自转就跳过归位（那样只会围着一个被随手拉歪的机位继续转）。
     if (this.dirty) {
       this.dirty = false
+      // ★ 用户自己定过画幅（滚轮缩放 / 平移）⇒ 保持不动，直接进自转
+      if (this.userFramed) return this.startOrbit()
       const it = this.intent
       // focusOn 会重新登记 intent；reframe 会清空它（全览本来就没有 intent）
       if (it) this.focusOn(it.mode, it.id, it.members)
@@ -1754,6 +1770,7 @@ export class View {
     this.starAnim.dur = 0
     this.intent = null
     this.dirty = false
+    this.userFramed = false // 回到全览 = 画幅重新由程序决定
     this.frameCamera(instant)
   }
 
@@ -2021,6 +2038,8 @@ export class View {
     const cur = this.zoomTarget > 0 ? this.zoomTarget : this.camera.position.distanceTo(c.target)
     const want = cur * f
     this.zoomTarget = Math.min(c.maxDistance, Math.max(c.minDistance, want))
+    // 用户在挑画幅：空闲自动取景不要再插手（见 userFramed）
+    this.userFramed = true
   }
 
   /**
@@ -2038,6 +2057,8 @@ export class View {
     const right = this.tmpDir.setFromMatrixColumn(this.camera.matrix, 0)
     const up = this.tmpUp.setFromMatrixColumn(this.camera.matrix, 1)
     this.panPending.addScaledVector(right, dx * k).addScaledVector(up, dy * k)
+    // 平移同样是"用户自己构图"：空闲自动取景不要再插手（见 userFramed）
+    this.userFramed = true
   }
 
   /** 每帧把待平移量消耗掉一部分（相机与 target 同步位移，所以旋转中心不变） */
