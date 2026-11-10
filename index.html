@@ -62,8 +62,15 @@
         margin: calc(var(--ring) / -2) 0 0 calc(var(--ring) / -2); overflow: visible;
       }
       #welcome .wRing .track, #welcome .wRing .segs { transition: opacity .7s ease; }
-      #welcome .wRing .glow { opacity: .5; transition: opacity .9s ease; }
-      #welcome .wRing.full .glow { animation: wBreath 3.6s ease-in-out infinite; }
+      /* ★ 底环（.track）：**首帧就可见的七色暗环**，由内联脚本填成七段平头弧。
+         没有它的话，进度 0 的时候环上什么都没有，屏幕上只有一片深色 ——
+         用户看到的"加载了好久圈才出现"其实就是这段时间。有了它，HTML 一画出来
+         环就在了，之后亮的弧只是在这枚暗环上逐段"点亮"。
+         再叠一层很慢的呼吸（只在 opacity 上，不碰 transform）表示"正在加载"。 */
+      #welcome .wRing .track { opacity: .26; animation: wBase 3.6s ease-in-out infinite; }
+      @keyframes wBase { 0%, 100% { opacity: .2; } 50% { opacity: .38; } }
+      #welcome .wRing .glow { opacity: .5; animation: wBreath 5.2s ease-in-out infinite; transition: opacity .9s ease; }
+      #welcome .wRing.full .glow { animation-duration: 3.6s; }
       @keyframes wBreath { 0%, 100% { opacity: .38; } 50% { opacity: .72; } }
       #welcome .wText {
         position: absolute; left: 0; right: 0; padding: 0 28px; text-align: center;
@@ -80,7 +87,9 @@
       }
       @keyframes wChar { to { opacity: 1; filter: blur(0); transform: none; } }
       /* 交接：SVG 环与深色底淡掉 → 屏幕上的环从此就是 3D 底盘本身（同位同大同色） */
-      #welcome.handoff .wBg, #welcome.handoff .wRing .track, #welcome.handoff .wRing .segs { opacity: 0; }
+      #welcome.handoff .wBg, #welcome.handoff .wRing .segs { opacity: 0; }
+      /* 底环的 opacity 由 wBase 动画掌控，交接时必须**先停动画**才淡得掉 */
+      #welcome.handoff .wRing .track { animation: none; opacity: 0; }
       /* 进场：文字向上散去，柔光与暗角退场；层本身不再吃指针 */
       #welcome.leaving { pointer-events: none; }
       #welcome.leaving .wText { opacity: 0; transform: translateY(-14px); }
@@ -89,7 +98,7 @@
       @media (max-width: 520px) { #welcome .wText .ln { white-space: normal; } #welcome .wText { letter-spacing: .08em; } }
       @media (prefers-reduced-motion: reduce) {
         #welcome .wText .ch { animation: none; opacity: 1; filter: none; transform: none; }
-        #welcome .wRing.full .glow { animation: none; }
+        #welcome .wRing .glow, #welcome .wRing .track { animation: none; }
       }
     </style>
     <!-- 不执行 JS 的访问者：欢迎层永远等不到"进场"，直接不显示，让下面 <noscript> 的说明可读 -->
@@ -103,7 +112,19 @@
       <div class="wVig"></div>
       <svg class="wRing" viewBox="0 0 100 100" aria-hidden="true">
         <defs><filter id="wBlur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.2" /></filter></defs>
-        <circle class="track" cx="50" cy="50" r="42" fill="none" stroke="rgba(150,180,230,.09)" stroke-width="7" />
+        <!-- ★ 底环：七段平头弧（首帧就有环，**连内联脚本都不等** —— HTML 一解析到这里就画出来）。
+             颜色与脚本里的 colors 同一套七个根色；每段 = 1/7 周长 37.99，第二段起用 dashoffset 依次错开。
+             脚本里的 build() 会按 view.deckHex 重建一份完全一样（颜色可能微调），
+             所以这里只是"脚本跑起来之前的那几百毫秒"的替身，两边不一致也不会闪。 -->
+        <g class="track" transform="rotate(180 50 50)" fill="none" stroke-width="6">
+          <circle cx="50" cy="50" r="42" stroke="#84cc16" stroke-dasharray="37.99 263.89" stroke-dashoffset="0" />
+          <circle cx="50" cy="50" r="42" stroke="#eab308" stroke-dasharray="37.99 263.89" stroke-dashoffset="-37.7" />
+          <circle cx="50" cy="50" r="42" stroke="#3b82f6" stroke-dasharray="37.99 263.89" stroke-dashoffset="-75.4" />
+          <circle cx="50" cy="50" r="42" stroke="#d946ef" stroke-dasharray="37.99 263.89" stroke-dashoffset="-113.1" />
+          <circle cx="50" cy="50" r="42" stroke="#8b5cf6" stroke-dasharray="37.99 263.89" stroke-dashoffset="-150.8" />
+          <circle cx="50" cy="50" r="42" stroke="#10b981" stroke-dasharray="37.99 263.89" stroke-dashoffset="-188.5" />
+          <circle cx="50" cy="50" r="42" stroke="#ef4444" stroke-dasharray="37.7 263.89" stroke-dashoffset="-226.2" />
+        </g>
         <g class="glow" filter="url(#wBlur)" transform="rotate(180 50 50)" fill="none" stroke-width="9"></g>
         <g class="segs" transform="rotate(180 50 50)" fill="none" stroke-width="7"></g>
       </svg>
@@ -254,7 +275,8 @@
     <aside id="hud"></aside>
     <!-- ★ 欢迎层驱动（经典内联脚本，不等任何包，HTML 一解析到这里就跑）：
            · 文字：逐字排程（CSS 动画，跑在合成线程上 —— 主线程解析大 JSON 时也不卡）；
-           · 七色环：七段**平头**弧（不互相覆盖），按进度依次走满；
+           · 七色环：底下是一圈**同色暗弧**（首帧就在，不依赖任何下载），
+             上面是七段**平头**亮弧（不互相覆盖），按进度依次点亮；
            · 进度：前 60% = JS 分块（主包 / three / 知识库数据）实际下载完成数，
              每块在途时只在自己那一格里缓慢爬（最多 90%），绝不超前于真实下载；
              后 40% 由 main.ts 通过 __welcome.report() 接力（布局 / 建场景 / 首帧）。
@@ -293,11 +315,23 @@
         var NS = 'http://www.w3.org/2000/svg', R = 42, C = 2 * Math.PI * R
         var colors = ['#84cc16', '#eab308', '#3b82f6', '#d946ef', '#8b5cf6', '#10b981', '#ef4444']
         var ring = root.querySelector('.wRing')
+        var track = ring.querySelector('.track')
         var groups = [ring.querySelector('.glow'), ring.querySelector('.segs')]
         var arcs = []
         function build() {
           arcs = []
           var seg = C / colors.length
+          // ★ 底环：七段**同色暗弧**（首帧就有环，见 CSS 里 .track 的说明）。
+          //   每段比一格多铺 0.3 盖住抗锯齿缝；最后一段不铺，免得压住第一段的起点。
+          track.textContent = ''
+          colors.forEach(function (col, i) {
+            var c = document.createElementNS(NS, 'circle')
+            c.setAttribute('cx', 50); c.setAttribute('cy', 50); c.setAttribute('r', R)
+            c.setAttribute('stroke', col)
+            c.setAttribute('stroke-dashoffset', String(-i * seg))
+            c.setAttribute('stroke-dasharray', (seg + (i < colors.length - 1 ? 0.3 : 0)).toFixed(2) + ' ' + C)
+            track.appendChild(c)
+          })
           groups.forEach(function (g) {
             g.textContent = ''
             colors.forEach(function (col, i) {
@@ -331,7 +365,11 @@
         try {
           new PerformanceObserver(function (list) {
             list.getEntries().forEach(function (e) {
-              if (!got[e.name] && urls.indexOf(e.name) >= 0) { got[e.name] = 1; nGot++; lastGotAt = performance.now() }
+              // ★ 只认**真的拿到了字节**的条目：请求失败（断网 / 404 / 被拦）也会产生一条
+              //   resource 条目，若照单全收，环会假走到 60% 然后卡死，比不走更糟。
+              if (!got[e.name] && urls.indexOf(e.name) >= 0 && (e.decodedBodySize || e.transferSize)) {
+                got[e.name] = 1; nGot++; lastGotAt = performance.now()
+              }
             })
           }).observe({ type: 'resource', buffered: true })
         } catch (e) {}
@@ -339,7 +377,10 @@
           // 开发模式只有一个入口模块（依赖逐个请求、数不出总数）：只在第一格里慢爬
           var total = Math.max(urls.length, 1)
           if (urls.length <= 1) nGot = 0
-          var inFlight = nGot < total ? 0.9 * (1 - Math.exp(-(now - lastGotAt) / 1600)) : 0
+          // ★ 在途爬升的时间常数（900ms）要明显快于首块的到达时间：不然第一块下来之前
+          //   环上一点都不亮，"环出现了"这件事就整个押在网络上（用户反馈过"等了很久圈才出现"）。
+          //   上限 0.8 保证一块在途时**绝不走满**，还是等它真的到达才算数。
+          var inFlight = nGot < total ? 0.8 * (1 - Math.exp(-(now - lastGotAt) / 900)) : 0
           return (0.6 * (nGot + inFlight)) / total
         }
 
