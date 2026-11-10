@@ -304,15 +304,44 @@ export function createSidebar(g: Graph, view: View): Sidebar {
   }
 
   // ══ 6. 用户手势入口 ═══════════════════════════════════════════════════
+  /**
+   * ★ 竖屏抽屉的**唯一写入口**（side 只能从这里改）。
+   *
+   * 它要区分两件外观完全不同的事（用户要求，见 portrait.css 的抽屉一段）：
+   *   · 进出：null ⇄ 'l' / 'r' —— 要看到抽屉从底部升起 / 落回；
+   *   · 互换：'l' ⇄ 'r' —— 只是换了内容，**不能**看到一块升一块降，
+   *     所以这一帧给 body 挂 `.drawer-swap`（CSS 里把过渡关掉），换完再放开。
+   * 而“抽屉内部翻子页”根本不会进这里 —— side 没变，自然没有动画。
+   */
+  function setSide(next: 'l' | 'r' | null): void {
+    if (side === next) return
+    const swap = side !== null && next !== null
+    if (swap) {
+      document.body.classList.add('drawer-swap')
+      clearDrawerSwapSoon()
+    }
+    side = next
+    applyLayout()
+  }
+
+  /**
+   * 把 `.drawer-swap`（临时关掉抽屉过渡）摘掉。
+   * 两帧后摘是为了让这次样式变更先落到画面上；再配一个 setTimeout 兜底：
+   * rAF 在后台标签页会被节流/暂停，光靠它有可能一直挂在 body 上，
+   * 那之后所有抽屉就再也没有过渡了。
+   */
+  function clearDrawerSwapSoon(): void {
+    const clear = () => document.body.classList.remove('drawer-swap')
+    requestAnimationFrame(() => requestAnimationFrame(clear))
+    window.setTimeout(clear, 120)
+  }
+
   /** 点"空白" / Esc：横屏两侧一起收 / 一起开；竖屏只收起当前那道抽屉 */
   function blank(): void {
     if (askOpen) return setAsk(false)
     if (portrait) {
       // 竖屏的抽屉是**互斥**的，没有"两侧一起开"这回事：空白 = 收起当前那道
-      if (side) {
-        side = null
-        applyLayout()
-      }
+      setSide(null)
       return
     }
     open = !open
@@ -325,8 +354,7 @@ export function createSidebar(g: Graph, view: View): Sidebar {
    */
   function toggleSide(which: 'l' | 'r'): void {
     if (askOpen) return
-    side = side === which ? null : which
-    applyLayout()
+    setSide(side === which ? null : which)
   }
 
   // 竖屏底部栏：左 = 知识架构、右 = 详细文本、中间星芒 = 星辰模式（与右上角那颗同一动作）
@@ -343,7 +371,10 @@ export function createSidebar(g: Graph, view: View): Sidebar {
     const next = PORTRAIT_MQ.matches
     if (next === portrait) return
     portrait = next
-    side = null // 两套语义不串：竖屏的互斥抽屉每次从"都收起"开始
+    // 换骨架时直接清空（不走 setSide）：这一次要的是“瞬时重排”，不需要抽屉过渡
+    document.body.classList.add('drawer-swap')
+    clearDrawerSwapSoon()
+    side = null
     applyLayout()
     view.refit()
   }
@@ -360,7 +391,7 @@ export function createSidebar(g: Graph, view: View): Sidebar {
     if (askOpen) setAsk(false)
     // 先改 side 再 setFocus：setFocus 对"同一个知识点再点一次"有短路，
     // 短路时不调 applyLayout，所以这里得自己补一次（幂等，重复调用无害）。
-    if (portrait) side = 'r'
+    if (portrait) setSide('r')
     setFocus({ kind: 'node', id: i })
     if (portrait) applyLayout()
   }

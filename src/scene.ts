@@ -177,26 +177,20 @@ const DEPTH_SOLID_MIN = 0.5
 //  输入与交互 —— **改这一块之前请先读完整块**（后续可能由其他 AI 重构）
 // ═════════════════════════════════════════════════════════════════════════════
 //
-// 一、映射总表（只有这四件事，用户明确要求"只保留这些，其他判定逻辑一概取消"）
-//   滚轮（带档位）  → 缩放      0.0005/px，一格 ≈100px = 5%
-//   滑动（其余滚动）→ 二维平移  横 / 竖 / 斜同一条路径，不做轴向判断
+// 一、映射总表（只有这四件事）
+//   滚轮            → 缩放      0.0005/px，一格 ≈100px = 5%
+//   Shift + 滚轮    → 平移      想平移就按住 Shift（或启动时带 ?wheel=pan）
 //   左键拖          → 旋转      OrbitControls.mouseButtons.LEFT  = ROTATE
 //   右键拖          → 平移      OrbitControls.mouseButtons.RIGHT = PAN
 //   双指捏合        → 缩放      Chrome 给捏合事件补 ctrlKey（触摸屏捏合走 pointer）
 //
-// 二、为什么「滚轮」和「滑动」能分开 —— 只有一条判据
-//   浏览器没有"这是触控板还是滚轮"的字段（见第三条），只能看**事件自身的形状**：
-//   `wheelDelta` 由浏览器从"滚轮档位（ticks）"算出 —— 只有**有档位的真滚轮**才有档位数，
-//   触控板/触摸屏是精确滚动、没有档位，浏览器只能退回 `wheelDelta = -delta`。于是：
-//     真滚轮 → |wheelDelta| / |delta| > 1   （Windows 1.2 = 120/100；Linux ≈2.26；macOS ≈3.0）
-//     滑动   → 恒为 1.0                     （同一台机器 310 条真机事件的实测比值）
-//   判据 = 比值 > 1.05，与"一格多少像素"无关 ⇒ 换平台/换机器都不用改常数。
-//   ⚠ 不要改回"看 deltaMode / 步长 ≥ N px" 去猜（两个坑都踩过、修过）：
-//     · 「纯竖直且 |Δy| ≥ 90 = 滚轮」→ 触控板快速竖滑会被误判成缩放；
-//     · 让 deltaMode ≠ 0 优先 → Firefox / Linux 上**触控板也可能给行模式**，
-//       会把滑动误判成滚轮（比第一条更隐蔽）。
-//   ⚠ 拿不到 wheelDelta（wd = 0）时本判据恒为 false → 一切当滑动；
-//     这是极简方案的代价，用 `?wheel=zoom` 手工兜底即可（见第五条）。
+// 二、★ 为什么**不再按设备判断**（2026-11 改定，别改回去）
+//   曾经用「|wheelDelta| / |delta| > 1.05 = 真滚轮，否则当滑动」来把滚动分成缩放/平移。
+//   那条判据对**无极滚轮（平滑滚轮）、精密滚轮、触控板、Magic Mouse** 都给比值 ≈ 1.0，
+//   于是它们全部被判成「滑动」→ 滚一下画面**上下平移**。用户侧看到的就是“滚轮不能缩放”。
+//   而“滚动变成上下移动”是最不可接受的状态：它看起来像页面出 bug，且用户无从自救。
+//   ⇒ 现在**一律缩放**（判据不存在，就不会误判）；平移只留两条显式通道：
+//       Shift + 滚轮、右键拖、或 `?wheel=pan`（全局改成滚轮平移）。
 //
 // 三、平台事实（已实测，别再试图"找出设备字段"）
 //   · `WheelEvent` 的全部 56 个可见属性里**没有任何设备/来源字段**；唯一沾边的
@@ -222,10 +216,9 @@ const DEPTH_SOLID_MIN = 0.5
 //     （pointerId = 1 恰好是鼠标的活动指针，不会抛；真机触摸是真实 pointerId，也不会）。
 //
 // 五、已知失效场景与兜底
-//   · 无极/平滑滚轮（档位是小数 → 比值 ≈ 1.0）→ 被当滑动（平移）
-//   · macOS Magic Mouse（属"精确滚动"，与触控板同一路径）→ 平移（语义上可接受）
-//   · 其它未预料的设备：`?wheel=zoom` / `?wheel=pan` 强制全部缩放/全部平移，
-//     或运行时 `__tree.view.wheelMode = 'pan'`；这是唯一 100% 可靠的办法。
+//   · 曾经的两类误判（无极/平滑滚轮、Magic Mouse/触控板被当滑动）**已随设备判定一起删除**。
+//   · 现在只剩一种"非默认"：启动时带 `?wheel=pan`（把滚轮全局改成平移），
+//     或运行时 `__tree.view.wheelMode = 'pan'` —— 只给刻意要这种手感的场合用。
 //
 // 六、改完之后怎么验证（不要靠肉眼）
 //   · 缩放：读 `camera.position.distanceTo(controls.target)` 的比值（期望 0.9500 / 0.9800 / 0.5000 …）
@@ -240,10 +233,6 @@ const ZOOM_PER_PX_MOUSE = 0.0005 // 滚轮缩放：100px → 5%
 const ZOOM_PER_PX_CTRL = 0.0002 // Ctrl+滚轮 / 捏合里的"一整格"：100px → 2%
 const ZOOM_PER_PX_PAD = 0.004 // 捏合小步长：5px → 2%
 const CTRL_NOTCH_PX = 80 // 上面两档只看步长：|Δy| ≥ 它 = 一整格
-/** 第二条唯一判据的阈值（依据见上方「输入与交互」第二/五条） */
-const WD_RATIO_MIN = 1.05
-/** 老式的 wheelDeltaX/Y（已废弃但各浏览器都还在）——TS 的 WheelEvent 里没声明 */
-type LegacyWheel = WheelEvent & { wheelDeltaX?: number; wheelDeltaY?: number }
 // 平移阻尼：与 OrbitControls 的 dampingFactor 共用同一个值
 const PAN_DAMP = 0.08
 // 无关的线：同为默认线的约 60%，看得出"退到后面"，又不会断成一片黑
@@ -273,8 +262,8 @@ const ORBIT_SPEED = 0.6
  */
 const ORBIT_RAMP = 1.8
 
-/** 滚轮/触控板的映射：auto = 按档位信息自动判；zoom / pan = 强制（换设备兜底，见 ?wheel=） */
-export type WheelMode = 'auto' | 'zoom' | 'pan'
+/** 滚轮映射：默认 zoom（**一律缩放**）；pan 只给刻意要“滚动平移”的场合（`?wheel=pan`） */
+export type WheelMode = 'zoom' | 'pan'
 
 /** 高亮互斥：none = 全局默认；disc / course / set / node 各自按 id（或集合）高亮 */
 export type ViewMode = 'none' | 'disc' | 'course' | 'set' | 'node'
@@ -291,8 +280,8 @@ export class View {
   private readonly tmpUp = new THREE.Vector3()
   /** 待平移量（世界单位）：滚轮/双指滑动与 Shift+拖 都累加到它，每帧阻尼消耗 */
   private readonly panPending = new THREE.Vector3()
-  /** 滚轮映射：默认 auto（自动判设备）；可用 `?wheel=zoom|pan` 或 `__tree.view.wheelMode=` 强制 */
-  private wheelMode: WheelMode = 'auto'
+  /** 滚轮映射：默认 zoom（一律缩放）；`?wheel=pan` 或 `__tree.view.wheelMode=` 可改成平移 */
+  private wheelMode: WheelMode = 'zoom'
   /** 触摸屏触点：pointerId → 最新位置（两指捏合缩放用；双指平移交给 OrbitControls） */
   private readonly touchPts = new Map<number, { x: number; y: number }>()
   /** 上一次测到的两指间距（0 = 不足两指） */
@@ -525,9 +514,9 @@ export class View {
     const w = container.clientWidth || window.innerWidth
     const h = container.clientHeight || window.innerHeight
     this.discCount = discHex.length
-    // 滚轮映射的兜底开关（换设备后自动判定不灵时用）：?wheel=zoom 或 ?wheel=pan
+    // 滚轮映射的开关：只给“刻意要滚动平移”的场合（?wheel=pan）；默认就是 zoom
     const wq = new URLSearchParams(location.search).get('wheel')
-    if (wq === 'zoom' || wq === 'pan') this.wheelMode = wq
+    if (wq === 'pan') this.wheelMode = 'pan'
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true })
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
@@ -2288,9 +2277,11 @@ export class View {
   }
 
   /**
-   * 滚轮 / 滑动 的唯一入口。这里只做两件事：**滚轮 → 缩放**，**滑动 → 二维平移**
-   *（左键旋转 / 右键平移在 OrbitControls 里，见构造函数的 mouseButtons）。
-   * 分开这两件事只用**一条**判据（原理与平台依据见文件上方「输入与交互」第二/三条）。
+   * 滚轮的唯一入口。
+   * ★ 规则只有两条（用户要求：**滚动永远缩放**，任何情况下都不能变成“画面上下跑”）：
+   *   ① 普通滚动 / 捏合 / Ctrl+滚轮 → 缩放；
+   *   ② 只有 Shift + 滚轮（或启动时 `?wheel=pan`）才平移 —— 显式意图，不靠猜设备。
+   * 左键旋转 / 右键平移仍在 OrbitControls 里。
    */
   private onWheel(e: WheelEvent) {
     // 用户一滚，程序化的聚焦缓动就交还给用户
@@ -2310,26 +2301,15 @@ export class View {
       this.zoomBy(1 + px * per) // 上滚（px<0）→ f<1 → 距离变小 = 放大
       return
     }
-    // 滚轮 → 缩放（可用 ?wheel= 强制）
-    if (this.wheelMode === 'auto' ? this.isMouseWheel(e, px, pxX) : this.wheelMode === 'zoom') {
+    // ① 缩放（默认）。Shift 按下 = 明确要平移，跳过缩放。
+    if (this.wheelMode === 'zoom' && !e.shiftKey) {
       if (px) this.zoomBy(1 + px * ZOOM_PER_PX_MOUSE)
       return
     }
-    // 滑动 → 二维平移（横、竖、斜同一条路径）。方向与**可滚动容器**一致：页面滚动
-    // deltaY 像素的效果是内容上移 deltaY 像素，等价于相机沿 up **反向**移动；横向同理。
-    // 这样 OS 的"自然滚动"开关自动被 delta 符号带进来，不需要我们判方向。
+    // ② 平移（Shift + 滚轮，或 ?wheel=pan）。方向与**可滚动容器**一致：页面滚动
+    //   deltaY 像素的效果是内容上移 deltaY 像素，等价于相机沿 up **反向**移动；横向同理。
+    //   这样 OS 的"自然滚动"开关自动被 delta 符号带进来，不需要我们判方向。
     if (px || pxX) this.panByPixels(pxX, -px)
-  }
-
-  /**
-   * 唯一判据：带「滚轮档位」（|wheelDelta| / |delta| > 1）= 真滚轮；滑动恒为 1.0。
-   * ⚠ 别在这里加"兜底判据"（deltaMode / 步长阈值）—— 原因与踩过的坑见上方「输入与交互」第二条。
-   */
-  private isMouseWheel(e: WheelEvent, px: number, pxX: number): boolean {
-    const le = e as LegacyWheel
-    const wd = Math.max(Math.abs(le.wheelDeltaY ?? 0), Math.abs(le.wheelDeltaX ?? 0))
-    const d = Math.max(Math.abs(px), Math.abs(pxX))
-    return d > 0 && wd > d * WD_RATIO_MIN
   }
 
   /**

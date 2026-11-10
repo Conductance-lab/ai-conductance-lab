@@ -84,6 +84,8 @@ function hopDepth(g: Graph, v: number, side: 'up' | 'down'): Int32Array {
  *   慢到看得出"在生成"，快到不必等。总时长 = 字数 / DESC_CPS。
  */
 const DESC_CPS = 92
+/** 等"详情真的出现在屏幕上"的最长时间；超时就放弃动画、直接给全文 */
+const DESC_WAIT_VISIBLE_MS = 8000
 
 /** 正在跑的流式动画（同时只会有一条） */
 let streamRaf = 0
@@ -99,6 +101,11 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
    *   · 先在文本末尾挂一个闪烁光标（CSS 的 .typing::after），吐完自动去掉；
    *   · 尊重 prefers-reduced-motion ⇒ 直接给全文，不做动画；
    *   · 每次 show() 先 cancel 上一轮，快速连点不会两段文字叠在一起。
+   *   · ★★ **看不见就先不跑**（用户要求，2026-11）：竖屏下在「架构」抽屉里点一个知识点时，
+   *     右侧详情抽屉还收在屏幕下方（visibility:hidden），但内容已经渲染好了；
+   *     逐字动画会在隐藏元素里默默跑完，等用户打开详情页只看到全文 —— 看起来就是
+   *     “第一次没有逐字效果”。所以这里先等它**真的出现在屏幕上**再开始计时。
+   *     等太久（用户一直没打开）就直接给全文，别让光标永远闪着。
    */
   function typeOut(el: HTMLElement, text: string): void {
     cancelAnimationFrame(streamRaf)
@@ -110,8 +117,22 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
     el.classList.add('typing')
     el.textContent = ''
     let shown = 0
-    const t0 = performance.now()
+    let t0 = 0 // 0 = 还没开始计时（正在等它变可见）
+    const waitFrom = performance.now()
     const step = (now: number) => {
+      if (!t0) {
+        const cs = getComputedStyle(el)
+        const visible = cs.visibility === 'visible' && el.getBoundingClientRect().width > 2
+        if (visible) t0 = now
+        else if (now - waitFrom < DESC_WAIT_VISIBLE_MS) {
+          streamRaf = requestAnimationFrame(step)
+          return
+        } else {
+          el.textContent = text
+          el.classList.remove('typing')
+          return
+        }
+      }
       const want = Math.min(text.length, Math.round(((now - t0) / 1000) * DESC_CPS))
       if (want > shown) {
         shown = want
