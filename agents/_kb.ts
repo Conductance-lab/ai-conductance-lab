@@ -105,6 +105,40 @@ export function buildSiteBrief(site: any): string {
 }
 
 /**
+ * 「站内助手的职责边界」一节（site.json 的 `assistant` 字段，源头 data/site-kb.json）。
+ *
+ * ★ 这是**唯一**定义"站内 AI 该管什么、不该管什么、越界时把人往哪儿引"的地方：
+ *   站内助手只讲解知识库概况与用法；概念讲解 / 学习路线这类复杂逻辑一律交给外部 AI
+ *   调 /api/kb 去算。要改口径就改 JSON（或这里的渲染），不要往 buildSystemPrompt 里塞散句。
+ * 字段缺失时返回空串 —— 调用方会退回代码里的兜底说明。
+ */
+export function buildScopeBrief(site: any): string {
+  const a = site?.assistant
+  if (!a) return ''
+  const out: string[] = []
+  if (a.identity) out.push(`**身份：** ${a.identity}`)
+
+  const scope: string[] = a.scope ?? []
+  if (scope.length) {
+    out.push('\n**你的职责（只有这些）：**')
+    for (const s of scope) out.push(`- ${s}`)
+  }
+
+  const ext = a.external
+  if (ext) {
+    out.push('\n**越界时怎么办 —— 交给外部 AI：**')
+    if (ext.summary) out.push(ext.summary)
+    for (const h of ext.howto ?? []) out.push(`- ${h}`)
+    const api: { path?: string; desc?: string }[] = ext.api ?? []
+    if (api.length) {
+      out.push('\n可以直接写给用户的接口清单（原样引用，不要改写路径）：')
+      for (const x of api) out.push(`- \`${x.path}\` —— ${x.desc}`)
+    }
+  }
+  return out.join('\n')
+}
+
+/**
  * 把 index.json 压成一段「AI 看得懂又不至于太长」的目录文本：
  *   12 门类 → 92 学科（带代码）→ 178 门课程（带 id 与节点数）
  * 全部课程名约 6KB / 2k tokens，对 128k 上下文的 flash 模型完全够用。

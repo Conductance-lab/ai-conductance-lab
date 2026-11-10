@@ -46,6 +46,7 @@
 import { createAsk, type Ask, type AskPick } from './ask'
 import { COURSE_MEMBERS, COURSES, DISCIPLINES, NODES, NODE_COURSES, disciplineNameOf } from './data'
 import { CHAT_URL } from './api'
+import { buildSiteContext } from './siteContext'
 import { rolesOf, type Graph } from './graph'
 import { createIntro, type Focus, type Intro } from './intro'
 import { createPanel, type Panel } from './panel'
@@ -513,6 +514,13 @@ export function createSidebar(g: Graph, view: View, onFocusChanged: () => void):
 
   /**
    * 提问 → 流式回答。失败就写一句友好提示（与 docs 项目同一句话），不抛到控制台以外。
+   *
+   * ★ 星芒助手的定位：**只讲解这个知识库的概况与用法**（是什么 / 怎么组织 / 怎么用 /
+   *   怎么接给外部 AI）。具体的学科讲解、学习路线这类复杂逻辑不在站内做 ——
+   *   提示词、职责边界与对外接口清单全在 data/site-kb.json，后端拼进 system prompt
+   *   （见 agents/chat/index.ts 的 buildSystemPrompt）。
+   * ★ 每次提问都附带两份上下文：pageContext（用户在看哪块内容）+ siteContext（网站情况：
+   *   地址 / 布局 / 当前视图 / 规模，见 src/siteContext.ts）。
    * ⚠ 关掉星辰模式会 abort 当前流：不要在这里做 resume 之类的补偿。
    */
   async function askSend(text: string): Promise<void> {
@@ -523,7 +531,15 @@ export function createSidebar(g: Graph, view: View, onFocusChanged: () => void):
       const resp = await fetch(CHAT_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'makers-conversation-id': CHAT_CID },
-        body: JSON.stringify({ message: text, pageContext: contextOf(focus) }),
+        body: JSON.stringify({
+          message: text,
+          pageContext: contextOf(focus),
+          siteContext: buildSiteContext({
+            portrait,
+            view: mode,
+            focus: focus ? focus.kind : null,
+          }),
+        }),
         signal: chatAbort.signal,
       })
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`)

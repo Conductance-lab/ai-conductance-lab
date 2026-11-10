@@ -10,7 +10,7 @@
 import { createLogger, sseEvent, createSSEResponse, corsResponse, streamChat } from '../_shared'
 import type { ChatMessage } from '../_shared'
 import { resolveModelName } from '../_model'
-import { buildCatalog, buildSiteBrief, bumpAiFetch, loadKb } from '../_kb'
+import { buildCatalog, buildScopeBrief, buildSiteBrief, bumpAiFetch, loadKb } from '../_kb'
 
 const logger = createLogger('aiclass-chat')
 
@@ -27,31 +27,101 @@ const _history = new Map<string, ChatMessage[]>()
 type PageContext = { title?: string; content?: string }
 
 /**
- * 系统提示词：讲清"这是什么、怎么用、知识范围"。
- * 线上可以用环境变量 SYSTEM_PROMPT 覆盖（与 docs 项目同一个开关名）。
+ * 前端随每次提问附加的「网站情况」（src/siteContext.ts 组装）。
+ * 都是站点自报的公开信息，逐项做类型/长度兜底 —— 它会被拼进 prompt，不能信任任意长文本。
  */
-function buildSystemPrompt(
+type SiteContext = {
+  site?: string
+  origin?: string
+  url?: string
+  layout?: string
+  view?: string
+  focus?: string | null
+  kb?: { disciplines?: number; courses?: number; nodes?: number }
+}
+
+const clip = (v: unknown, n: number): string => (typeof v === 'string' ? v.slice(0, n) : '')
+
+/**
+ * 把「网站情况」摊平成 prompt 的一节。
+ * ★ 只放**服务端推断不出来**的实时信息（地址 / 布局 / 当前模式 / 规模）；
+ *   "这网站是什么、怎么用" 那种静态文案在 site.json → buildSiteBrief / buildScopeBrief 里，
+ *   两边分工明确，改文案不用动代码。
+ */
+function buildSiteContextText(ctx?: SiteContext): string {
+  if (!ctx) return ''
+  const out: string[] = []
+  if (ctx.site) out.push(`- 站点名称：${clip(ctx.site, 60)}`)
+  if (ctx.origin) out.push(`- 对外地址：${clip(ctx.origin, 200)}（下面所有接口都挂在这个域下）`)
+  if (ctx.url) out.push(`- 用户此刻打开的页面：${clip(ctx.url, 300)}`)
+  if (ctx.layout === 'portrait') out.push('- 当前布局：竖屏（底部三个圆钮 = 知识架构 / 详细文本 / AI 星芒）')
+  else if (ctx.layout === 'landscape') out.push('- 当前布局：横屏（左侧知识架构栏 + 右侧详情栏）')
+  if (ctx.view) out.push(`- 三维视图模式：${clip(ctx.view, 30)}`)
+  const kb = ctx.kb
+  if (kb) {
+    out.push(
+      `- 知识库规模：${kb.disciplines ?? '?'} 个学科、${kb.courses ?? '?'} 门课程、${kb.nodes ?? '?'} 个知识点`,
+    )
+  }
+  return out.join('\n')
+}
+
+/**
+ * 默认角色设定（可用环境变量 SYSTEM_PROMPT 整段覆盖）。
+ * ★ 这里只写"你是谁、边界在哪、越界怎么说"，具体的事实与接口清单都来自
+ *   data/site-kb.json（`assistant` / `howToUse` / `faq`）—— 改内容改 JSON，别改这里。
+ */
+const DEFAULT_ROLE = [
+  '你是 AICLASS.CENTER 的站内助手（页面右下角星芒里那个提问框）。',
+  '**你的职责只有一个：讲解这个知识库本身** —— 它是什么、怎么组织、收录了什么、该怎么用，',
+  '以及怎么把它接到用户自己的 AI 上。',
+  '',
+  '**不属于你的职责：** 讲解具体学科知识、推导公式、做题、批改、替用户排详细学习计划。',
+  '用户若要这些，用一句话说明「站内助手只讲解知识库概况与用法」，',
+  '然后把「把本站地址交给外部 AI、按 /api/kb 逐层取数」这条路讲清楚 —— 深入的推理交给外部 AI，不要硬答。',
+  '',
+  '**硬规矩：** 只能用下面目录里真实出现的学科 / 课程 / 知识点名称，不许编造；',
+  '问的东西不在知识库里就直说没有，并给出最接近的一个。中文回答，短、准、可直接照做。',
+].join('\n')
+
+/**
+ * 系统提示词 = 六段拼装，每段来源单一：
+ *   ① 角色与边界（DEFAULT_ROLE / env.SYSTEM_PROMPT）
+ *   ② 职责边界与"交给外部 AI"的说法（site.json → assistant）
+ *   ③ 本站知识库说明（site.json → summary / layers / howToUse / faq）
+ *   ④ 本次请求附加的网站情况（前端 siteContext，实时）
+ *   ⑤ 真实目录（index.json → catalog，防编造）
+ *   ⑥ 用户当前看的内容（前端 pageContext）
+ *
+ * ★ 导出只为自检（本地拼一遍看结构），运行时不从外部调用。
+ */
+export function buildSystemPrompt(
   env: Record<string, string | undefined>,
   pageContext?: PageContext,
   catalog?: string,
   siteBrief?: string,
-): string {
-  let prompt =
-    env.SYSTEM_PROMPT ||
-    [
-      '你是 AICLASS.CENTER 的 AI 助教。AICLASS.CENTER 是一座面向 AI 教学而构建的人类知识树：',
-      '学科 → 课程 → 知识点三层，用前置、延伸、关联把这些节点连成一张可被机器读取的关系网。',
-      '你的任务：帮访问者找到该学什么、按什么顺序学、某个知识点在整棵树里的位置。',
-      '要求：用中文回答；语言简洁准确，适合初学者；能落到具体学科 / 课程 / 知识点名称上；',
-      '如果用户问的是如何使用本站，直接说明"把 AICLASS.CENTER 交给你的 AI 即可开始学习"。',
-    ].join('')
+  scopeBrief?: string,
+  siteCtxText?: string,
+): string {  let prompt = env.SYSTEM_PROMPT || DEFAULT_ROLE
 
-  // ① 站点说明（这是什么 / 怎么用 / 常见问答）—— 回答“这网站能干什么”时的依据
+  // ② 职责边界（越界时怎么把人交给外部 AI）—— 放在最前面，优先级最高
+  if (scopeBrief) {
+    prompt += '\n\n---\n## 你的职责边界（优先于你的默认习惯）\n' + scopeBrief
+  }
+
+  // ③ 站点说明（这是什么 / 怎么用 / 常见问答）—— 回答“这网站能干什么”时的依据
   if (siteBrief) {
     prompt += '\n\n---\n## 本站知识库（AICLASS.CENTER 自身）\n' + siteBrief
   }
 
-  // ② 真实目录（防止模型编造课程名）
+  // ④ 本次请求附加的网站情况（实时）
+  if (siteCtxText) {
+    prompt +=
+      '\n\n---\n## 本次请求附加的网站情况（前端实时上报，回答"在哪用、怎么用"时以它为准）\n' +
+      siteCtxText
+  }
+
+  // ⑤ 真实目录（防止模型编造课程名）
   if (catalog) {
     prompt +=
       '\n\n---\n## 知识库目录（真实存在的内容，只可引用这里出现的名称）\n' +
@@ -62,6 +132,7 @@ function buildSystemPrompt(
     prompt += '\n\n（知识库目录暂时不可用；不确定的课程名不要编造，改为引导用户去左侧目录查看。）'
   }
 
+  // ⑥ 当前页面
   if (pageContext && (pageContext.title || pageContext.content)) {
     prompt += '\n\n---\n## 用户当前正在看的内容\n'
     if (pageContext.title) prompt += `**标题:** ${pageContext.title}\n`
@@ -79,6 +150,8 @@ export async function onRequest(context: any) {
   const body = context.request.body ?? {}
   const message = typeof body.message === 'string' ? body.message.trim() : ''
   const pageContext: PageContext | undefined = body.pageContext
+  /** 前端附加的「网站情况」（见 src/siteContext.ts）；缺了也不报错，只是少一节上下文 */
+  const siteContext: SiteContext | undefined = body.siteContext
 
   if (!message) return corsResponse({ error: "'message' is required" }, 400)
 
@@ -96,9 +169,17 @@ export async function onRequest(context: any) {
   ])
   const catalog = buildCatalog(kbIndex)
   const siteBrief = buildSiteBrief(siteDoc)
+  const scopeBrief = buildScopeBrief(siteDoc)
   if (kbIndex || siteDoc) await bumpAiFetch(env)
 
-  const systemPrompt = buildSystemPrompt(env, pageContext, catalog, siteBrief)
+  const systemPrompt = buildSystemPrompt(
+    env,
+    pageContext,
+    catalog,
+    siteBrief,
+    scopeBrief,
+    buildSiteContextText(siteContext),
+  )
 
   if (!_history.has(conversationId)) _history.set(conversationId, [])
   const history = _history.get(conversationId)!
