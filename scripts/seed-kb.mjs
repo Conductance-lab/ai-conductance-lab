@@ -9,8 +9,11 @@
  *
  * 为什么是这些粒度：AI 提问通常是"这门课怎么讲 / 这个点在哪 / 有哪些课"，
  *   course 粒度一次就能拿到讲一堂课需要的全部上下文；node 分片兜住"精确命中一个点"。
- * 同一份内容也是 KV 的种子（键名映射见 docs/kb-api.md）：
- *   kb:index / kb:disc:<id> / kb:course:<id> / kb:node-shard:<n>
+ *
+ * ★ 对外只有**静态文件**：没有 /api 路由、没有函数、没有鉴权。
+ *   把站点地址交给任意 AI，它读 /kb/index.json 就能顺着 links 把整棵树拿走。
+ *   同一份内容也是 KV 的种子（键名映射见 docs/kb.md）：
+ *   kb:index / kb:site / kb:disc:<id> / kb:course:<id> / kb:node-shard:<n> / kb:search
  *
  * 用法：npm run kb        （build 里不会自动跑，需要时手动跑一次）
  */
@@ -138,7 +141,7 @@ for (const s of SUBJECTS) {
     desc: s.desc ?? '',
     counts: { courses: cs.length, nodes: nodeCount },
     courses: cs.map((c) => ({ id: c.id, name: c.name, stage: c.stage, nodes: (courseNodes.get(c.id) ?? []).length })),
-    links: { self: `/api/kb?kind=disc&id=${s.id}` },
+    links: { self: `/kb/disc/${s.id}.json`, index: '/kb/index.json' },
   })
 }
 
@@ -170,9 +173,10 @@ for (const c of coursesRaw) {
       }
     }),
     links: {
-      self: `/api/kb?kind=course&id=${c.id}`,
-      disc: (c.disciplines ?? []).map((d) => `/api/kb?kind=disc&id=${d}`),
-      node: ids.slice(0, 3).map((id) => `/api/kb?kind=node&id=${id}`),
+      self: `/kb/course/${c.id}.json`,
+      disc: (c.disciplines ?? []).map((d) => `/kb/disc/${d}.json`),
+      /** 知识点所在的**分片文件**（一个文件里是一个数组，按 id 找；分片号见 index.json 的 nodeShard） */
+      node: [...new Set(ids.slice(0, 3).map((id) => `/kb/node/${nodeShard[id]}.json`))],
     },
   })
 }
@@ -184,16 +188,19 @@ const indexBytes = await write('index.json', {
   site: 'AICLASS.CENTER',
   about:
     '人类知识树：学科 → 课程 → 知识点三层，用前置/延伸/关联连成关系网。' +
-    'AI 取用方式：先读本索引，再按 kind 取 disc / course / node；每个对象都带 links 指向下一层。',
+    '把 AICLASS.CENTER 交给你的 AI 即可加载全部能力：先读 /kb/index.json，再按 files 里的路径逐层取数；每个对象都带 links 指向下一层。',
   counts: { groups: GROUPS.length, disciplines: SUBJECTS.length, courses: coursesRaw.length, nodes: nodesRaw.length },
-  endpoints: {
-    index: '/api/kb',
-    about: '/api/kb?about=1',
-    disc: '/api/kb?kind=disc&id=<学科代码>',
-    course: '/api/kb?kind=course&id=<课程 id>',
-    node: '/api/kb?kind=node&id=<知识点 id>',
-    search: '/api/kb?q=<关键词>',
-    stats: '/api/kb?stats=1',
+  /**
+   * 取数路径 —— 全是**同域静态 JSON**，没有 /api、没有鉴权、没有函数。
+   * 任何能联网读文件的 AI 拿这些路径就能把整棵树拿走。
+   */
+  files: {
+    index: '/kb/index.json',
+    about: '/kb/site.json',
+    search: '/kb/search.json',
+    disc: '/kb/disc/<学科代码>.json',
+    course: '/kb/course/<课程id>.json',
+    node: '/kb/node/<分片号>.json',
   },
   groups: GROUPS.map((g) => ({
     code: g.code,
@@ -207,7 +214,7 @@ const indexBytes = await write('index.json', {
     disciplines: (c.disciplines ?? []).map(subjBrief),
     nodes: (courseNodes.get(c.id) ?? []).length,
   })),
-  /** 知识点 id → 分片号（静态回退时用；走 KV 时可直接 kb:node:<id>） */
+  /** 知识点 id → 分片号：取某个知识点时读 `/kb/node/<号>.json`，在该数组里按 id 找 */
   nodeShard,
 })
 bytes += indexBytes

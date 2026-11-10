@@ -1,12 +1,11 @@
 /**
- * 知识库（KB）的**服务端读取层** —— 与 functions/api/kb.js 读写的是同一份数据：
+ * 知识库（KB）的**服务端读取层** —— 读的就是 scripts/seed-kb.mjs 烘出来的那包静态 JSON：
  *   · 存储：EdgeOne KV 绑定 `kb`（键 kb:index / kb:disc:<id> / kb:course:<id> / kb:node-shard:<n> / kb:search）
  *     没绑 KV 时自动回落到静态文件 `/kb/*.json`（构建时由 scripts/seed-kb.mjs 生成）。
  *   · 计数：KV 绑定 `page_analytics` 的 `ai_fetch_count`（与 docs-conductance-lab 同一个计数器）。
  *
- * 为什么聊天这边也要读 KB：
- *   模型本身并不知道我们这棵树里到底有哪些学科/课程名。把「紧凑目录」塞进 system prompt，
- *   它才能说出**真实存在**的课程名和知识点名，而不是编一个。
+ * ★ 对外**没有 /api 路由**：整包 JSON 就放在站点根下的 /kb/，任何 AI 直接读就行（见 docs/kb.md）。
+ *   站内聊天读它，只是为了把「紧凑目录」塞进 system prompt，让模型能说出真实存在的课程名。
  */
  
 /** 取 KV 绑定：EdgeOne 里既可能是 env.xxx，也可能是全局注入（与 docs 项目同一套兼容写法）
@@ -46,7 +45,7 @@ export async function loadKb(env: any, origin: string, kvKey: string, staticPath
 
 /**
  * 「AI 访问次数」+1。
- *   · 每次真正读了一次知识库就 +1（统计接口自己不算，见 functions/api/kb.js）；
+ *   · 每次真正读了一次知识库就 +1（本站已无 /api 路由，计数只在聊天这条路上发生）；
  *   · 读-改-写不是原子的，但这是个展示用的计数，几毫秒内的并发丢失可以接受。
  */
 export async function bumpAiFetch(env: any): Promise<number | null> {
@@ -109,7 +108,7 @@ export function buildSiteBrief(site: any): string {
  *
  * ★ 这是**唯一**定义"站内 AI 该管什么、不该管什么、越界时把人往哪儿引"的地方：
  *   站内助手只讲解知识库概况与用法；概念讲解 / 学习路线这类复杂逻辑一律交给外部 AI
- *   调 /api/kb 去算。要改口径就改 JSON（或这里的渲染），不要往 buildSystemPrompt 里塞散句。
+ *   调 /kb/** 去算。要改口径就改 JSON（或这里的渲染），不要往 buildSystemPrompt 里塞散句。
  * 字段缺失时返回空串 —— 调用方会退回代码里的兜底说明。
  */
 export function buildScopeBrief(site: any): string {
@@ -129,10 +128,10 @@ export function buildScopeBrief(site: any): string {
     out.push('\n**越界时怎么办 —— 交给外部 AI：**')
     if (ext.summary) out.push(ext.summary)
     for (const h of ext.howto ?? []) out.push(`- ${h}`)
-    const api: { path?: string; desc?: string }[] = ext.api ?? []
-    if (api.length) {
-      out.push('\n可以直接写给用户的接口清单（原样引用，不要改写路径）：')
-      for (const x of api) out.push(`- \`${x.path}\` —— ${x.desc}`)
+    const files: { path?: string; desc?: string }[] = ext.files ?? []
+    if (files.length) {
+      out.push('\n可以直接写给用户的路径（原样引用，都是同域静态文件）：')
+      for (const x of files) out.push(`- \`${x.path}\` —— ${x.desc}`)
     }
   }
   return out.join('\n')

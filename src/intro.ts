@@ -255,10 +255,10 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
         </div>
         <div class="ivRunRow">
           <!-- ★「AI 访问」= 整座知识库被 AI 链接 / 取数的次数（KV: page_analytics/ai_fetch_count，
-               每成功读一次 /api/kb 就 +1），**不是**顶部星芒提问的次数。
+               每成功读一次知识库就 +1），**不是**顶部星芒提问的次数。
                内测期不对外展示数字（用户要求），只标「内测中」。
-               恢复方法：把这颗胶囊换回 <b data-visits>1,239</b><i>次</i>，
-               并在 show(null) 里 fetch 一次 /api/kb?stats=1 —— 接口与计数一直在，没删。 -->
+               ⚠ 本站已经没有 /api 路由（知识库是 /kb/** 静态文件），要在前端展示这个数字，
+                 得另开一个读计数的入口；目前只有站内聊天在服务端累加它。 -->
           <span class="ivRunTitle">AI 访问</span>
           <span class="ivRunVals"><span class="ivRunBadge">内测中</span></span>
         </div>
