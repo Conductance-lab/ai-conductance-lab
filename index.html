@@ -21,8 +21,99 @@
     -->
     <link rel="alternate" type="text/markdown" href="./llms.txt" title="AICLASS.CENTER · 给 AI 的说明" />
     <link rel="alternate" type="application/json" href="./kb/index.json" title="AICLASS.CENTER · 知识库总索引" />
+    <!-- ★ 开屏欢迎层的样式**必须内联在这里**：它要在任何 JS / CSS 包下载之前就画出来
+         （主样式 style.css 是跟着 JS 包一起来的，等它就等于白屏）。逻辑见 body 末尾的内联脚本
+         与 src/welcome.ts。 -->
+    <style>
+      /* ⚠ 底色必须与 3D 场景的 scene.background（#0b0f1a）完全相同：
+         SVG 环交接给 3D 环的那一刻，深色底会淡掉，两者一致才看不出接缝。 */
+      /* ★ overflow:hidden 必须在这里（首帧）就生效：style.css 跟着 JS 包才到，在它之前
+         Logo / 底栏 / 把手这些静态元素还没拿到 position:fixed，会按文档流往下排、把页面撑高
+         → 刷新瞬间右侧闪一条滚动条（欢迎层盖得住内容，盖不住滚动条）。 */
+      html, body { margin: 0; height: 100%; background: #0b0f1a; overflow: hidden; }
+      /* ★ 欢迎期间（body.welcoming）只许两样东西可见：欢迎层本身 + 3D 画布（#app）。
+         其余界面（Logo / 侧栏 / 星芒 / 把手 / 落款 / 竖屏底栏 …）一律隐藏 ——
+         否则环交接时深色底一淡掉，它们就会**提前露出来**，进场时又被 body.revealing
+         的淡入动画从 0 重播一遍（看起来就是"先露一下、再重新加载"）。
+         进场那一刻 welcoming 与 revealing 同一帧交换，交由 style.css 的逐个淡入接手。
+         用"排除法"而不是逐个点名：以后新加的界面元素也自动遵守。
+         noscript 必须排除（不执行 JS 时 welcoming 永远不会摘掉，说明文字得能看见）。 */
+      body.welcoming > :not(#welcome):not(#app):not(noscript) {
+        opacity: 0 !important;
+        visibility: hidden !important;
+      }
+      #welcome {
+        /* 环的边长；它的外沿半径（× 45.5/100）就是 3D 开屏机位要对齐的像素半径 */
+        --ring: clamp(96px, 14vmin, 144px);
+        position: fixed; inset: 0; z-index: 10000;
+        font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+        color: #e6ecf5;
+      }
+      #welcome .wBg { position: absolute; inset: 0; background: #0b0f1a; transition: opacity .7s ease; }
+      /* 暗角：只是气氛，交接后仍留着压住四周的星空，进场时才退 */
+      #welcome .wVig {
+        position: absolute; inset: 0; pointer-events: none;
+        background: radial-gradient(75% 70% at 50% 50%, transparent 40%, rgba(4, 7, 13, .72) 100%);
+        transition: opacity 1.8s ease;
+      }
+      /* ★ 环**正好在屏幕中心**：3D 开屏机位正俯视底盘中心，底盘中心投影就在画布中心 */
+      #welcome .wRing {
+        position: absolute; left: 50%; top: 50%; width: var(--ring); height: var(--ring);
+        margin: calc(var(--ring) / -2) 0 0 calc(var(--ring) / -2); overflow: visible;
+      }
+      #welcome .wRing .track, #welcome .wRing .segs { transition: opacity .7s ease; }
+      #welcome .wRing .glow { opacity: .5; transition: opacity .9s ease; }
+      #welcome .wRing.full .glow { animation: wBreath 3.6s ease-in-out infinite; }
+      @keyframes wBreath { 0%, 100% { opacity: .38; } 50% { opacity: .72; } }
+      #welcome .wText {
+        position: absolute; left: 0; right: 0; padding: 0 28px; text-align: center;
+        top: calc(50% + var(--ring) * .455 + clamp(34px, 6vh, 60px));
+        font-size: clamp(14px, 1.9vmin, 17px); font-weight: 300; line-height: 2.2;
+        letter-spacing: .14em; color: rgba(214, 224, 240, .86);
+        transition: opacity 1.4s ease, transform 2s cubic-bezier(.45, 0, .2, 1);
+      }
+      #welcome .wText .ln { display: block; white-space: nowrap; }
+      #welcome .wText .ln.last { margin-top: .7em; color: #f2f6fc; font-weight: 400; }
+      #welcome .wText .ch {
+        display: inline-block; opacity: 0; filter: blur(6px); transform: translateY(.38em);
+        animation: wChar .85s cubic-bezier(.22, .8, .3, 1) forwards; animation-delay: var(--d);
+      }
+      @keyframes wChar { to { opacity: 1; filter: blur(0); transform: none; } }
+      /* 交接：SVG 环与深色底淡掉 → 屏幕上的环从此就是 3D 底盘本身（同位同大同色） */
+      #welcome.handoff .wBg, #welcome.handoff .wRing .track, #welcome.handoff .wRing .segs { opacity: 0; }
+      /* 进场：文字向上散去，柔光与暗角退场；层本身不再吃指针 */
+      #welcome.leaving { pointer-events: none; }
+      #welcome.leaving .wText { opacity: 0; transform: translateY(-14px); }
+      #welcome.leaving .wRing .glow { animation: none; opacity: 0; }
+      #welcome.leaving .wVig { opacity: 0; }
+      @media (max-width: 520px) { #welcome .wText .ln { white-space: normal; } #welcome .wText { letter-spacing: .08em; } }
+      @media (prefers-reduced-motion: reduce) {
+        #welcome .wText .ch { animation: none; opacity: 1; filter: none; transform: none; }
+        #welcome .wRing.full .glow { animation: none; }
+      }
+    </style>
+    <!-- 不执行 JS 的访问者：欢迎层永远等不到"进场"，直接不显示，让下面 <noscript> 的说明可读 -->
+    <noscript><style>#welcome { display: none; } html, body { overflow: auto; }</style></noscript>
   </head>
-  <body class="booting">
+  <body class="booting welcoming">
+    <!-- ★ 开屏欢迎层：七色加载环（= 站点图标，进度 = 真实下载量）+ 四行文字。
+         环走满后交接给背后同位同形的 3D 底盘环；退场时 3D 镜头倒下、同一枚环展开成底盘（src/welcome.ts）。 -->
+    <div id="welcome" aria-live="polite">
+      <div class="wBg"></div>
+      <div class="wVig"></div>
+      <svg class="wRing" viewBox="0 0 100 100" aria-hidden="true">
+        <defs><filter id="wBlur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.2" /></filter></defs>
+        <circle class="track" cx="50" cy="50" r="42" fill="none" stroke="rgba(150,180,230,.09)" stroke-width="7" />
+        <g class="glow" filter="url(#wBlur)" transform="rotate(180 50 50)" fill="none" stroke-width="9"></g>
+        <g class="segs" transform="rotate(180 50 50)" fill="none" stroke-width="7"></g>
+      </svg>
+      <div class="wText">
+        <div class="ln">这里的一切，原本只为 AI 而建。</div>
+        <div class="ln">知识已被交给新的智能，继续生长与远行。</div>
+        <div class="ln">但我们仍留下了最后一个页面，</div>
+        <div class="ln last">为了想回来看看这一切的你。</div>
+      </div>
+    </div>
     <!-- ★ 不执行 JS 的代理（或纯文本抓取）看到的就是这一段：
          不去加载 3D 知识树，直接告诉它数据在哪。 -->
     <noscript>
@@ -161,6 +252,129 @@
          ★ 与左侧栏**同步开合**（同一个 open 开关，见 sidebar.ts）；顶部 #hudTop 是给右上角
            那颗 AI 星芒让出的空白。 -->
     <aside id="hud"></aside>
+    <!-- ★ 欢迎层驱动（经典内联脚本，不等任何包，HTML 一解析到这里就跑）：
+           · 文字：逐字排程（CSS 动画，跑在合成线程上 —— 主线程解析大 JSON 时也不卡）；
+           · 七色环：七段**平头**弧（不互相覆盖），按进度依次走满；
+           · 进度：前 60% = JS 分块（主包 / three / 知识库数据）实际下载完成数，
+             每块在途时只在自己那一格里缓慢爬（最多 90%），绝不超前于真实下载；
+             后 40% 由 main.ts 通过 __welcome.report() 接力（布局 / 建场景 / 首帧）。
+           · full：环走满 → resolve；src/welcome.ts 等它，把环交接给背后同形的 3D 底盘环，
+             再等文字全部出现后停留 1 秒进场。环满后点一下 / 按任意键可提前进入。 -->
+    <script>
+      ;(function () {
+        var root = document.getElementById('welcome')
+        if (!root) return
+        var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+        var T0 = performance.now()
+
+        // ── 文字：拆成单字，逐字排时间表；标点后多停一拍，最后一行稍慢、稍晚 ──
+        //   整段约 3.5 秒出完；全部出现后再停 1 秒才进场（见 src/welcome.ts）
+        var t = 0.25, textEnd = 0
+        var lines = root.querySelectorAll('.wText .ln')
+        for (var li = 0; li < lines.length; li++) {
+          var ln = lines[li], last = ln.classList.contains('last')
+          var step = last ? 0.042 : 0.026
+          if (li) t += last ? 0.3 : 0.12
+          var s = ln.textContent.trim()
+          ln.textContent = ''
+          for (var ci = 0; ci < s.length; ci++) {
+            var ch = s.charAt(ci), sp = document.createElement('span')
+            sp.className = 'ch'
+            sp.textContent = ch === ' ' ? ' ' : ch
+            sp.style.setProperty('--d', t.toFixed(3) + 's')
+            ln.appendChild(sp)
+            t += ch === ' ' ? step * 0.4 : '，。、'.indexOf(ch) >= 0 ? step * 3 : step
+          }
+          textEnd = t + 0.85
+        }
+        if (reduced) textEnd = 0.8
+
+        // ── 七色环 ──
+        var NS = 'http://www.w3.org/2000/svg', R = 42, C = 2 * Math.PI * R
+        var colors = ['#84cc16', '#eab308', '#3b82f6', '#d946ef', '#8b5cf6', '#10b981', '#ef4444']
+        var ring = root.querySelector('.wRing')
+        var groups = [ring.querySelector('.glow'), ring.querySelector('.segs')]
+        var arcs = []
+        function build() {
+          arcs = []
+          var seg = C / colors.length
+          groups.forEach(function (g) {
+            g.textContent = ''
+            colors.forEach(function (col, i) {
+              var c = document.createElementNS(NS, 'circle')
+              c.setAttribute('cx', 50); c.setAttribute('cy', 50); c.setAttribute('r', R)
+              c.setAttribute('stroke', col)
+              c.setAttribute('stroke-dashoffset', String(-i * seg))
+              c.setAttribute('stroke-dasharray', '0 ' + C)
+              g.appendChild(c)
+              arcs.push({ el: c, i: i })
+            })
+          })
+        }
+        function paint(p) {
+          var n = colors.length, seg = C / n
+          arcs.forEach(function (a) {
+            var f = Math.max(0, Math.min(1, p * n - a.i))
+            // 走满的段向前多铺 0.3 盖住抗锯齿缝；最后一段不铺（不压第一段的起点）
+            var L = f * seg + (f >= 1 && a.i < n - 1 ? 0.3 : 0)
+            a.el.setAttribute('stroke-dasharray', L.toFixed(2) + ' ' + C)
+          })
+        }
+        build()
+
+        // ── 进度：真实下载的 JS 分块计数 ──
+        var urls = []
+        document.querySelectorAll('script[type=module][src], link[rel=modulepreload][href]').forEach(function (el) {
+          urls.push(new URL(el.getAttribute('src') || el.getAttribute('href'), location.href).href)
+        })
+        var got = {}, nGot = 0, lastGotAt = T0
+        try {
+          new PerformanceObserver(function (list) {
+            list.getEntries().forEach(function (e) {
+              if (!got[e.name] && urls.indexOf(e.name) >= 0) { got[e.name] = 1; nGot++; lastGotAt = performance.now() }
+            })
+          }).observe({ type: 'resource', buffered: true })
+        } catch (e) {}
+        function bundleTarget(now) {
+          // 开发模式只有一个入口模块（依赖逐个请求、数不出总数）：只在第一格里慢爬
+          var total = Math.max(urls.length, 1)
+          if (urls.length <= 1) nGot = 0
+          var inFlight = nGot < total ? 0.9 * (1 - Math.exp(-(now - lastGotAt) / 1600)) : 0
+          return (0.6 * (nGot + inFlight)) / total
+        }
+
+        var reported = 0, shown = 0, prev = T0, full = false, skip = false, resolveFull
+        var fullP = new Promise(function (r) { resolveFull = r })
+        function frame(now) {
+          var dt = Math.min(0.1, (now - prev) / 1000)
+          prev = now
+          var target = Math.max(reported, bundleTarget(now))
+          shown += (target - shown) * (1 - Math.exp(-dt * 6))
+          if (target >= 1 && shown > 0.995) shown = 1
+          paint(shown)
+          if (shown === 1) { full = true; ring.classList.add('full'); return resolveFull() }
+          requestAnimationFrame(frame)
+        }
+        requestAnimationFrame(frame)
+        function onSkip() { if (full) skip = true }
+        root.addEventListener('pointerdown', onSkip)
+        addEventListener('keydown', onSkip)
+
+        window.__welcome = {
+          reduced: reduced,
+          full: fullP,
+          T0: T0,
+          textEndMs: textEnd * 1000,
+          skipped: function () { return skip },
+          ringPx: function () { return ring.getBoundingClientRect().width * 0.455 },
+          report: function (p) { reported = Math.max(reported, Math.min(1, p)) },
+          setColors: function (c) {
+            if (c.join() === colors.join()) return
+            colors = c.slice(); build(); paint(shown)
+          },
+        }
+      })()
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

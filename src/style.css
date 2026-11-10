@@ -19,11 +19,27 @@
    把画面中心拖着一起跑，看起来就是"刚进入/刚刷新时位置在抖"。
    index.html 的 <body class="booting"> 让第一帧之前所有过渡失效（类一加上就是终态），
    main.ts 取完首帧景立刻摘掉它。改这里之前先看一眼那两处注释。 */
-body.booting *,
-body.booting *::before,
-body.booting *::after {
+/* ⚠ 开屏欢迎层（#welcome）必须豁免：它的逐字动画在 booting 期间正在播，被这条掐掉就整段消失 */
+body.booting :not(#welcome, #welcome *),
+body.booting :not(#welcome, #welcome *)::before,
+body.booting :not(#welcome, #welcome *)::after {
   transition: none !important;
   animation: none !important;
+}
+
+/* ── 开屏收尾：七色环落到底盘的同时，界面控件按"先主后次"逐个淡入 ──
+   body.revealing 只挂 ~2.8s（src/welcome.ts）。⚠ 只动 opacity：这些元素的 transform
+   各有用途（把手垂直居中、星芒 hover 动画、侧栏滑动 + 取景锚点按实时矩形算），一律不碰。 */
+@keyframes uiReveal { from { opacity: 0; } to { opacity: 1; } }
+body.revealing #panel { animation: uiReveal 1.1s cubic-bezier(.33, 1, .68, 1) 1.15s both; }
+body.revealing #hud { animation: uiReveal 1.1s cubic-bezier(.33, 1, .68, 1) 1.3s both; }
+body.revealing #searchTop { animation: uiReveal 1s ease 1.55s both; }
+body.revealing .rail { animation: uiReveal 1s ease 1.7s both; }
+body.revealing #hint { animation: uiReveal 1.2s ease 1.9s both; }
+body.revealing #dock { animation: uiReveal 1s ease 1.5s both; }
+@media (prefers-reduced-motion: reduce) {
+  body.revealing #panel, body.revealing #hud, body.revealing #searchTop,
+  body.revealing .rail, body.revealing #hint, body.revealing #dock { animation: none; }
 }
 html, body { margin: 0; height: 100%; background: #0b0f1a; overflow: hidden; }
 body { font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; color: #e6ecf5; }

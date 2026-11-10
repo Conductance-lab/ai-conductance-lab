@@ -13,16 +13,44 @@ import { buildGraph, type Graph } from './graph'
 import { layout, snapRootsToCircle, type LayoutMeta } from './layout'
 import { View } from './scene'
 import { createSidebar } from './sidebar'
+import { runWelcome, welcomeColors, welcomeReport, welcomeRingPx } from './welcome'
+
+/** 按字节读完响应体并报告进度（0..1；拿不到 content-length 时只在结束时报 1） */
+async function readWithProgress(res: Response, onProgress: (f: number) => void): Promise<string> {
+  const total = Number(res.headers.get('content-length')) || 0
+  if (!total || !res.body) return res.text()
+  const reader = res.body.getReader()
+  const chunks: Uint8Array[] = []
+  let got = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    chunks.push(value)
+    got += value.length
+    onProgress(Math.min(1, got / total)) // 压缩传输时 got 可能超过 content-length，夹到 1
+  }
+  const buf = new Uint8Array(got)
+  let o = 0
+  for (const c of chunks) {
+    buf.set(c, o)
+    o += c.length
+  }
+  return new TextDecoder().decode(buf)
+}
 
 // ── 构图 → 取坐标 ──
 // 坐标优先取自构建期烘好的 public/layout.json（`npm run precompute`）：
 // relax 是唯一随规模线性增长的瓶颈，烘过之后首屏只做一次 fetch + Float32Array 还原。
 // 指纹对不上（数据改过、没重跑预计算）或文件不存在时，自动退回现场计算。
-async function obtainLayout(g: Graph): Promise<{ pos: Float32Array; meta: LayoutMeta; baked: boolean }> {
+async function obtainLayout(
+  g: Graph,
+  onProgress: (f: number) => void = () => {},
+): Promise<{ pos: Float32Array; meta: LayoutMeta; baked: boolean }> {
   try {
     const res = await fetch('layout.json', { cache: 'no-cache' })
     if (res.ok) {
-      const baked = (await res.json()) as { signature: number; n: number; pos: number[] }
+      const baked = JSON.parse(await readWithProgress(res, onProgress)) as { signature: number; n: number; pos: number[] }
+      onProgress(1)
       if (baked.signature === DATA_SIGNATURE && baked.n === g.n && baked.pos?.length === g.n * 3) {
         // layout.json 只烘了坐标。七个根要落回同一圆周，而圆半径/扇区中线在
         // 布局元数据里，不在烘好的文件里 —— 重跑一次 layout 拿元数据。
@@ -42,14 +70,23 @@ async function obtainLayout(g: Graph): Promise<{ pos: Float32Array; meta: Layout
   return { pos, meta, baked: false }
 }
 
+// ── 开屏欢迎层的进度上报 ──
+// 欢迎层本体写在 index.html 里（首帧就画，不等任何 JS 包）；它自己按「JS 分块下载数」
+// 推进前 60%。走到这里说明主包 + three + 知识库数据都已下载并执行完，从 62% 往后由这里接力。
+welcomeReport(0.62)
+
 const g = buildGraph()
-const { pos, meta, baked } = await obtainLayout(g)
+welcomeReport(0.7)
+
+const { pos, meta, baked } = await obtainLayout(g, f => welcomeReport(0.7 + 0.18 * f))
 // 七个根强行摆回同一个圆（relax 的互斥会把它们推歪）
 snapRootsToCircle(pos, g, meta)
 
 const app = document.getElementById('app')!
 const view = new View(app, g, pos, DISC_HEX, meta)
 if (baked) console.info('[layout] 使用构建期预计算坐标 public/layout.json')
+welcomeColors(view.deckHex) // 欢迎环的七色与底盘扇区同序同色（交接时逐段重合）
+welcomeReport(0.94)
 
 // ★ 全站不再有任何"悬浮后冒出浮窗"的东西（用户明确要求）：原来的三维悬停提示
 //   （#tooltip + main.ts 里的 pointermove 逻辑）与所有 title 属性都已移除。
@@ -59,6 +96,12 @@ if (baked) console.info('[layout] 使用构建期预计算坐标 public/layout.j
 const sb = createSidebar(g, view)
 // ★ 取景锚点在渲染循环的首帧才定（见 tick 里的说明），这里不要提前 reframe：
 //   创建侧栏那一刻量到的自由带还不可靠。
+
+// ── 开屏：3D 场景先以"只有一枚七色环"的状态出场（与欢迎层 SVG 环同位同大）──
+// 放在 createSidebar 之后：侧栏初始化里的取景调用发生在开屏之前，不会去挪开屏机位。
+const ringPx = welcomeRingPx()
+let introActive = ringPx > 0
+if (introActive) view.beginIntro(ringPx)
 
 // ── 画布输入 ──
 const canvas = view.renderer.domElement
@@ -93,6 +136,8 @@ canvas.addEventListener('click', e => {
 
 window.addEventListener('keydown', e => {
   // Esc 与"点空白"完全同义：折叠 ⇄ 展开（个人页开着时 = 关掉它）
+  // 开屏欢迎层还盖着时不响应（否则用户看不见的侧栏会在背后开合）
+  if (document.body.classList.contains('welcoming')) return
   if (e.key === 'Escape') sb.blank()
 })
 
@@ -141,10 +186,17 @@ let bootFrames = 0
 function tick(): void {
   // 侧栏感知的取景锚点：侧栏滑动过程中几何一直在变，每帧读一次交给 View ——
   // View 用它做 setViewOffset（平移的是**画面**，相机一动不动，而且本身也是缓入缓出）。
-  view.setFrameAnchor(sb.anchor(app.clientWidth, app.clientHeight))
+  // ★ 开屏期间锚点恒为"全屏、零偏移"：环必须正好落在屏幕中心（与欢迎层 SVG 环重合）；
+  //   侧栏此时看不见，不该把画面推偏。进场那一刻（runWelcome 的 onExit）才切回侧栏自由带。
+  view.setFrameAnchor(
+    introActive
+      ? { offsetX: 0, offsetY: 0, spanW: app.clientWidth, spanH: app.clientHeight }
+      : sb.anchor(app.clientWidth, app.clientHeight),
+  )
   if (bootFrames === 0) {
     // ★ 首帧就按**终态**取景：布局过渡在开局被 body.booting 全部关掉了（见 style.css），
     //   所以第一帧量到的自由带就是最终值 —— 不需要"缓动追着变"，也就没有开屏抖动。
+    //   （开屏中它只更新取景参数、不动相机；真正的全览由 endIntro 在进场时解）
     view.reframe()
   }
   if (bootFrames === 2) {
@@ -152,6 +204,12 @@ function tick(): void {
     //   把"插入时的初始样式"当成 before-change style，把课卡的 border/box-shadow/按钮 opacity
     //   补播一遍（实测开局有 6 条过渡在跑 = 一眼能看到的闪）。多等两帧它们就不会起来了。
     document.body.classList.remove('booting')
+    // 3D 开屏状态已真正画出来了 —— 加载环走满，交接给 3D 环（见 welcome.ts）
+    welcomeReport(1)
+    void runWelcome(view, () => {
+      introActive = false
+      view.setFrameAnchor(sb.anchor(app.clientWidth, app.clientHeight))
+    })
   }
   bootFrames++
   view.render()

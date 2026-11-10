@@ -31,6 +31,20 @@ const ROOT_DOMAIN: Record<string, { name: string; color: string }> = {
 const R_BASE = 1.5
 const R_SELECTED = 3
 
+// ── 底盘的两组参数（正式 / 开屏），由 introMix 在两者之间插值（见 layoutDeck）──
+/** 每个扇区固定的分段数（参数化变形要求顶点数恒定） */
+const DECK_STEPS = 24
+const DECK_FILL_GAIN = 0.2
+const DECK_RIM_GAIN = 0.7
+/** 开屏环的内径比例 = 欢迎层 SVG 环（r 42 ± 描边 3.5 ⇒ 38.5 / 45.5）*/
+const DECK_INTRO_RIM_IN = 38.5 / 45.5
+/** 开屏环的外沿增益：× DECK_ON_GAIN × 材质 0.95 ≈ 1 ⇒ 加法混合后就是 SVG 里的原色 */
+const DECK_INTRO_RIM_GAIN = 0.78
+/** 开屏机位的极角（rad）：不能正好 0（lookAt 退化），极小值 ⇒ 视觉上就是正俯视 */
+const INTRO_POLAR = 0.002
+/** 开屏星空亮度（交接后淡入到这里；进场时再升到 1） */
+export const INTRO_STARS = 0.45
+
 // ── 默认取景（实现在 frameCamera）──
 // 唯一判据：**所有节点都在画面内**（没有任何节点投影出界）。
 // ★ 0.75 = 内容只占自由带的 ~3/4（用户要求"目标基本上在画面的 0.7~0.8 范围内显示，
@@ -347,6 +361,39 @@ export class View {
   /** 地面圆盘的半径与高度（星辰模式解"要多高才看不见树"要用，见 solveStarRise） */
   private groundR = 0
   private groundY = 0
+  /** 底盘外沿半径 / 内径 / 高度 / 第 0 扇区起始角（buildDecor 写入） */
+  private deckR = 0
+  private deckRIn = 0
+  private deckY = 0
+  private deckA0 = 0
+  /** 底盘顶点的身份：每顶点 4 个数 [扇区 k, 0扇面/1外沿, 角向分数 0..1, 0内/1外] */
+  private readonly deckVert: number[] = []
+  private groundMat: THREE.MeshBasicMaterial | null = null
+
+  // ── 开屏（欢迎层）──────────────────────────────────────────────────────
+  /** 0 = 开屏（只有一枚七色细环），1 = 正式场景；底盘形状与其余元素的显隐都由它决定 */
+  private introMix = 1
+  /** 星空亮度系数（开屏 0 → 交接后 INTRO_STARS → 进场 1） */
+  private introStars = 1
+  /** 开屏中：相机钉在俯视机位，不自转、不响应缩放 */
+  private introOn = false
+  /** 开屏机位（beginIntro 时记下的环外沿像素半径，resize 时重摆用） */
+  private introPx = 0
+  /** introMix / introStars 的补间 */
+  private introTween: { t0: number; dur: number; m0: number; m1: number; s0: number; s1: number } | null = null
+  /** 进场镜头：在球坐标里插值（方位角走最短弧），见 applyIntroMove */
+  private introMove: {
+    t0: number
+    dur: number
+    fromT: THREE.Vector3
+    toT: THREE.Vector3
+    az0: number
+    az1: number
+    el0: number
+    el1: number
+    d0: number
+    d1: number
+  } | null = null
 
   // ── 空闲自动表演（见 tickIdle）───────────────────────────────────────
   /** 最近一次**手动**操作镜头的时间戳（ms）。任何拖拽/平移/缩放都会刷新它 */
@@ -849,6 +896,7 @@ export class View {
     )
     ground.rotation.x = -Math.PI / 2
     ground.position.y = groundY
+    this.groundMat = ground.material as THREE.MeshBasicMaterial
     // 记下来：星辰模式解"抬多高才看不见树"时，地面外缘是最容易露出来的那一圈
     this.groundR = groundR
     this.groundY = groundY
@@ -863,35 +911,20 @@ export class View {
     //   用 meta 既修正对应关系，又让扇形与 `snapRootsToCircle` 摆的根节点严格同心同角。
     const roots = this.deckRoots
     const yBase = minY - span * 0.012
-    const verts: number[] = []
     const cols: number[] = []
     const col = new THREE.Color()
-    let secIdx = -1 // 当前正在 push 的扇区下标（供 applyDeck 逐顶点改色）
-    const pushSector = (
-      c: THREE.Color,
-      y: number,
-      a0: number,
-      a1: number,
-      r0: number,
-      r1: number,
-      gain: number,
-    ) => {
-      const steps = Math.max(2, Math.round(64 * ((a1 - a0) / (Math.PI * 2))))
-      for (let i = 0; i < steps; i++) {
-        const t0 = a0 + ((a1 - a0) * i) / steps
-        const t1 = a0 + ((a1 - a0) * (i + 1)) / steps
-        const c0 = Math.cos(t0)
-        const s0 = Math.sin(t0)
-        const c1 = Math.cos(t1)
-        const s1 = Math.sin(t1)
-        verts.push(
-          c0 * r0, y, s0 * r0, c1 * r0, y, s1 * r0, c1 * r1, y, s1 * r1,
-          c0 * r0, y, s0 * r0, c1 * r1, y, s1 * r1, c0 * r1, y, s0 * r1,
-        )
-        for (let k = 0; k < 6; k++) {
+    // ★ 底盘是**参数化**的：顶点只记"我是谁"（扇区 k / 填充或外沿 / 角向分数 / 径向内外），
+    //   位置由 layoutDeck() 按 introMix 现算 —— 开屏时它是一枚等宽七段的细环（与欢迎层的
+    //   SVG 环逐像素同形），进场时**同一个网格**连续变形成正式底盘，不存在"换一个东西"。
+    //   因此每个扇区固定 DECK_STEPS 段（不再按角宽取段数），顶点数在变形中保持不变。
+    const pushSector = (k: number, kind: 0 | 1, c: THREE.Color, gain: number) => {
+      for (let i = 0; i < DECK_STEPS; i++) {
+        // 一个四边形 = 两个三角形：(i,内) (i+1,内) (i+1,外) / (i,内) (i+1,外) (i,外)
+        for (const [s, r] of [[i, 0], [i + 1, 0], [i + 1, 1], [i, 0], [i + 1, 1], [i, 1]]) {
           cols.push(c.r * gain, c.g * gain, c.b * gain)
-          this.secOf.push(secIdx)
+          this.secOf.push(k)
           this.secGain.push(gain)
+          this.deckVert.push(k, kind, s / DECK_STEPS, r)
         }
       }
     }
@@ -907,18 +940,19 @@ export class View {
     // 实测原来的 maxR*0.42 = 74.1 是"绑定项"，盘子摊得太大（用户反馈"太大"）
     // → 两项同时收紧，约 -26%：rFirst*1.25 = 54.1 / maxR*0.31 = 54.7
     const rOut = Math.max(rFirst * 1.25, maxR * 0.31)
+    // 记下来：底盘是参数化的（layoutDeck 按 introMix 现算顶点），开屏机位也按 deckR 解距离
+    this.deckR = rOut
+    this.deckY = yBase
+    this.deckRIn = rIn
+    // 开屏等宽环的起点 = 第 0 个扇区的真实起点（deckRoots 按 t0 升序，所以它最小）
+    this.deckA0 = this.meta.t0[roots[0]]
     for (let k = 0; k < roots.length; k++) {
       const root = roots[k]
-      const a0 = this.meta.t0[root]
-      const a1 = this.meta.t1[root]
       const dom = ROOT_DOMAIN[NODES[root].id]
       col.set(dom?.color ?? '#' + this.baseColor[root].getHexString())
       this.deckColor.push(col.clone())
-      secIdx = k
-      pushSector(col, yBase, a0, a1, rIn, rOut, 0.2)
-      // 外沿亮边
-      pushSector(col, yBase + 0.4, a0 + (a1 - a0) * 0.06, a1 - (a1 - a0) * 0.06,
-        rOut * 0.985, rOut, 0.7)
+      pushSector(k, 0, col, DECK_FILL_GAIN) // 扇面
+      pushSector(k, 1, col, DECK_RIM_GAIN) // 外沿亮边
     }
     // 方向文字（Sprite，始终面向相机）—— 用领域概括名 + 该领域的专属色
     for (let k = 0; k < roots.length; k++) {
@@ -940,7 +974,7 @@ export class View {
     }
 
     const geo = new THREE.BufferGeometry()
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3))
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(cols.length), 3))
     geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3))
     const sectorMesh = new THREE.Mesh(
       geo,
@@ -957,6 +991,49 @@ export class View {
     sectorMesh.renderOrder = -2
     this.sectorMesh = sectorMesh
     this.scene.add(sectorMesh)
+    this.layoutDeck()
+  }
+
+  /**
+   * 按 introMix 摆底盘顶点（0 = 开屏细环，1 = 正式底盘；中间连续）：
+   *   · 角度：第 k 段从等宽 [A + k·W, A + (k+1)·W] 插到真实的 [t0, t1]
+   *   · 外沿：径向从粗环（内径 0.846R，与 SVG 环同比例）收成细边（0.985R），
+   *           两端从首尾相接（缩进 0）收到各留 6% 的缝
+   *   · 增益：外沿 0.78 → 0.7（开屏要与 SVG 环同亮），扇面 0 → 0.2（开屏不铺面）
+   * 顶点颜色仍由 applyDeck 统一写（它读 secGain），所以这里改完增益顺手调一次。
+   */
+  private layoutDeck(): void {
+    const mesh = this.sectorMesh
+    if (!mesh) return
+    const m = this.introMix
+    const pa = mesh.geometry.getAttribute('position') as THREE.BufferAttribute
+    const arr = pa.array as Float32Array
+    const W = (Math.PI * 2) / this.deckRoots.length
+    const A = this.deckA0
+    const R = this.deckR
+    const rimIn = R * (DECK_INTRO_RIM_IN + (0.985 - DECK_INTRO_RIM_IN) * m)
+    const inset = 0.06 * m
+    const rimGain = DECK_INTRO_RIM_GAIN + (DECK_RIM_GAIN - DECK_INTRO_RIM_GAIN) * m
+    const fillGain = DECK_FILL_GAIN * m
+    const dv = this.deckVert
+    for (let v = 0, n = dv.length / 4; v < n; v++) {
+      const k = dv[v * 4]
+      const rim = dv[v * 4 + 1] === 1
+      const f = dv[v * 4 + 2]
+      const outer = dv[v * 4 + 3] === 1
+      const root = this.deckRoots[k]
+      const a0 = A + k * W + (this.meta.t0[root] - (A + k * W)) * m
+      const a1 = A + (k + 1) * W + (this.meta.t1[root] - (A + (k + 1) * W)) * m
+      const a = a0 + (a1 - a0) * (rim ? inset + (1 - 2 * inset) * f : f)
+      const r = outer ? R : rim ? rimIn : this.deckRIn
+      arr[v * 3] = Math.cos(a) * r
+      arr[v * 3 + 1] = rim ? this.deckY + 0.4 : this.deckY
+      arr[v * 3 + 2] = Math.sin(a) * r
+      this.secGain[v] = rim ? rimGain : fillGain
+    }
+    pa.needsUpdate = true
+    mesh.geometry.computeBoundingSphere()
+    this.applyDeck(this.deckWeights)
   }
 
   /**
@@ -994,7 +1071,9 @@ export class View {
       if (m.map !== want) m.map = want
       m.color.setScalar(1)
       // 参与度低的标签淡一点（文字没法真的做连续色，用不透明度代替）
-      m.opacity = on ? 0.45 + 0.55 * Math.min(1, w / 0.6) : 0.85
+      // × 开屏进场系数：方向文字在底盘"躺平"的后半程才浮现
+      const lab = Math.max(0, (this.introMix - 0.55) / 0.45)
+      m.opacity = (on ? 0.45 + 0.55 * Math.min(1, w / 0.6) : 0.85) * lab
     }
   }
 
@@ -1138,6 +1217,12 @@ export class View {
     //   全览的十分之一量级，若下界取 0.15×（曾经就是），程序化聚焦会被夹住、根本推不近。
     this.controls.minDistance = Math.max(1, dist * 0.02)
     this.controls.maxDistance = dist * 8
+    // 开屏中相机钉在俯视机位：只更新取景参数（frameDist / 远近裁剪面），不动相机
+    if (this.introOn) {
+      this.camera.far = Math.max(this.camera.far, this.introDist() * 3)
+      this.camera.updateProjectionMatrix()
+      return
+    }
     if (instant) {
       this.move = null
       this.placeCamera(center, dir, dist)
@@ -1470,6 +1555,7 @@ export class View {
     maxTarget: number = FIT_NODE_MAX,
     dur: number = MOVE_DUR,
   ): void {
+    if (this.introOn) return // 开屏中不接受程序化取景（进场时由 endIntro 统一接管）
     const c = this.controls
     // 程序化的一趟缓动也算"刚刚有动作"：空闲倒计时从这里重新开始
     this.lastInput = performance.now()
@@ -1563,7 +1649,7 @@ export class View {
    *   want = 1 时按 ORBIT_RAMP 秒把 0→1 推进，再经 easeInOut 映到转速（首尾速度为 0）。
    */
   private stepOrbit(dt: number): void {
-    const want = this.orbitOn && !this.move && !this.starOn
+    const want = this.orbitOn && !this.move && !this.introMove && !this.introOn && !this.starOn
     if (!want) this.orbitRamp = 0
     else if (this.orbitRamp < 1) this.orbitRamp = Math.min(1, this.orbitRamp + dt / ORBIT_RAMP)
     // ramp = 0 时 speed = 0：autoRotate 即使开着也不动，所以不需要每帧改 autoRotate 开关
@@ -1580,6 +1666,7 @@ export class View {
   /** 用户一动手就放弃程序化的聚焦（滚轮 / 拖拽 / 触屏手势都会调它） */
   private cancelFocus(): void {
     this.move = null
+    this.introMove = null // 进场镜头也一样：用户一动手就让位（显隐补间照常走完）
   }
 
   /** 单位方向插值（绕两者公法线转过 e·夹角）；Vector3 没有自带 slerp */
@@ -1993,6 +2080,124 @@ export class View {
     this.renderer.setSize(w, h)
     // ★ 尺寸变了，setViewOffset 的 fullSize 也得重写（否则偏移量会按旧尺寸换算）
     this.applyViewOffset()
+    if (this.introOn) this.placeIntroCamera()
+  }
+
+  // ══ 开屏：同一个 3D 场景的两种显示状态 ═══════════════════════════════════
+  //   开屏 = 相机正俯视底盘、底盘收成一枚等宽七色细环（与欢迎层 SVG 环逐像素同形）、
+  //          节点 / 连线 / 方向文字 / 地面全透明、星空极淡。
+  //   进场 = endIntro：相机从俯视**倒向**标准机位（球坐标插值，边倾倒边转到标准方位），
+  //          同时 introMix 0→1：环展开成正式底盘，树与其余元素淡入。
+  //   ⚠ 只改显示属性与相机；不碰 controls 的配置以外的任何交互状态（上一版的教训）。
+
+  /** 进入开屏：ringPx = 欢迎层 SVG 环的外沿像素半径（相机距离据此解出，使两者同大） */
+  beginIntro(ringPx: number): void {
+    this.introOn = true
+    this.introPx = ringPx
+    this.controls.enabled = false
+    this.introMix = 0
+    this.introStars = 0
+    this.applyIntroLook()
+    this.placeIntroCamera()
+  }
+
+  /** 交接后把星空淡入到开屏亮度（只是背景气氛，不影响环） */
+  introStarsTo(to: number, dur: number): void {
+    this.introTween = { t0: performance.now(), dur, m0: this.introMix, m1: this.introMix, s0: this.introStars, s1: to }
+  }
+
+  /** 离开开屏：镜头倒向全览机位 + 底盘展开 + 其余元素淡入，dur 秒 */
+  endIntro(dur: number): void {
+    if (!this.introOn) return
+    const fromT = this.controls.target.clone()
+    const fromDir = this.tmpA.copy(this.camera.position).sub(fromT)
+    const d0 = fromDir.length() || 1
+    fromDir.divideScalar(d0)
+    const az0 = Math.atan2(fromDir.x, fromDir.z)
+    const el0 = Math.asin(Math.max(-1, Math.min(1, fromDir.y)))
+    // 借 reframe 解出全览机位（会瞬时摆过去），读完再摆回开屏机位，从这里起跑
+    this.introOn = false
+    this.reframe(true)
+    const toT = this.controls.target.clone()
+    const off = this.tmpB.copy(this.camera.position).sub(toT)
+    const d1 = off.length() || 1
+    off.divideScalar(d1)
+    const az1raw = Math.atan2(off.x, off.z)
+    const el1 = Math.asin(Math.max(-1, Math.min(1, off.y)))
+    const az1 = az0 + Math.atan2(Math.sin(az1raw - az0), Math.cos(az1raw - az0)) // 最短弧
+    this.camera.far = Math.max(this.camera.far, d0 * 3)
+    this.camera.updateProjectionMatrix()
+    this.controls.target.copy(fromT)
+    this.camera.position.copy(fromT).addScaledVector(fromDir, d0)
+    this.camera.lookAt(fromT)
+    this.controls.enabled = true
+    this.introMove = { t0: performance.now(), dur, fromT, toT, az0, az1, el0, el1, d0, d1 }
+    this.introTween = { t0: performance.now(), dur, m0: this.introMix, m1: 1, s0: this.introStars, s1: 1 }
+    // 镜头落地后立即开始缓慢自转（与原来首屏的行为一致）
+    this.lastInput = performance.now() - IDLE_MS
+  }
+
+  /** 开屏机位的距离：底盘外沿（世界半径 deckR）正好投影成 introPx 像素 */
+  private introDist(): number {
+    const H = this.renderer.domElement.clientHeight || innerHeight
+    const t = Math.tan(((this.camera.fov / 2) * Math.PI) / 180)
+    return (this.deckR * (H / 2)) / (Math.max(1, this.introPx) * t)
+  }
+
+  /**
+   * 正俯视底盘中心。方位角取 π − A：屏幕上方 = 世界 −(sinθ, cosθ)，右 = (cosθ, −sinθ)，
+   * 于是世界角 A（第 0 扇区起点）恰好落在 9 点钟、角度增大方向为顺时针 ——
+   * 与 SVG 环（rotate(180) 后从 9 点钟顺时针）完全一致。
+   */
+  private placeIntroCamera(): void {
+    const dist = this.introDist()
+    const az = Math.PI - this.deckA0
+    const dir = this.tmpA.set(Math.sin(INTRO_POLAR) * Math.sin(az), Math.cos(INTRO_POLAR), Math.sin(INTRO_POLAR) * Math.cos(az))
+    const target = new THREE.Vector3(0, this.deckY, 0)
+    this.camera.far = Math.max(this.camera.far, dist * 3)
+    this.camera.updateProjectionMatrix()
+    this.controls.target.copy(target)
+    this.placeCamera(target, dir, dist)
+  }
+
+  /** 按 introMix / introStars 写各图层的显示属性 */
+  private applyIntroLook(): void {
+    const m = this.introMix
+    // 树（节点 / 连线）在底盘展开过半后才浮现，避免和"环倒下去"的动作抢戏
+    const tree = Math.max(0, Math.min(1, (m - 0.3) / 0.7))
+    ;(this.nodeMesh.material as THREE.Material).opacity = tree
+    this.nodeMesh.visible = tree > 0.001
+    this.lineMat.opacity = tree
+    if (this.groundMat) this.groundMat.opacity = m
+    for (const s of this.starLayers) (s.pts.material as THREE.PointsMaterial).opacity = this.introStars
+    this.layoutDeck() // 底盘形状 + 方向文字（applyDeck 里按 introMix 算不透明度）
+  }
+
+  private applyIntroTween(now: number): void {
+    const tw = this.introTween
+    if (!tw) return
+    const p = Math.min(1, (now - tw.t0) / 1000 / Math.max(1e-3, tw.dur))
+    const e = easeInOut(p)
+    this.introMix = tw.m0 + (tw.m1 - tw.m0) * e
+    this.introStars = tw.s0 + (tw.s1 - tw.s0) * e
+    this.applyIntroLook()
+    if (p >= 1) this.introTween = null
+  }
+
+  private applyIntroMove(now: number): void {
+    const m = this.introMove
+    if (!m) return
+    const p = Math.min(1, (now - m.t0) / 1000 / m.dur)
+    const e = easeInOut(p)
+    const c = this.controls
+    c.target.lerpVectors(m.fromT, m.toT, e)
+    const az = m.az0 + (m.az1 - m.az0) * e
+    const el = m.el0 + (m.el1 - m.el0) * e
+    const d = m.d0 + (m.d1 - m.d0) * e
+    this.dirFrom(az, el, this.tmpB)
+    this.camera.position.copy(c.target).addScaledVector(this.tmpB, d)
+    this.camera.lookAt(c.target)
+    if (p >= 1) this.introMove = null
   }
 
   render() {
@@ -2000,11 +2205,19 @@ export class View {
     const now = performance.now()
     const dt = this.frameAt ? Math.min(0.1, (now - this.frameAt) / 1000) : 0
     this.frameAt = now
+    this.applyIntroTween(now)
+    if (this.introOn) {
+      // 开屏：相机钉死（不自转 / 不缩放 / 不缓动），只保留画面平移（开屏锚点恒为 0）
+      this.applyPan()
+      this.renderer.render(this.scene, this.camera)
+      return
+    }
     this.stepOrbit(dt)
     this.controls.update(dt)
     this.tickIdle(now)
     this.applyDampedZoom()
     this.applyMove()
+    this.applyIntroMove(now)
     this.applyStarBoost()
     this.applyDampedPan()
     this.applyPan()
