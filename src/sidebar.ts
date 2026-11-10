@@ -31,7 +31,8 @@
 //   左栏：知识点行                → setFocus('node')（同一行再点不重放动画）
 //   左栏：状态条「类别」          → setFocus(null)  回总览
 //   右栏：介绍里的任意可点条目    → setFocus(...)  （与左栏同一出口，两侧同步跟过去）
-//   3D 画布上的节点               → nodeFromCanvas()（聚焦它，但不缩放镜头）
+//   3D 画布上的节点               → nodeFromCanvas()（与左/右栏点条目**完全相同**的语义：
+//                                   聚焦 + 抽屉跟过去 + 镜头缓动缩放）
 //   3D 画布空白 / Esc            → blank()（两侧一起收 / 一起开）
 //   两侧边缘把手                  → 同样是 blank()，两个把手做同一件事
 //   右上角 AI 星芒                → toggleAsk()
@@ -194,13 +195,26 @@ export function createSidebar(g: Graph, view: View, onFocusChanged: () => void):
 
   // ══ 4. 聚焦（左右两栏的唯一入口）══════════════════════════════════════
   /**
-   * 切到某个对象：左栏导航到它的位置 + 右栏渲染它的介绍 + 三维高亮 + 展开两侧。
-   * @param withCamera 是否顺手把镜头缓动缩放到它身上。
-   *   **只有"明确点选"才缩放**（左栏/右栏/AI 推荐卡）；点画布、回总览、收展开都不缩放。
+   * ══ 聚焦的唯一出口（左栏 / 右栏 / 3D 画布 / AI 推荐卡 全部走这里）══
+   * 一次做完四件事：左栏导航到位、右栏渲染介绍、三维高亮、镜头缓动缩放。
+   *
+   * ★ 「镜头要不要跟」**不是参数、是规则**：
+   *     next 非空 → 一定缓动缩放到它（focusCurrent）；
+   *     next 为空 → 不动镜头（回总览的镜头由 goHome() 自己 reframe）。
+   *   以前靠一个 `withCamera` 布尔在调用点逐个传，结果"点画布不缩放、点左栏缩放"
+   *   变成两套语义；现在把判据收进这里，任何入口都自动一致。
    */
-  function setFocus(next: Focus, withCamera = true): void {
-    // 短路：同一个**知识点**再点一次什么都不做（不重放三级屏的展开动画）
-    if (next && focus && next.kind === 'node' && focus.kind === 'node' && next.id === focus.id && open && !askOpen) return
+  function setFocus(next: Focus): void {
+    // ★ 短路只省"面板动画"，不省"镜头"：同一个知识点、且那一栏已经看得见时，
+    //   不重放三级屏的展开动画，但镜头**仍然重新缓动到它**
+    //   （用户要求：任何一次点节点都要执行自动缩放 —— 转完视角想回到这个点，
+    //     再点一次就应该回中，而不是毫无反应）。
+    //   ⚠ 判据用 sideVisible() 而不是 `open`：竖屏是互斥抽屉，open 不代表看得见。
+    const same = !!next && !!focus && next.kind === 'node' && focus.kind === 'node' && next.id === focus.id && sideVisible() && !askOpen
+    if (same) {
+      focusCurrent()
+      return
+    }
     focus = next
     roles = next && next.kind === 'node' ? rolesOf(g, next.id, NODE_COURSES, COURSE_MEMBERS) : null
 
@@ -220,7 +234,9 @@ export function createSidebar(g: Graph, view: View, onFocusChanged: () => void):
     //   （唯一例外：直接点**3D 画布上的节点**，那条走 nodeFromCanvas()，会自动打开详情抽屉）
     if (next) open = true
     applyLayout()
-    if (next && withCamera) focusCurrent()
+    // ★ 先落布局再动镜头：focusCurrent() 要按"抽屉已经出来"的自由带算距离，
+    //   顺序反了会按旧画幅算，缓动到位后还会偏。
+    if (next) focusCurrent()
     onFocusChanged()
   }
 
@@ -258,7 +274,7 @@ export function createSidebar(g: Graph, view: View, onFocusChanged: () => void):
    *   （reframe(false) = 缓入缓出到全览；reframe() 是瞬时版，别用在这里，会硬跳）
    */
   function goHome(): void {
-    setFocus(null, false)
+    setFocus(null) // next 为空 ⇒ setFocus 不碰镜头
     view.reframe(false)
   }
 
@@ -333,18 +349,18 @@ export function createSidebar(g: Graph, view: View, onFocusChanged: () => void):
   PORTRAIT_MQ.addEventListener('change', onPortraitChange)
 
   /**
-   * 3D 画布上点了节点：聚焦它（不缩放镜头），并打开详情。
-   * ★ 竖屏**自动切到最右侧的详情抽屉**（用户要求）：在手机/竖屏里点节点，
-   *   本意就是"我要读这个知识点的内容"，让用户再点一次底部第三个钮是多余的一步。
-   *   注意只看"点画布"这一条路径 —— 在左栏「知识架构」里点条目仍然**不自动切抽屉**
-   *   （那是之前明确要求的：切换权归用户）。
+   * 3D 画布上点了节点：与左栏/右栏点条目**完全同一套语义** ——
+   *   setFocus() 负责聚焦 + 镜头缓动缩放（判据在 setFocus 里，这里不传任何开关）；
+   *   本函数只多做一件画布特有的事：竖屏下自动切到最右侧的详情抽屉
+   *   （手机里点节点，本意就是"我要读这个知识点的内容"）。
+   *   ⚠ 在左栏「知识架构」里点条目仍然**不自动切抽屉**（切换权归用户，之前明确要求）。
    */
   function nodeFromCanvas(i: number): void {
     if (askOpen) setAsk(false)
     // 先改 side 再 setFocus：setFocus 对"同一个知识点再点一次"有短路，
     // 短路时不调 applyLayout，所以这里得自己补一次（幂等，重复调用无害）。
     if (portrait) side = 'r'
-    setFocus({ kind: 'node', id: i }, false)
+    setFocus({ kind: 'node', id: i })
     if (portrait) {
       applyLayout()
       onFocusChanged()
@@ -579,7 +595,7 @@ export function createSidebar(g: Graph, view: View, onFocusChanged: () => void):
   document.getElementById('railR')?.addEventListener('click', () => blank())
 
   // ══ 8. 启动：两侧都打开 + 右栏品牌介绍 ═════════════════════════════════
-  setFocus(null, false)
+  setFocus(null) // 初始化不缩放（镜头保持全览）
 
   return {
     get mode() {
