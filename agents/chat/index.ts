@@ -23,8 +23,9 @@ const logger = createLogger('aiclass-chat')
  */
 const DEFAULT_MODEL = 'zai/glm-4-flash-250414'
 
-/** 给用户看的唯一一句错误文案（细节只进日志，不回给前端） */
-const FAIL_TEXT = 'AI 暂时不可用，请稍后再试。'
+/** 给用户看的唯一一句错误文案（细节只进日志，不回给前端）
+ *  ⚠ 与前端 src/sidebar.ts / src/ask.ts 的两处保持同一句。 */
+const FAIL_TEXT = 'AI 功能正在接入中'
 
 /** 保留最近多少轮消息（user+assistant） */
 const MAX_HISTORY = 20

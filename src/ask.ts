@@ -227,8 +227,9 @@ export function createAsk(hooks: AskHooks): Ask {
     failAnswer(msg): void {
       document.getElementById('askThink')?.remove()
       const box = scroll.querySelector<HTMLElement>('.askA--stream')
-      // ⚠ 文案只有一种（与 sidebar 的失败分支一致）：对用户不暴露 HTTP / 网关 / 上游原因
-      if (box) box.textContent = msg ?? '😵 AI 暂时不可用，请稍后再试。'
+      // ⚠ 文案只有一种（与 sidebar 的失败分支、agents/chat 的 FAIL_TEXT 一致）：
+      //   对用户不暴露 HTTP / 网关 / 上游原因
+      if (box) box.textContent = msg ?? '😵 AI 功能正在接入中'
       scroll.scrollTop = scroll.scrollHeight
     },
     reset(): void {

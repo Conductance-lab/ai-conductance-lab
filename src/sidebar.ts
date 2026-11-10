@@ -614,9 +614,9 @@ export function createSidebar(g: Graph, view: View): Sidebar {
     } catch (err) {
       if ((err as any)?.name !== 'AbortError') {
         // ★ 对用户只给**一句话**（用户要求：不要暴露网关 / HTTP / 上游的复杂原因）；
-        //   具体成因仍然打到控制台，方便自己排查。
+        //   具体成因仍然打到控制台，方便自己排查。文案与 agents/chat 的 FAIL_TEXT 保持一致。
         console.warn('[ask] 失败：', (err as any)?.message || err)
-        ask.failAnswer('😵 AI 暂时不可用，请稍后再试。')
+        ask.failAnswer('😵 AI 功能正在接入中')
       }
     } finally {
       ask.setBusy(false)
