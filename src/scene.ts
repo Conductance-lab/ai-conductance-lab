@@ -255,6 +255,14 @@ const FOCUS_SINGLE_FACTOR = 0.35
 const IDLE_MS = 5000
 const ORBIT_SPEED = 0.6
 /**
+ * ★ 大地圆盘的「地平线淡出」阈值（正弦值的上下界，见 updateGroundFade）。
+ *   sinEle = 相机高出地平面的高度 / 相机到盘心的距离 —— 它在 0 时就等于“相机正趴在地平线上”。
+ *   ⚠ 别把 HI 设大：默认机位本身就很矮（俯角只有 ~10°，sin ≈ 0.18），
+ *     阈值一高，正常视角下那片地面就一直是半透明的。
+ */
+const GROUND_FADE_HI = 0.12 // 高于它：完全不透明
+const GROUND_FADE_LO = 0.02 // 低于它（含镜头钻到地下）：完全透明
+/**
  * 自转的"油门"渐变时长（秒）。
  * ⚠ 为什么需要它：自转是**恒角速度**，而聚焦/全览是**缓入缓出**（首尾速度为 0）。
  *   两者直接接在一起，速度是阶跃的 —— 缓动刚停就立刻 3.6°/s 开转，看着就是一下抖。
@@ -350,6 +358,8 @@ export class View {
   /** 地面圆盘的半径与高度（星辰模式解"要多高才看不见树"要用，见 solveStarRise） */
   private groundR = 0
   private groundY = 0
+  /** 大地圆盘当前的地平线淡出系数 0..1（每帧由 updateGroundFade 写） */
+  private groundFade = 1
   /** 底盘外沿半径 / 内径 / 高度 / 第 0 扇区起始角（buildDecor 写入） */
   private deckR = 0
   private deckRIn = 0
@@ -2157,7 +2167,7 @@ export class View {
     ;(this.nodeMesh.material as THREE.Material).opacity = tree
     this.nodeMesh.visible = tree > 0.001
     this.lineMat.opacity = tree
-    if (this.groundMat) this.groundMat.opacity = m
+    if (this.groundMat) this.groundMat.opacity = m * this.groundFade
     for (const s of this.starLayers) (s.pts.material as THREE.PointsMaterial).opacity = this.introStars
     this.layoutDeck() // 底盘形状 + 方向文字（applyDeck 里按 introMix 算不透明度）
   }
@@ -2195,6 +2205,7 @@ export class View {
     const dt = this.frameAt ? Math.min(0.1, (now - this.frameAt) / 1000) : 0
     this.frameAt = now
     this.applyIntroTween(now)
+    this.updateGroundFade()
     if (this.introOn) {
       // 开屏：相机钉死（不自转 / 不缩放 / 不缓动），只保留画面平移（开屏锚点恒为 0）
       this.applyPan()
@@ -2211,6 +2222,30 @@ export class View {
     this.applyDampedPan()
     this.applyPan()
     this.renderer.render(this.scene, this.camera)
+  }
+
+  /**
+   * ★ 大地圆盘的「地平线淡出」（用户要求）。
+   *
+   * 为什么需要：地面是一片 `CircleGeometry`（单面，法线朝上）。镜头一旦压到地平面以下，
+   * 背面剔除就会让它**整块瞬间消失** —— 这就是“镜头移到地下，那圈灰蒙蒙的渐变突然没了”。
+   * 硬切很难看，而且切在半空中更难看。
+   *
+   * 做法：按相机俯角连续地给一个 0..1 的系数 —— 接近地平线就淡出，钻到地下就是 0。
+   *   sinEle = 相机高出地平面的高度 / 相机到盘心的距离（0 = 正趴在地平线上）
+   *   在 [LO, HI] 之间用 smoothstep（两端斜率为 0）过渡，所以淡出很“缓”。
+   * 这样“消失”变成“渐渐褪去”，背面剔除那一下发生在已经完全透明之后，看不出来。
+   * ⚠ 它只乘在 opacity 上，量级由 intro 的 m（开屏展开）再乘一次。
+   */
+  private updateGroundFade(): void {
+    if (!this.groundMat) return
+    const cam = this.camera.position
+    const dy = cam.y - this.groundY
+    const r = Math.hypot(cam.x, dy, cam.z) || 1
+    const sinEle = dy / r
+    const t = Math.max(0, Math.min(1, (sinEle - GROUND_FADE_LO) / (GROUND_FADE_HI - GROUND_FADE_LO)))
+    this.groundFade = t * t * (3 - 2 * t)
+    this.groundMat.opacity = this.introMix * this.groundFade
   }
 
   /**
