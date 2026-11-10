@@ -119,19 +119,58 @@ canvas.addEventListener('pointermove', e => {
 let downX = 0
 let downY = 0
 let downBtn = -1
+let downType = ''
 canvas.addEventListener('pointerdown', e => {
   downX = e.clientX
   downY = e.clientY
   downBtn = e.button
+  downType = e.pointerType
 })
+
+/**
+ * ★ 触屏双击放大（view.doubleTapZoom）：
+ *   双击在浏览器里就是两次 click，所以「点空白 = 收起面板」必须**延后 250ms** 再执行，
+ *   给第二下留出时间；一旦第二下落下来就撤销那次收起、改成缩放。
+ *   鼠标不需要这个延迟 —— 它没有双击手势需求，保持即时响应。
+ */
+let blankTimer: number | null = null
+let lastTapT = 0
+let lastTapX = 0
+let lastTapY = 0
+const cancelBlank = () => {
+  if (blankTimer !== null) {
+    clearTimeout(blankTimer)
+    blankTimer = null
+  }
+}
 
 canvas.addEventListener('click', e => {
   if (downBtn !== 0) return
   if (Math.hypot(e.clientX - downX, e.clientY - downY) > 5) return // 拖动不算单击
   // ★ 穿透灰色节点：点到灰点等于点到空白
   const i = view.pick(e.clientX, e.clientY, true)
-  if (i >= 0) return sb.nodeFromCanvas(i)
-  sb.blank()
+  if (i >= 0) {
+    cancelBlank() // 点到节点：不管上一拍是不是“半次双击”，都不再收起面板
+    return sb.nodeFromCanvas(i)
+  }
+  // ── 空白处 ──
+  if (downType !== 'touch') return sb.blank()
+  const now = performance.now()
+  const near = Math.hypot(e.clientX - lastTapX, e.clientY - lastTapY) < 30
+  lastTapX = e.clientX
+  lastTapY = e.clientY
+  if (now - lastTapT < 320 && near) {
+    lastTapT = 0 // 双击成立：不再等第三下
+    cancelBlank()
+    view.doubleTapZoom()
+    return
+  }
+  lastTapT = now
+  cancelBlank()
+  blankTimer = window.setTimeout(() => {
+    blankTimer = null
+    sb.blank()
+  }, 250)
 })
 
 window.addEventListener('keydown', e => {

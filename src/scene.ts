@@ -203,10 +203,13 @@ const DEPTH_SOLID_MIN = 0.5
 //     ⇒ 别为"竖滑中途转横滑"写补偿逻辑 —— 数据根本拿不到。
 //
 // 四、触摸屏（pointer 事件，与 wheel 无关）
-//   · 单指旋转、双指拖动平移 由 OrbitControls 负责（TOUCH.TWO = DOLLY_PAN；
-//     `enableZoom=false` 只挡掉了它自己的 3D 缩放，平移仍在）。
-//   · 两指捏合缩放由我们自己实现（touchPts / pinchPrev）：**触点数变化时只重算基准、
-//     不施加缩放**，否则加第 3 指或抬掉基准指会瞬间跳变。
+//   · 单指旋转：交给 OrbitControls（TOUCH.ONE = ROTATE）。
+//   · 双指：**全部由我们自己处理**（落下时临时把 controls.enablePan 关掉，避开它自带 TOUCH.TWO）：
+//       间距变化        → 捏合缩放
+//       重心竖直拖动    → 拖拽缩放（手指向上 = 放大）
+//       重心水平拖动    → 平移
+//     竖直方向只做缩放，不会再“一边缩放一边上下跑”。
+//   · 双击：放大一档；已在近景（≤ 全览距离的一半）则回全览 —— 可逆循环。
 //   · 触摸没有 hover：main.ts 里 `pointerType !== 'mouse'` 时不弹 tooltip。
 //   · 页面滚动/双击放大 由 OrbitControls 设的 `touch-action: none` 挡住。
 //   · ⚠ 测试陷阱：合成 `PointerEvent` 的 pointerId 不是"活动指针"，OrbitControls 的
@@ -233,6 +236,10 @@ const ZOOM_PER_PX_MOUSE = 0.0005 // 滚轮缩放：100px → 5%
 const ZOOM_PER_PX_CTRL = 0.0002 // Ctrl+滚轮 / 捏合里的"一整格"：100px → 2%
 const ZOOM_PER_PX_PAD = 0.004 // 捏合小步长：5px → 2%
 const CTRL_NOTCH_PX = 80 // 上面两档只看步长：|Δy| ≥ 它 = 一整格
+/** 触屏双指竖直拖拽的缩放灵敏度：向上拖 100px 约放大到 1/0.7 ≈ 1.43 倍 */
+const ZOOM_PER_PX_TOUCH = 0.003
+/** 双击放大一档的倍率（距离 ×它，< 1 = 靠近）：0.55 ≈ 放大 1.8 倍 */
+const DOUBLE_TAP_ZOOM = 0.55
 // 平移阻尼：与 OrbitControls 的 dampingFactor 共用同一个值
 const PAN_DAMP = 0.08
 // 无关的线：同为默认线的约 60%，看得出"退到后面"，又不会断成一片黑
@@ -290,10 +297,12 @@ export class View {
   private readonly panPending = new THREE.Vector3()
   /** 滚轮映射：默认 zoom（一律缩放）；`?wheel=pan` 或 `__tree.view.wheelMode=` 可改成平移 */
   private wheelMode: WheelMode = 'zoom'
-  /** 触摸屏触点：pointerId → 最新位置（两指捏合缩放用；双指平移交给 OrbitControls） */
+  /** 触摸屏触点：pointerId → 最新位置（捏合缩放 / 双指拖拽缩放平移都用它） */
   private readonly touchPts = new Map<number, { x: number; y: number }>()
   /** 上一次测到的两指间距（0 = 不足两指） */
   private pinchPrev = 0
+  /** 上一次两指重心的位置（双指拖拽用：竖直分量→缩放、水平分量→平移） */
+  private readonly centroidPrev = { x: 0, y: 0 }
   /**
    * 侧栏感知的取景锚点（见 setFrameAnchor）：
    *   offsetX/Y = "视觉中心"相对画布中心的偏移（CSS 像素，正 = 右 / 下）
@@ -2282,10 +2291,12 @@ export class View {
   /**
    * 滚轮/双指滑动、Shift+拖 的平移：累加到 panPending，由 applyDampedPan 每帧阻尼消耗
    * （与 OrbitControls 给旋转/平移的 dampingFactor 同一套手感）。
+   * ⚠ 只看 `enabled`，**不看 `enablePan`**：双指手势期间会把 `enablePan` 关掉（为了不让
+   * OrbitControls 的 TOUCH.TWO 再叠一层平移），而那时的水平平移正是走这里。
    */
   private panByPixels(dx: number, dy: number) {
     const c = this.controls
-    if (!c.enabled || !c.enablePan) return
+    if (!c.enabled) return
     const el = this.renderer.domElement
     const dist = this.camera.position.distanceTo(c.target)
     // 屏幕像素 → 世界单位：视口高度对应的世界高度 = 2·dist·tan(fov/2)
@@ -2349,9 +2360,11 @@ export class View {
 
   /**
    * 触摸屏（路线见文件上方「输入与交互」第四条）。
-   * OrbitControls 已负责**单指旋转**与**双指拖动平移**
-   *（它内部 `TOUCH.TWO = DOLLY_PAN`，`enableZoom=false` 只挡掉它自己的 3D 缩放，平移仍在），
-   * 这里只补它被挡掉的那一条：**两指捏合缩放**（指针事件自带两指坐标）。
+   * OrbitControls 只负责**单指旋转**；两指的一切都归这里（因为要同时做两件事：
+   *   · 间距变化 → 捏合缩放；
+   *   · 重心竖直拖 → 拖拽缩放（用户要求 2026-11）；重心水平拖 → 平移。
+   * 所以两指落下时临时把 `enablePan` 关掉，否则 OrbitControls 会用自己的 TOUCH.TWO=PAN
+   * 再叠一层平移，竖直方向就会“一边缩放一边上下跑”。
    * ⚠ 测试用合成 PointerEvent 时要先屏蔽 setPointerCapture（否则会中断 OrbitControls 的手势）。
    */
   private onGestureDown(e: PointerEvent) {
@@ -2363,13 +2376,25 @@ export class View {
     this.touchPts.set(e.pointerId, { x: e.clientX, y: e.clientY })
     // 触屏：摸到画布就算"在看东西"，空闲计时归零
     this.onUserInput()
-    // 触点数变了 → 只重算基准间距，**不施加缩放**，否则换指/加减指瞬间会跳一下
+    // 触点数变了 → 只重算基准，**不施加缩放/平移**，否则换指/加减指瞬间会跳一下
     this.pinchPrev = this.pinchDistance()
+    this.syncGestureBase()
     // 合成事件（测试）没有真实 pointer，setPointerCapture 会抛；真实触摸不会
     try {
       this.renderer.domElement.setPointerCapture(e.pointerId)
     } catch {
       /* ignore */
+    }
+  }
+
+  /** 两指以上的手势期间，平移由我们自己算（见 onGestureMove），先把 OrbitControls 的 TOUCH.TWO 让开 */
+  private syncGestureBase(): void {
+    const two = this.touchPts.size >= 2
+    this.controls.enablePan = !two
+    if (two) {
+      const c = this.centroid()
+      this.centroidPrev.x = c.x
+      this.centroidPrev.y = c.y
     }
   }
 
@@ -2379,16 +2404,37 @@ export class View {
     if (!p) return
     p.x = e.clientX
     p.y = e.clientY
-    const d = this.pinchDistance()
-    if (d > 0) {
-      // 撑开 → 比例 <1 → 距离变小 = 放大；首次（基准为 0）只记基准不缩放
-      if (this.pinchPrev > 0) this.zoomBy(this.pinchPrev / d)
+
+    // ── 双指：捏合 + 拖拽（竖直→缩放，水平→平移）──
+    if (this.touchPts.size >= 2) {
+      const d = this.pinchDistance()
+      const c = this.centroid()
+      const dx = c.x - this.centroidPrev.x
+      const dy = c.y - this.centroidPrev.y
+      let f = 1
+      // ① 间距变化 → 捏合缩放（撑开 = 放大）
+      if (d > 0 && this.pinchPrev > 0) f *= this.pinchPrev / d
+      // ② 重心竖直拖 → 拖拽缩放（手指向上 = 放大）；水平分量不参与缩放
+      f *= 1 + dy * ZOOM_PER_PX_TOUCH
+      if (f !== 1 && Number.isFinite(f)) this.zoomBy(f)
+      // ③ 重心水平拖 → 平移（竖直方向留给缩放，所以只喂 x）。
+      //   取负号：与 OrbitControls 的 panLeft 同向 —— 内容跟着手指走（手右移，画面右移）。
+      if (dx) this.panByPixels(-dx, 0)
       this.pinchPrev = d
+      this.centroidPrev.x = c.x
+      this.centroidPrev.y = c.y
+      return
     }
+
+    // ── 单指：什么都不做（旋转交给 OrbitControls）──
+    this.pinchPrev = this.pinchDistance()
   }
 
   private onGestureUp(e: PointerEvent) {
-    if (this.touchPts.delete(e.pointerId)) this.pinchPrev = this.pinchDistance()
+    if (this.touchPts.delete(e.pointerId)) {
+      this.pinchPrev = this.pinchDistance()
+      this.syncGestureBase() // 少于两指 → 把平移权交回 OrbitControls
+    }
   }
 
   /** 最早两个触点的间距（不足两指 = 0）；Map 保持插入顺序，所以换指也稳定 */
@@ -2399,5 +2445,32 @@ export class View {
     const b = it.next()
     if (b.done) return 0
     return Math.hypot(a.value.x - b.value.x, a.value.y - b.value.y)
+  }
+
+  /** 最早两个触点的重心（不足两指 = 0,0） */
+  private centroid(): { x: number; y: number } {
+    const it = this.touchPts.values()
+    const a = it.next()
+    if (a.done) return { x: 0, y: 0 }
+    const b = it.next()
+    if (b.done) return { x: a.value.x, y: a.value.y }
+    return { x: (a.value.x + b.value.x) / 2, y: (a.value.y + b.value.y) / 2 }
+  }
+
+  /**
+   * ★ 双击放大 / 还原（触屏，用户要求 2026-11）。
+   * 直接落到全览距离的一半以下就不再继续放大 —— 再双击一次回全览，
+   * 这样"放大 → 还原"成一个可逆的循环，不需要用户自己缩回去。
+   */
+  doubleTapZoom(): void {
+    if (!this.controls.enabled) return
+    // 与滚轮一致：一动手就放弃程序化聚焦，空闲计时归零
+    this.cancelFocus()
+    // 与滚轮/手势一致：双击也算"用户自己在构图"，空闲自动取景不要马上把画幅拉回去
+    this.onUserInput()
+    const cur = this.camera.position.distanceTo(this.controls.target)
+    const fit = this.frameDist || cur
+    if (cur <= fit * 0.5) this.reframe(false)
+    else this.zoomBy(DOUBLE_TAP_ZOOM)
   }
 }
