@@ -71,6 +71,12 @@ body.is-portrait #hudBody {
   overflow: clip; /* 内容不能溢出圆角；clip 也不会变成滚动容器 */
   /* 收起态：整块沉到屏幕下方（用 bottom 升降，见铁律③） */
   bottom: calc(0px - var(--drawer-h) - 24px);
+  /* ⚠⚠ 这两行是必需的：横屏那套 `#hudBody` / `#panelBody` 的基础规则会把元素
+     `transform: translateX(±100%±48px)` 且 `opacity: 0`（那是横屏的“滑出屏幕并淡出”），
+     而竖屏的收起态**只能靠 bottom + visibility**。若不在竖屏里显式压掉，
+     收起的一瞬 opacity 会直接变 0（而它不能参与过渡 —— 见铁律②）→ 看起来就是“直接消失”。 */
+  transform: none;
+  opacity: 1;
   visibility: hidden;
   pointer-events: none;
   /* ⚠ 这里**绝对不能写 will-change**（踩过两次）：`will-change: transform` 会让本元素成为
@@ -84,6 +90,8 @@ body.is-portrait #hudBody {
 body.is-portrait.is-left #panelBody,
 body.is-portrait.is-right #hudBody {
   bottom: var(--drawer-bottom);
+  transform: none;
+  opacity: 1;
   visibility: visible;
   pointer-events: auto;
   transition:
