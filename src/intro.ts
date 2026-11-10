@@ -23,6 +23,7 @@ import {
 } from './data'
 import { R_COURSE, R_DOWN, R_RELATED, R_SELF, R_UP, rolesOf, type Graph } from './graph'
 import { esc } from './text'
+import { paintFavicon } from './favicon'
 
 /** 当前聚焦：null = 什么都没选（总览） */
 export type Focus = { kind: 'disc' | 'course' | 'node'; id: number } | null
@@ -460,6 +461,8 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
       )
       root.style.setProperty('--rail-a', colors[0] ?? '#5eead4')
       root.style.setProperty('--rail-b', colors[Math.floor(n / 2)] ?? '#a78bfa')
+      // ★ 站点图标也用这一组颜色现画（顺序与页面里的环**同源**，不可能漂）
+      paintFavicon(colors)
     },
   }
 }
