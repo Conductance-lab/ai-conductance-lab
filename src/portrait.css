@@ -52,7 +52,10 @@ body.is-portrait #hudBody {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  will-change: transform, opacity;
+  /* ⚠ 这里**绝对不能写 will-change**（踩过）：`will-change: transform` 会让本元素成为
+     **backdrop root**，于是里面 #intro 的 `backdrop-filter: blur(10px)` 采不到身后的画面 ——
+     竖屏详情卡立刻变成纯色不透明，磨砂毛玻璃没了（横屏正常，因为那里没有 will-change）。
+     单靠 `transform` 动画不会造成这个问题（transform 只建 containing block，不建 backdrop root）。 */
   transition:
     transform .34s cubic-bezier(.33, 1, .68, 1),
     opacity .22s ease,
