@@ -482,6 +482,13 @@ export function createSidebar(g: Graph, view: View): Sidebar {
   let chatAbort: AbortController | null = null
 
   /**
+   * ★ 内测开关（用户 2026-11-11）：true = 站内 AI **不发请求**，输入后直接给一句提示。
+   *   接回真接口时把它改成 false 即可 —— 下面的流式代码一行都不用动。
+   */
+  const AI_INTERNAL_TEST = true
+  const AI_INTERNAL_TEST_TEXT = '功能内测使用中，敬请期待'
+
+  /**
    * 当前聚焦对象 → 给模型的 pageContext（纯文本，几百字以内）。
    * 只交代"是什么、在哪一层、和谁有关"，不把整棵树塞进去。
    */
@@ -553,6 +560,12 @@ export function createSidebar(g: Graph, view: View): Sidebar {
    */
   async function askSend(text: string): Promise<void> {
     ask.beginAnswer(text)
+    // ★ 内测期：不发请求，直接把这句写进回答区（见上面的 AI_INTERNAL_TEST）
+    if (AI_INTERNAL_TEST) {
+      ask.appendAnswer(AI_INTERNAL_TEST_TEXT)
+      ask.endAnswer()
+      return
+    }
     ask.setBusy(true)
     chatAbort = new AbortController()
     try {
