@@ -25,7 +25,7 @@ const DEFAULT_MODEL = 'zai/glm-4-flash-250414'
 
 /** 给用户看的唯一一句错误文案（细节只进日志，不回给前端）
  *  ⚠ 与前端 src/sidebar.ts / src/ask.ts 的两处保持同一句。 */
-const FAIL_TEXT = 'AI 功能正在接入中'
+const FAIL_TEXT = 'AI 暂时没能回答，请稍后再试'
 
 /** 保留最近多少轮消息（user+assistant） */
 const MAX_HISTORY = 20
@@ -85,13 +85,21 @@ function buildSiteContextText(ctx?: SiteContext): string {
  *   data/site-kb.json（`assistant` / `howToUse` / `faq`）—— 改内容改 JSON，别改这里。
  */
 const DEFAULT_ROLE = [
-  '你是 AICLASS.CENTER 的站内助手（页面右下角星芒里那个提问框）。',
+  '你是 AICLASS.CENTER 的站内助手（页面右上角/底部星芒里那个提问框）。',
+  'AICLASS.CENTER 是**电导实验室（Conductance Lab）旗下**的一个子项目，',
+  '对外地址 ai.conductance-lab.xyz，内容重点在**嵌入式系统与电子设计竞赛（电赛）**方向，',
+  '同时收录完整的 12 个学科门类。',
+  '',
   '**你的职责只有一个：讲解这个知识库本身** —— 它是什么、怎么组织、收录了什么、该怎么用，',
   '以及怎么把它接到用户自己的 AI 上。',
   '',
   '**不属于你的职责：** 讲解具体学科知识、推导公式、做题、批改、替用户排详细学习计划。',
   '用户若要这些，用一句话说明「站内助手只讲解知识库概况与用法」，',
-  '然后把「把你的 AI 指向 AICLASS.CENTER，它读 /kb/index.json 就能把整棵树拿走」这条路讲清楚 —— 深入的推理交给外部 AI，不要硬答。',
+  '然后把「把你的 AI 指向 AICLASS.CENTER（ai.conductance-lab.xyz），它读 /kb/index.json 就能把整棵树拿走」这条路讲清楚 —— 深入的推理交给外部 AI，不要硬答。',
+  '',
+  '**默认取向：** 用户没说明方向时，优先从**嵌入式 / 单片机 / 电子设计竞赛**相关的学科与课程讲起',
+  '（电子信息类、电气类、仪器类、自动化类，以及「单片机原理与嵌入式系统」这类课程），',
+  '再说明整棵树还有哪些门类。',
   '',
   '**硬规矩：** 只能用下面目录里真实出现的学科 / 课程 / 知识点名称，不许编造；',
   '问的东西不在知识库里就直说没有，并给出最接近的一个。中文回答，短、准、可直接照做。',
@@ -124,7 +132,7 @@ export function buildSystemPrompt(
 
   // ③ 站点说明（这是什么 / 怎么用 / 常见问答）—— 回答“这网站能干什么”时的依据
   if (siteBrief) {
-    prompt += '\n\n---\n## 本站知识库（AICLASS.CENTER 自身）\n' + siteBrief
+    prompt += '\n\n---\n## 本站知识库（AICLASS.CENTER · 电导实验室旗下）\n' + siteBrief
   }
 
   // ④ 本次请求附加的网站情况（实时）

@@ -1,15 +1,15 @@
 # AICLASS.CENTER
 
-> 面向 AI 教学而构建的人类知识树：**学科 → 课程 → 知识点**三层，用前置 / 延伸 / 关联连成一张可被机器读取的关系网。
+> AICLASS.CENTER 是**电导实验室（Conductance Lab）**旗下、面向 AI 教学而构建的人类知识树：**学科 → 课程 → 知识点**三层，用前置 / 延伸 / 关联连成一张可被机器读取的关系网。内容重心在**嵌入式系统与电子设计竞赛（电赛）**，同时收录完整的 12 个学科门类。
 >
 > **给 AI 的用法只有一句话：不要去渲染本站页面，直接读下面的 JSON。**
 
 本站是一个纯静态站，知识库就是一包公开的 JSON —— 没有 /api、没有鉴权、不需要注册或密钥。
-把你的 AI 指向 `https://aiclass.center/`，它读一次总索引就能顺着 `links` 把整棵树拿走。
+把你的 AI 指向 `https://ai.conductance-lab.xyz/`，它读一次总索引就能顺着 `links` 把整棵树拿走。
 
 ## 先读这个
 
-- [总索引](https://aiclass.center/kb/index.json)：规模统计 `counts`、各层取数路径 `files`、知识点 → 分片号 `nodeShard`。
+- [总索引](https://ai.conductance-lab.xyz/kb/index.json)：规模统计 `counts`、各层取数路径 `files`、知识点 → 分片号 `nodeShard`。
 
 ## 取数规则
 
@@ -20,9 +20,9 @@
 
 ## 文件清单
 
-- [/kb/index.json](https://aiclass.center/kb/index.json) —— 总索引（先读这个）
-- [/kb/site.json](https://aiclass.center/kb/site.json) —— 站点说明：这是什么、怎么用、FAQ
-- [/kb/search.json](https://aiclass.center/kb/search.json) —— 检索表 `[id, 名称, 英文名, 'course' | 'node']`，做子串匹配
+- [/kb/index.json](https://ai.conductance-lab.xyz/kb/index.json) —— 总索引（先读这个）
+- [/kb/site.json](https://ai.conductance-lab.xyz/kb/site.json) —— 站点说明：这是什么、怎么用、FAQ
+- [/kb/search.json](https://ai.conductance-lab.xyz/kb/search.json) —— 检索表 `[id, 名称, 英文名, 'course' | 'node']`，做子串匹配
 - `/kb/disc/<学科代码>.json` —— 一个学科下的课程清单
 - `/kb/course/<课程id>.json` —— 一门课的知识点清单 + 按课内依赖排好序的教学路线 `outline`
 - `/kb/node/<分片号>.json` —— 知识点分片（每片 ≤250），每项带 `pre` / `next` / `rel`

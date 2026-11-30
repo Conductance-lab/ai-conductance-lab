@@ -265,10 +265,9 @@ body.is-portrait #dockStar {
 /* ── ④ 竖屏下退场的横屏控件 ── */
 body.is-portrait .rail { opacity: 0; visibility: hidden; pointer-events: none; }
 body.is-portrait #searchTop { opacity: 0; visibility: hidden; pointer-events: none; transform: scale(.6); }
-/* 机构署名挪到右上角（原来在底部正中，竖屏被 dock 占着）。
-   ★ 只占右边那一小块，所以拆成**上下两行**（“北京电导星隅” / “科技发展中心”）：
-     一行挤在右上角太窄，折行的位置由 index.html 里那个 .hintBr 的 display 决定，
-     不依赖宽度/max-width 撑不撑得下 —— 窄屏宽屏都稳定是两行。 */
+/* 落款 LOGO 挪到右上角（原来在底部正中，竖屏被 dock 占着）。
+   ★ 竖屏只剩右边那一小块，所以给大一点的固定高度（宽度按 4.43:1 自动算），
+     宽屏窄屏都一样，不靠 max-width 撑着。 */
 body.is-portrait #hint {
   left: auto;
   right: 16px;
@@ -279,7 +278,7 @@ body.is-portrait #hint {
   text-align: right;
   white-space: nowrap;
 }
-body.is-portrait #hint .hintBr { display: block; }
+body.is-portrait #hint .hintLogo { height: 24px; opacity: 0.85; }
 
 /* ── ⑤ 星辰模式：提问条就**在底部栏那个位置上横向展开**（不再另起一个高度）──
    收起态：一个 --dock-h 见方的圆（不可见，只作为动画起点）；

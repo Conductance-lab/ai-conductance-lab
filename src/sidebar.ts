@@ -61,6 +61,11 @@ export type Sidebar = {
   nodeFromCanvas(i: number): void
   /** 画布空白 / Esc：两侧一起收 / 一起开（内容与 focus 全保留） */
   blank(): void
+  /**
+   * 外部指定聚焦 —— 与左栏点选、右栏点条目走**同一条**路径（setFocus）：
+   * 首屏默认落点、将来的深链接都用它，不要再另写一套。
+   */
+  focus(next: Focus): void
   /** 星辰模式开合（右上角 AI 星芒） */
   toggleAsk(): void
   /**
@@ -482,10 +487,10 @@ export function createSidebar(g: Graph, view: View): Sidebar {
   let chatAbort: AbortController | null = null
 
   /**
-   * ★ 内测开关（用户 2026-11-11）：true = 站内 AI **不发请求**，输入后直接给一句提示。
-   *   接回真接口时把它改成 false 即可 —— 下面的流式代码一行都不用动。
+   * ★ 内测开关：false = 走真实 `/chat`（EdgeOne AI Agent 的 SSE 流）。
+   *   临时想让站内 AI 只回一句提示时，把它置 true 即可（下面的流式代码一行都不用动）。
    */
-  const AI_INTERNAL_TEST = true
+  const AI_INTERNAL_TEST = false
   const AI_INTERNAL_TEST_TEXT = '功能内测使用中，敬请期待'
 
   /**
@@ -629,7 +634,7 @@ export function createSidebar(g: Graph, view: View): Sidebar {
         // ★ 对用户只给**一句话**（用户要求：不要暴露网关 / HTTP / 上游的复杂原因）；
         //   具体成因仍然打到控制台，方便自己排查。文案与 agents/chat 的 FAIL_TEXT 保持一致。
         console.warn('[ask] 失败：', (err as any)?.message || err)
-        ask.failAnswer('😵 AI 功能正在接入中')
+        ask.failAnswer('😵 AI 暂时没能回答，请稍后再试')
       }
     } finally {
       ask.setBusy(false)
@@ -664,6 +669,7 @@ export function createSidebar(g: Graph, view: View): Sidebar {
     },
     nodeFromCanvas,
     blank,
+    focus: next => setFocus(next),
     toggleAsk: () => setAsk(!askOpen),
     anchor,
     state: () => ({ open, focus, askOpen, mode, modeId, portrait, side, bodyClass: document.body.className }),

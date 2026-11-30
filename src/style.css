@@ -556,11 +556,19 @@ body.is-right #railR .chev { transform: rotate(180deg); } /* 右栏展开 → �
   font-size: 10.5px;
   letter-spacing: 0.06em;
   color: #6f8199;
-  /* 现在是一行机构名（不再是需要折行的操作提示）：单行不折，宽度只做兜底 */
+  /* 现在是一张**白字透明底的 LOGO 图片**（机构署名），不再是文字 */
   white-space: nowrap;
   max-width: calc(100vw - 32px);
   text-align: center;
   line-height: 1.6;
+}
+/* LOGO：高度固定、宽度按比例（图是 1729×390，≈4.43:1）
+   白字透明底，在深色画布上直接可见；略降不透明度，别抢画面主次。 */
+#hint .hintLogo {
+  display: block;
+  height: 18px;
+  width: auto;
+  opacity: 0.78;
 }
 /* 左栏收起：只剩右边那一块，缝 = [0, vw−288] */
 body:not(.is-left) #hint { left: calc(50% - 144px); }

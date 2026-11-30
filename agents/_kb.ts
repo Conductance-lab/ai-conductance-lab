@@ -29,6 +29,7 @@ export function buildSiteBrief(site: any): string {
   if (!site) return ''
   const out: string[] = []
   out.push(`**名称：** ${site.name}——${site.tagline}`)
+  if (site.parent) out.push(`**归属：** ${site.parent}`)
   if (site.summary) out.push(`**它是什么：** ${site.summary}`)
   for (const p of site.purpose ?? []) out.push(`- ${p}`)
 

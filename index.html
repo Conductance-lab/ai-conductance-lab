@@ -6,14 +6,14 @@
          浏览器画布用的就是深色底，而不是先闪一下默认的白 —— 这是“白屏很久”的第一段。 -->
     <meta name="color-scheme" content="dark" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AICLASS.CENTER</title>
+    <title>AICLASS.CENTER · 电导实验室</title>
     <!-- 站点图标：七色环（public/favicon.svg，与站内 AI 星芒同一套七个根色） -->
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="mask-icon" href="./favicon.svg" color="#84cc16" />
     <meta name="theme-color" content="#0a1220" />
     <meta
       name="description"
-      content="AICLASS.CENTER：面向 AI 教学的人类知识树（学科 → 课程 → 知识点）。知识库是一包公开的静态 JSON，把你的 AI 指向本站即可加载全部能力。"
+      content="AICLASS.CENTER 是电导实验室（Conductance Lab）旗下、面向 AI 教学的人类知识树（学科 → 课程 → 知识点）。知识库是一包公开的静态 JSON，把你的 AI 指向本站即可加载全部能力。"
     />
     <!--
       ★ 给 AI / LLM 的机器可读入口（声明三种，按代理的成熟度自动选）：
@@ -143,6 +143,7 @@
     <noscript>
       <div style="max-width: 46rem; margin: 3rem auto 0; padding: 0 1.2rem; line-height: 1.8; color: #e6ecf5">
         <h1 style="font-size: 1.3rem; letter-spacing: 0.08em">AICLASS.CENTER</h1>
+        <p style="opacity: 0.7; font-size: 0.9rem">电导实验室（Conductance Lab）旗下 · 面向 AI 教学的人类知识树</p>
         <p>
           面向 AI 教学的人类知识树：学科 → 课程 → 知识点三层，用前置 / 延伸 / 关联连成关系网。
           本站的对外形态是一包公开的静态 JSON，不需要登录、密钥或接口文档。
@@ -186,10 +187,10 @@
         <div id="crumbsBar"></div>
       </div>
     </aside>
-    <!-- 页面底部的小字：站点归属（原先是操作提示条；提示已收进 .hint 的语义里，这里只留落款）
-         ⚠ 中间那个 <span> 是给**竖屏**用的折行点：横屏时它是行内（一行读完），
-           竖屏时变成块级 → 拆成上下两行（见 portrait.css 的 #hint）。 -->
-    <div id="hint">北京电导星隅<span class="hintBr">科技发展中心</span></div>
+    <!-- 页面底部的落款 = **电导实验室 LOGO**（AICLASS.CENTER 是它的子项目）。
+         横屏在底部正中，竖屏移到右上角（见 portrait.css）。
+         ⚠ #hint 自己是 pointer-events:none，所以这张图不会挡住画布的点击/拖拽。 -->
+    <div id="hint"><img class="hintLogo" src="./logo/conductance-lab.png" alt="电导实验室 · Conductance Lab" /></div>
     <!-- ★ 竖屏模式（body.is-portrait）的底部栏。横屏放不下两栏时接管全部操作：
            · 一条**紧凑胶囊**，高度只有一个值（--dock-h），正好容下三个 44px 圆钮：
              左 = 知识架构（左侧栏）、中 = 详细文本（右侧栏）、右 = AI 星芒（星辰模式）；

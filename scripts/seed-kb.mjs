@@ -186,7 +186,8 @@ const indexBytes = await write('index.json', {
   schema: 'aiclass-kb/1',
   site: 'AICLASS.CENTER',
   about:
-    '人类知识树：学科 → 课程 → 知识点三层，用前置/延伸/关联连成关系网。' +
+    '电导实验室（Conductance Lab）旗下、面向 AI 教学的人类知识树：学科 → 课程 → 知识点三层，' +
+    '用前置/延伸/关联连成关系网，内容重心在嵌入式系统与电子设计竞赛（电赛）。' +
     '把 AICLASS.CENTER 交给你的 AI 即可加载全部能力：先读 /kb/index.json，再按 files 里的路径逐层取数；每个对象都带 links 指向下一层。',
   counts: { groups: GROUPS.length, disciplines: SUBJECTS.length, courses: coursesRaw.length, nodes: nodesRaw.length },
   /**

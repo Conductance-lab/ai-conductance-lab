@@ -8,7 +8,7 @@
 //   ⇒ **侧栏的任何行为都不要写在这里**：去改 sidebar.ts（它有完整的状态机说明）。
 import './style.css'
 import './portrait.css' // 竖屏模式（body.is-portrait）那一套骨架，单独成文件便于比对横屏规则
-import { DATA_SIGNATURE, DISC_HEX } from './data'
+import { DATA_SIGNATURE, DISC_HEX, discIndex } from './data'
 import { buildGraph, type Graph } from './graph'
 import { layout, snapRootsToCircle, type LayoutMeta } from './layout'
 import { View } from './scene'
@@ -220,6 +220,30 @@ document.getElementById('searchTop')?.addEventListener('click', () => {
   sb.toggleAsk()
 })
 
+// ── 首屏默认落点 ──
+/**
+ * ★ 本站是电导实验室（Conductance Lab）旗下、内容重心在嵌入式 / 电子设计竞赛的子项目，
+ *   所以**进来就落在「电子信息类」**，而不是停在空荡荡的总览（用户 2026-11-30 定）。
+ *   改默认落点只改这一行（用专业类代码，别写下标 —— 数据重排后下标会变）。
+ */
+const DEFAULT_DISC_ID = '0807' // 电子信息类
+
+/**
+ * 开屏进场镜头落地后再聚焦：两个补间同时写相机就会打架（见 View.introFlying）。
+ * 只在用户自己还没选任何东西时生效 —— 开屏那一下点击/按键跳过不该被覆盖。
+ */
+function focusDefault(): void {
+  const wait = (): void => {
+    if (view.introFlying) {
+      requestAnimationFrame(wait)
+      return
+    }
+    if (sb.state().focus) return // 用户已经自己选了
+    sb.focus({ kind: 'disc', id: discIndex(DEFAULT_DISC_ID) })
+  }
+  requestAnimationFrame(wait)
+}
+
 // ── 渲染循环 ──
 let bootFrames = 0
 function tick(): void {
@@ -248,7 +272,7 @@ function tick(): void {
     void runWelcome(view, () => {
       introActive = false
       view.setFrameAnchor(sb.anchor(app.clientWidth, app.clientHeight))
-    })
+    }).then(focusDefault)
   }
   bootFrames++
   view.render()

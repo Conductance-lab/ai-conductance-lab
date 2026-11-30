@@ -18,7 +18,7 @@ import { COURSES, DISCIPLINES, NODES } from './data'
 export type SiteContext = {
   /** 站点名（固定） */
   site: string
-  /** 对外地址，例如 https://aiclass.center —— 知识库就是它下面的 /kb/** 静态文件 */
+  /** 对外地址，例如 https://ai.conductance-lab.xyz —— 知识库就是它下面的 /kb/** 静态文件 */
   origin: string
   /** 用户此刻打开的完整地址 */
   url: string
