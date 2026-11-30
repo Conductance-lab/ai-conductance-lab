@@ -61,11 +61,6 @@ export type Sidebar = {
   nodeFromCanvas(i: number): void
   /** 画布空白 / Esc：两侧一起收 / 一起开（内容与 focus 全保留） */
   blank(): void
-  /**
-   * 外部指定聚焦 —— 与左栏点选、右栏点条目走**同一条**路径（setFocus）：
-   * 首屏默认落点、将来的深链接都用它，不要再另写一套。
-   */
-  focus(next: Focus): void
   /** 星辰模式开合（右上角 AI 星芒） */
   toggleAsk(): void
   /**
@@ -669,7 +664,6 @@ export function createSidebar(g: Graph, view: View): Sidebar {
     },
     nodeFromCanvas,
     blank,
-    focus: next => setFocus(next),
     toggleAsk: () => setAsk(!askOpen),
     anchor,
     state: () => ({ open, focus, askOpen, mode, modeId, portrait, side, bodyClass: document.body.className }),

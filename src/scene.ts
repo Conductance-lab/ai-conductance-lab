@@ -2109,14 +2109,6 @@ export class View {
     this.placeIntroCamera()
   }
 
-  /**
-   * 开屏镜头是否还在飞（开屏状态中，或进场镜头补间还没落地）。
-   * ★ 首屏默认聚焦要等它落地再走 —— 否则聚焦补间会和 endIntro 抢同一个相机。
-   */
-  get introFlying(): boolean {
-    return this.introOn || this.introMove !== null
-  }
-
   /** 交接后把星空淡入到开屏亮度（只是背景气氛，不影响环） */
   introStarsTo(to: number, dur: number): void {
     this.introTween = { t0: performance.now(), dur, m0: this.introMix, m1: this.introMix, s0: this.introStars, s1: to }
