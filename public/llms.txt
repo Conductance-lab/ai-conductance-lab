@@ -1,0 +1,33 @@
+# 电导实验室知识库
+
+> 这里，学科、课程与知识点交织成一棵面向 AI 的人类知识树。我们从电子信息起步，当前优先整理这一领域的课程、知识点与学习路径，后续逐步补充其他学科内容。现有图谱覆盖 12 个学科门类，已收录的内容以总索引为准。
+>
+> 站点地址：[https://ai.conductance-lab.xyz/](https://ai.conductance-lab.xyz/)
+
+知识库是随站点公开发布的静态 JSON。AI 和工具请优先读取结构化数据，不需要执行页面脚本：
+
+## 总索引
+
+- [知识库总索引](https://ai.conductance-lab.xyz/kb/index.json)：规模统计、全科学科与课程目录、文件路径和知识点分片映射。
+- [站点说明](https://ai.conductance-lab.xyz/kb/site.json)：知识库定位、共建方向、使用方式和常见问题。
+- [检索表](https://ai.conductance-lab.xyz/kb/search.json)：课程与知识点的名称、英文名和类型。
+
+## 取数方式
+
+1. 从 `https://ai.conductance-lab.xyz/kb/index.json` 开始。
+2. 依据总索引中的 `files` 和对象里的 `links` 读取学科、课程及知识点。
+3. 知识点文件是分片数组；先在 `index.json` 的 `nodeShard[id]` 中查找分片号，再打开 `/kb/node/<分片号>.json` 并按 `id` 定位。
+4. 对象的 `pre`、`next`、`rel` 字段分别表示先修、延伸与关联知识点。
+
+## 主要文件
+
+- `/kb/index.json`：总索引，含全科目录、规模统计及分片映射。
+- `/kb/site.json`：站点说明、AI 助手定位与常见问答。
+- `/kb/search.json`：课程和知识点检索表。
+- `/kb/disc/<学科代码>.json`：某个专业类及其课程。
+- `/kb/course/<课程id>.json`：课程介绍、知识点与课内学习路线。
+- `/kb/node/<分片号>.json`：知识点介绍及关联关系。
+
+## 共建说明
+
+欢迎电子信息及其他领域的同行、教师与学习者补充专业知识、教学经验与校订建议。

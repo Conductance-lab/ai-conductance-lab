@@ -1,0 +1,1 @@
+{"kind":"disc","id":"0708","name":"地球物理学类","nameEn":"Geophysics","group":"理学","desc":"地球物理学类用物理方法探测地球内部与近地表结构。地震波、重力、磁场、电场与电磁场的观测被反演成介质分布，用于研究板块运动、地震成因、资源勘探与工程场地评价；核心难点在于反问题解的非唯一性，需要多种资料相互约束。","counts":{"courses":1,"nodes":14},"courses":[{"id":"geophysics","name":"地球物理学","stage":"undergrad","nodes":14}],"links":{"self":"/kb/disc/0708.json","index":"/kb/index.json"}}

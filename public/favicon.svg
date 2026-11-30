@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" role="img" aria-label="电导实验室知识库">
+  <title>电导实验室知识库</title>
+  <!--
+    ★ 站点图标 = 站内那颗 AI 星芒的「七色环」，**颜色与顺序必须与站内完全一致**。
+      站内顺序来自 scene.ts 的 deckHex（= deckRoots 顺序），运行时注入 :root 的 ring 变量：
+        #84cc16 社会 → #eab308 语言 → #3b82f6 数字 → #d946ef 几何
+        → #8b5cf6 物质 → #10b981 生命 → #ef4444 艺术
+      改这里的顺序前，先看页面里 ring 变量的计算值 —— 三处（星芒环 / 底座环 / 本图标）必须同一套。
+
+      SVG 没有 conic-gradient，所以用 7 段 stroke-dasharray 圆弧拼出一整圈：
+        r = 42，周长 C = 2πr = 263.8938，每段 263.8938 / 7 = 37.6991
+        第 i 段用 stroke-dashoffset = -i × 37.6991 接到上一段末尾
+
+      ⚠★ 起始角必须与页面里那三处环**一模一样**。那三处的 CSS 是
+        conic-gradient(from 负90度, ring变量) —— 起点是**钟面 9 点**（0 度才是 12 点）。
+        SVG 的 circle 路径从 3 点方向顺时针走，所以要 rotate(180) 把它搬到 9 点。
+        （原先写 rotate(负90) 是搬到 12 点，结果图标整体比页面里的环偏了 90 度，看上去“顺序不一样”。）
+
+      ⚠ XML 注释里不能出现连续两个减号（否则整份 SVG 解析失败、img 直接裂图），
+        所以上面用中文「负」代替减号，变量名也只写「ring变量」。
+  -->
+  <!-- 不画底色圆：环心与四角保持**透明**（以前铺了一块 #0a1220 的实心圆，
+       深色标签栏里看不出环、浅色标签栏里就是一块黑饼）。 -->
+  <g transform="rotate(180 50 50)" fill="none" stroke-width="13">
+    <circle cx="50" cy="50" r="42" stroke="#84cc16" stroke-dasharray="37.6991 226.1947" stroke-dashoffset="0" />
+    <circle cx="50" cy="50" r="42" stroke="#eab308" stroke-dasharray="37.6991 226.1947" stroke-dashoffset="-37.6991" />
+    <circle cx="50" cy="50" r="42" stroke="#3b82f6" stroke-dasharray="37.6991 226.1947" stroke-dashoffset="-75.3982" />
+    <circle cx="50" cy="50" r="42" stroke="#d946ef" stroke-dasharray="37.6991 226.1947" stroke-dashoffset="-113.0973" />
+    <circle cx="50" cy="50" r="42" stroke="#8b5cf6" stroke-dasharray="37.6991 226.1947" stroke-dashoffset="-150.7964" />
+    <circle cx="50" cy="50" r="42" stroke="#10b981" stroke-dasharray="37.6991 226.1947" stroke-dashoffset="-188.4955" />
+    <circle cx="50" cy="50" r="42" stroke="#ef4444" stroke-dasharray="37.6991 226.1947" stroke-dashoffset="-226.1947" />
+  </g>
+</svg>

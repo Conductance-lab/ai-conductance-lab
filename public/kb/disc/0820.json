@@ -1,0 +1,1 @@
+{"kind":"disc","id":"0820","name":"航空航天类","nameEn":"Aerospace","group":"工学","desc":"航空航天类研究飞行器的气动、结构与推进。它用空气动力学计算升阻特性，用结构力学与热防护应对载荷和气动加热，用推进原理分析发动机性能；总体设计需在重量、推力、控制与成本之间反复折中，任何指标的改善都有代价。","counts":{"courses":1,"nodes":14},"courses":[{"id":"aerospace_engineering","name":"航空航天工程","stage":"undergrad","nodes":14}],"links":{"self":"/kb/disc/0820.json","index":"/kb/index.json"}}

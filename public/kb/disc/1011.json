@@ -1,0 +1,1 @@
+{"kind":"disc","id":"1011","name":"护理学类","nameEn":"Nursing","group":"医学","desc":"护理学类研究人对健康问题作出的反应与所需照护。它评估患者状况，执行治疗性操作，管理管路与用药，也处理压疮预防、疼痛控制和健康教育；沟通、观察与应急处置构成日常工作的核心能力，夜班与突发情况尤考验判断。","counts":{"courses":1,"nodes":14},"courses":[{"id":"nursing","name":"护理学","stage":"undergrad","nodes":14}],"links":{"self":"/kb/disc/1011.json","index":"/kb/index.json"}}

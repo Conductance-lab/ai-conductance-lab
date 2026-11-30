@@ -1,0 +1,1 @@
+{"kind":"disc","id":"1003","name":"口腔医学类","nameEn":"Stomatology","group":"医学","desc":"口腔医学类研究牙齿、牙周、口腔黏膜与颌面部疾病的防治。它包含龋病与牙髓病的治疗、修复与种植、正畸以及颌面外科手术，操作精细且依赖影像与模型分析；预防宣教和长期维护同样重要，治疗往往跨越数月乃至数年。咬合关系与美观要求常常需要一并考虑。","counts":{"courses":1,"nodes":14},"courses":[{"id":"stomatology","name":"口腔医学","stage":"undergrad","nodes":14}],"links":{"self":"/kb/disc/1003.json","index":"/kb/index.json"}}

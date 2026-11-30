@@ -1,0 +1,1 @@
+{"kind":"disc","id":"0812","name":"测绘类","nameEn":"Geomatics","group":"工学","desc":"测绘类研究地球表面位置与几何形态的测定和表达。它用大地测量、卫星定位、摄影测量与激光扫描获取坐标和地形，通过误差传播理论控制精度，并把结果组织成地图与空间数据库，为各类工程、规划与导航提供统一的基准。","counts":{"courses":1,"nodes":16},"courses":[{"id":"geomatics_engineering","name":"测绘工程","stage":"undergrad","nodes":14}],"links":{"self":"/kb/disc/0812.json","index":"/kb/index.json"}}

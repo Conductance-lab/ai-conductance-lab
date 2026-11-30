@@ -1,0 +1,1 @@
+{"kind":"disc","id":"1007","name":"药学类","nameEn":"Pharmacy","group":"医学","desc":"药学类研究药物的发现、制备、作用与合理使用。它涉及药物化学的结构设计、制剂成型、体内过程与药效评价，也做处方审核和用药监护；临床试验规范与药品注册制度约束着从实验室到上市的每一步，失败率极高。个体差异使同一剂量在不同人身上产生不同效果。","counts":{"courses":1,"nodes":16},"courses":[{"id":"pharmacy","name":"药学","stage":"undergrad","nodes":13}],"links":{"self":"/kb/disc/1007.json","index":"/kb/index.json"}}

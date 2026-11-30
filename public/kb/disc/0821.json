@@ -1,0 +1,1 @@
+{"kind":"disc","id":"0821","name":"兵器类","nameEn":"Weaponry","group":"工学","desc":"兵器类研究武器系统的原理、结构与效能评估。它涉及弹道学、爆炸力学、引信与制导、材料以及毁伤机理，强调极端条件下的可靠性与安全性；靶场试验与数值仿真共同支撑设计迭代，试验数据往往决定方案能否定型。毁伤效果的评价依赖对目标结构的准确建模。","counts":{"courses":1,"nodes":14},"courses":[{"id":"weapon_engineering","name":"兵器工程","stage":"undergrad","nodes":14}],"links":{"self":"/kb/disc/0821.json","index":"/kb/index.json"}}

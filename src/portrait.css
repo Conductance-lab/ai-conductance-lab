@@ -1,0 +1,336 @@
+
+/* ══════════════════════════════════════════════════════════════════════════
+   ★★ 竖屏模式（body.is-portrait）—— 视口比例放不下两栏时的**另一套骨架**
+   ══════════════════════════════════════════════════════════════════════════
+   触发判据**只有一处**：sidebar.ts 的 matchMedia（竖屏，或宽度 < 900px），
+   它只写 body.is-portrait；这里不重复写媒体查询 —— 免得两边判据漂移。
+
+   骨架（与横屏的差别）：
+     · 顶部左：Logo 原地不动（它仍在 #panel 里，但 #panel 退化成全屏透明层）
+     · 底部  ：#dock —— 长条圆角矩形（两个方形开关）+ 压在它上沿的星芒
+     · 两栏  ：变成**同一块抽屉**（左 16 / 右 16 / 下 = dock 顶 + 10，高度 58vh 上限 520），
+               互斥显示；点画布空白 = 收起抽屉（不会"两侧一起开"）
+     · 取景  ：sidebar.anchor() 在竖屏返回**纵向**自由带（抽屉上方那一条），
+               于是三维内容自动被推到上半屏，不会被抽屉压住
+
+   ★ 位移方向也跟着换：横屏是左右滑，竖屏是**上下滑**（抽屉从底部升起）。
+     ⚠ 显隐一律 opacity / transform / visibility —— 项目铁律：不碰 display 硬切。
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── ① 两个容器退化成全屏透明层：Logo 留左上，抽屉自己 fixed 定位 ── */
+body.is-portrait #panel,
+body.is-portrait #hud {
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: auto;
+}
+body.is-portrait #panel { padding: 16px; }      /* 只有 Logo 是流内子元素 */
+body.is-portrait #logo { position: relative; top: 2px; }
+body.is-portrait {
+  --portrait-brand-font: clamp(7.5px, calc((100vw - 64px) * 0.0538), 17px);
+}
+body.is-portrait #logo { --logo-h: calc(var(--portrait-brand-font) * 2); }
+body.is-portrait #logo .siteUrl { font-size: var(--portrait-brand-font); }
+body.is-portrait #hudTop { display: none; }
+
+/* ── ② 抽屉：两栏共用同一块区域，靠 is-left / is-right 决定谁出来 ── */
+/* ★ 抽屉底边与底部胶囊的距离，**和星芒态"回复窗到提问条"用同一套算法**：
+     bottom = --dock-b + --dock-h + 10px（= 胶囊上沿再留 10px）。
+     以前写死 110px，比胶囊上沿多出 38px，看上去框底"悬在半空"。 */
+/* ★★ 竖屏抽屉的四条铁律（2026-11 定，全部是实测出来的）：**
+   ① **玻璃挂在抽屉自己身上**（#panelBody / #hudBody），不是挂在里面的卡片上。
+      横屏时右栏的玻璃在 #intro 上、左栏在 #panelBody 上 —— 两栏结构不同，
+      "滑动时模糊什么时候出现"因此出现了差值。竖屏把它们拉平，两边完全同构。
+   ② **不能过渡 opacity。** opacity < 1 会让元素（作为祖先时连同整个子树）变成
+      backdrop root，backdrop-filter 当场失效。实测（玻璃后面铺 1px 黑白竖条，
+      量相邻像素平均差：模糊 ≈ 0，清晰 ≈ 250~400）：
+        opacity=0.5 + 静止            → 254/388（模糊全没）
+      所以淡入淡出会把玻璃"闪"到动画末尾才出现 —— 就是"挤进来时没模糊"。
+   ③ **不要用 transform 做大位移升降。** 同样会把 backdrop-filter 打成失效，实测：
+        translateY(8px)   → 0   （还行）
+        translateY(60%)   → 392 （糊不住）
+        clip-path 揭示    → 288 （糊不住）
+        **改 bottom（布局升降）→ 0 ✅**
+      所以进出用 `bottom` 做升降，不碰 transform。
+   ④ 不能写 will-change：它同样让元素变成 backdrop root（详见下方注释）。
+   ★ 换内容（l ⇄ r）仍然不动画：由 sidebar.ts 的 setSide 临时给 body 挂 `.drawer-swap`。 */
+body.is-portrait #panelBody,
+body.is-portrait #hudBody {
+  /* 抽屉自己的两个尺寸变量：收起态就是靠 bottom 减去它们算出来的 */
+  --drawer-h: min(58vh, 520px);
+  --drawer-bottom: calc(var(--dock-b) + var(--dock-h) + 10px);
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  top: auto;
+  width: auto;
+  height: var(--drawer-h);
+  /* 玻璃：两栏用同一组 token（左栏本来就有，右栏原来靠子元素 #intro） */
+  background: var(--sb-bg);
+  border: 1px solid var(--sb-line);
+  border-radius: var(--sb-radius-card);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(10px) saturate(1.15);
+  overflow: hidden;
+  overflow: clip; /* 内容不能溢出圆角；clip 也不会变成滚动容器 */
+  /* 收起态：整块沉到屏幕下方（用 bottom 升降，见铁律③） */
+  bottom: calc(0px - var(--drawer-h) - 24px);
+  /* ⚠⚠ 这两行是必需的：横屏那套 `#hudBody` / `#panelBody` 的基础规则会把元素
+     `transform: translateX(±100%±48px)` 且 `opacity: 0`（那是横屏的“滑出屏幕并淡出”），
+     而竖屏的收起态**只能靠 bottom + visibility**。若不在竖屏里显式压掉，
+     收起的一瞬 opacity 会直接变 0（而它不能参与过渡 —— 见铁律②）→ 看起来就是“直接消失”。 */
+  transform: none;
+  opacity: 1;
+  visibility: hidden;
+  pointer-events: none;
+  /* ⚠ 这里**绝对不能写 will-change**（踩过两次）：`will-change: transform` 会让本元素成为
+     **backdrop root**，于是 backdrop-filter 采不到身后的画面 —— 竖屏抽屉立刻变成纯色不透明，
+     磨砂毛玻璃没了。 */
+  transition:
+    bottom .34s cubic-bezier(.33, 1, .68, 1),
+    visibility 0s linear .34s; /* 收起时等升完了再真正藏起来 */
+}
+/* 展开态：比横屏那两条规则更具体，所以一定赢（顺序也放在它们之后） */
+body.is-portrait.is-left #panelBody,
+body.is-portrait.is-right #hudBody {
+  bottom: var(--drawer-bottom);
+  transform: none;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    bottom .34s cubic-bezier(.33, 1, .68, 1),
+    visibility 0s linear 0s;
+}
+/* 竖屏下 #intro 不再是"卡片"：玻璃已经上移到抽屉那层，它退化成纯内容层。
+   否则会**两层玻璃叠在一起**（抽屉一层 + 卡片一层），既多余又会把边框多画一遍。 */
+body.is-portrait #intro {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  backdrop-filter: none;
+}
+/* 左 ⇄ 右互换的这一帧：两块同时在动会互相干扰，直接换掉（由 setSide 临时挂上） */
+body.drawer-swap #panelBody,
+body.drawer-swap #hudBody {
+  transition: none !important;
+}
+
+/* 抽屉内部边距比横屏小一档（12/13/14 → 8/9/10）：同样的高度里多让出两行字。
+   ⚠ 抽屉**本身**的上下位置不动（顶部间隙不变），只是里面那圈留白收窄；
+     #crumbsBar 是绝对定位的，得跟着改成同一组数值，否则它会比内容缩进多 4px。 */
+body.is-portrait #panelBody { padding: 8px 9px 10px; }
+body.is-portrait #crumbsBar { inset: 8px 9px auto; }
+body.is-portrait #intro { padding: 9px 10px 11px; }
+
+/* ── ③ 底部栏 dock ──
+   ★ 整个底部只有**一个高度变量** --dock-h：胶囊、三个圆钮、提问条全读它，
+     所以"点星芒打开提问条"时，条的高度与底部一模一样——两者是同一套尺寸关系，
+     而不是两个各写一套的盒子。 */
+body.is-portrait {
+  --dock-h: 56px;
+  --dock-item: 44px;
+  --dock-gap: 10px;
+  --dock-pad: 6px;
+  --dock-b: 16px; /* 距屏幕底 */
+}
+
+#dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 16px;
+  z-index: 12;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;              /* 空白处不挡三维视图（只剩胶囊本身可点） */
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+  transition: opacity .22s ease, transform .3s cubic-bezier(.33, 1, .68, 1), visibility 0s linear .3s;
+}
+body.is-portrait #dock {
+  bottom: var(--dock-b);
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity .22s ease .06s, transform .3s cubic-bezier(.33, 1, .68, 1), visibility 0s;
+}
+/* 星辰模式：dock 让位给提问条（提问条就在同一高度上展开） */
+body.is-ask #dock {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+  pointer-events: none;
+}
+
+/* 胶囊：**宽度由内容决定**（3 个圆 ÷ 两道间距 + 两侧内边距 = 164），
+   而不是撑满屏宽 —— 用户要的"窄一些、能容下三个圈就够"。
+   圆角 = 高度/2（纯半圆端），跟里面三个圆钮同一种弧度。 */
+#dockBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 56px;
+  padding: 0 6px;
+  border-radius: 28px;
+  border: 1px solid rgba(150, 210, 255, 0.14);
+  background: rgba(12, 18, 32, 0.62);
+  backdrop-filter: blur(18px) saturate(1.25);
+  box-shadow:
+    0 0 0 1px rgba(120, 170, 255, 0.05),
+    0 14px 34px rgba(0, 0, 0, 0.48);
+  pointer-events: auto;
+}
+body.is-portrait #dockBar {
+  height: var(--dock-h);
+  gap: var(--dock-gap);
+  padding: 0 var(--dock-pad);
+  border-radius: calc(var(--dock-h) / 2);
+}
+
+/* 两个展开开关：纯图标圆钮（无描边无底色，和中间那颗星同尺寸同圆） */
+.dockBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #b6c6dc;
+  cursor: pointer;
+  transition: background .16s ease, color .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+body.is-portrait .dockBtn {
+  width: var(--dock-item);
+  height: var(--dock-item);
+}
+.dockBtn svg { display: block; width: 20px; height: 20px; }
+.dockBtn:hover { background: rgba(120, 200, 255, 0.14); color: #fff; }
+.dockBtn:active { transform: scale(.94); }
+.dockBtn:focus-visible { outline: 2px solid rgba(120, 200, 255, 0.8); outline-offset: 2px; }
+/* 当前展开的那一侧：圆形青色高亮（描边用 inset，不会额外撑大盒子） */
+body.is-left #dockL,
+body.is-right #dockR {
+  color: #eafaf7;
+  background: rgba(94, 234, 212, 0.15);
+  box-shadow: inset 0 0 0 1px rgba(94, 234, 212, 0.42);
+}
+
+/* 星芒：**胶囊里的第三个圆钮（最右）**，与左侧两个同尺寸（
+   不再是"浮在条上方"的另一个层），只靠七色环把自己区分出来。 */
+#dockStar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  color: #eaf3ff;
+  background: conic-gradient(from -90deg, var(--ring, #5eead4 0 33%, #60a5fa 33% 66%, #a78bfa 66% 100%));
+  box-shadow:
+    0 0 0 1px rgba(150, 210, 255, 0.32),
+    0 0 16px rgba(94, 234, 212, 0.26),
+    0 4px 12px rgba(0, 0, 0, 0.42);
+  transition: transform .18s ease, box-shadow .2s ease;
+  pointer-events: auto;
+}
+body.is-portrait #dockStar {
+  width: var(--dock-item);
+  height: var(--dock-item);
+}
+#dockStar::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: rgba(10, 16, 30, 0.84);
+  backdrop-filter: blur(6px) saturate(1.2);
+}
+#dockStar svg {
+  position: relative;
+  width: 19px;
+  height: 19px;
+  animation: sparkTwinkle 2.7s ease-in-out infinite;
+}
+#dockStar:hover { transform: scale(1.06); }
+#dockStar:active { transform: scale(.95); }
+#dockStar:focus-visible { outline: 2px solid rgba(120, 200, 255, 0.8); outline-offset: 3px; }
+
+/* ── ④ 竖屏下退场的横屏控件 ── */
+body.is-portrait .rail { opacity: 0; visibility: hidden; pointer-events: none; }
+body.is-portrait #searchTop { opacity: 0; visibility: hidden; pointer-events: none; transform: scale(.6); }
+/* 落款 LOGO 挪到右上角；竖屏尺寸与左上角域名字高相协调。 */
+body.is-portrait #hint {
+  left: auto;
+  right: 24px;
+  bottom: auto;
+  top: 28px;
+  transform: none;
+  max-width: 46vw;
+  text-align: right;
+  white-space: nowrap;
+}
+body.is-portrait #hint .hintLogo {
+  height: calc(var(--portrait-brand-font) * 1.05882);
+  opacity: 0.85;
+}
+
+/* ── ⑤ 星辰模式：提问条就**在底部栏那个位置上横向展开**（不再另起一个高度）──
+   收起态：一个 --dock-h 见方的圆（不可见，只作为动画起点）；
+   展开态：宽度铺开、高度**仍然是 --dock-h** —— 与底部那三个圈所在的胶囊完全同高，
+           两者继承同一个变量（用户要的"继承关系"）。
+   回复窗接在它上方。 */
+body.is-portrait #askBar {
+  top: auto;
+  bottom: var(--dock-b);
+  width: var(--dock-h);
+  transform: translateX(-50%);
+}
+/* ★ 继承 --dock-h：条目高度与底部胶囊一模一样，所以条"展开"时只有宽度在变 */
+body.is-portrait #askBar .askRow {
+  height: var(--dock-h);
+  padding-left: 13px;
+}
+body.is-portrait.is-ask #askBar {
+  width: min(720px, calc(100vw - 32px));
+  transform: translateX(-50%) translateY(0);
+}
+body.is-portrait #askPanel {
+  top: auto;
+  bottom: calc(var(--dock-b) + var(--dock-h) + 10px);
+  width: min(720px, calc(100vw - 32px));
+  transform: translateX(-50%) translateY(10px);
+}
+body.is-portrait.is-ask #askPanel { transform: translateX(-50%) translateY(0); }
+body.is-portrait #askPanel .askScroll { max-height: min(42vh, 380px); }
+/* 竖屏只动宽度/透明度/位姿（高度与 bottom 在两个态里相同，不需要动画） */
+body.is-portrait #askBar,
+body.is-portrait #askPanel {
+  transition:
+    opacity .18s ease,
+    transform var(--slide),
+    width var(--slide),
+    bottom var(--slide),
+    visibility 0s linear var(--slide-dur);
+}
+body.is-portrait.is-ask #askBar,
+body.is-portrait.is-ask #askPanel {
+  transition:
+    opacity .18s ease,
+    transform var(--slide),
+    width var(--slide),
+    bottom var(--slide),
+    visibility 0s linear 0s;
+}

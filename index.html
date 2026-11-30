@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- ★ 告诉浏览器"这页是深色"：在样式表（甚至 HTML 的其余部分）到达之前，
+         浏览器画布用的就是深色底，而不是先闪一下默认的白 —— 这是“白屏很久”的第一段。 -->
+    <meta name="color-scheme" content="dark" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>电导实验室知识库 · Conductance Lab</title>
+    <!-- 站点图标：七色环（public/favicon.svg，与站内 AI 星芒同一套七个根色） -->
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="mask-icon" href="./favicon.svg" color="#84cc16" />
+    <meta name="theme-color" content="#0a1220" />
+    <meta
+      name="description"
+      content="电导实验室知识库持续整理电子信息领域的课程脉络与知识节点，以学科、课程和知识点构建可供人类与 AI 阅读的人类知识树；目前以电子信息领域为试点。"
+    />
+    <link rel="canonical" href="https://ai.conductance-lab.xyz/" />
+    <meta property="og:title" content="电导实验室知识库 · Conductance Lab" />
+    <meta property="og:description" content="持续整理电子信息领域的课程脉络与知识节点，以电子信息领域为试点建设面向人类与 AI 开放的人类知识树。" />
+    <meta property="og:url" content="https://ai.conductance-lab.xyz/" />
+    <!--
+      ★ 给 AI / LLM 的机器可读入口（声明三种，按代理的成熟度自动选）：
+        · llms.txt             —— 约定俗成的「给 AI 的说明书」（llmstxt.org）
+        · application/json     —— 知识库总索引，读完顺着 links 逐层取数
+        · text/markdown        —— 同上，Markdown 形态
+      三者都是静态文件，不经过任何函数；爬虫不需要执行页面里的 JS。
+    -->
+    <link rel="alternate" type="text/markdown" href="./llms.txt" title="电导实验室知识库 · 给 AI 的说明" />
+    <link rel="alternate" type="application/json" href="./kb/index.json" title="电导实验室知识库 · 总索引" />
+    <!-- ★ 开屏欢迎层的样式**必须内联在这里**：它要在任何 JS / CSS 包下载之前就画出来
+         （主样式 style.css 是跟着 JS 包一起来的，等它就等于白屏）。逻辑见 body 末尾的内联脚本
+         与 src/welcome.ts。 -->
+    <style>
+      /* ⚠ 底色必须与 3D 场景的 scene.background（#0b0f1a）完全相同：
+         SVG 环交接给 3D 环的那一刻，深色底会淡掉，两者一致才看不出接缝。 */
+      /* ★ overflow:hidden 必须在这里（首帧）就生效：style.css 跟着 JS 包才到，在它之前
+         Logo / 底栏 / 把手这些静态元素还没拿到 position:fixed，会按文档流往下排、把页面撑高
+         → 刷新瞬间右侧闪一条滚动条（欢迎层盖得住内容，盖不住滚动条）。 */
+      html, body { margin: 0; height: 100%; background: #0b0f1a; overflow: hidden; }
+      /* ★ 欢迎期间（body.welcoming）只许两样东西可见：欢迎层本身 + 3D 画布（#app）。
+         其余界面（Logo / 侧栏 / 星芒 / 把手 / 落款 / 竖屏底栏 …）一律隐藏 ——
+         否则环交接时深色底一淡掉，它们就会**提前露出来**，进场时又被 body.revealing
+         的淡入动画从 0 重播一遍（看起来就是"先露一下、再重新加载"）。
+         进场那一刻 welcoming 与 revealing 同一帧交换，交由 style.css 的逐个淡入接手。
+         用"排除法"而不是逐个点名：以后新加的界面元素也自动遵守。
+         noscript 必须排除（不执行 JS 时 welcoming 永远不会摘掉，说明文字得能看见）。 */
+      body.welcoming > :not(#welcome):not(#app):not(noscript) {
+        opacity: 0 !important;
+        visibility: hidden !important;
+      }
+      #welcome {
+        /* 环的边长；它的外沿半径（× 45.5/100）就是 3D 开屏机位要对齐的像素半径 */
+        --ring: clamp(96px, 14vmin, 144px);
+        position: fixed; inset: 0; z-index: 10000;
+        font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+        color: #e6ecf5;
+      }
+      #welcome .wBg { position: absolute; inset: 0; background: #0b0f1a; transition: opacity .7s ease; }
+      /* 暗角：只是气氛，交接后仍留着压住四周的星空，进场时才退 */
+      #welcome .wVig {
+        position: absolute; inset: 0; pointer-events: none;
+        background: radial-gradient(75% 70% at 50% 50%, transparent 40%, rgba(4, 7, 13, .72) 100%);
+        transition: opacity 1.8s ease;
+      }
+      /* ★ 环**正好在屏幕中心**：3D 开屏机位正俯视底盘中心，底盘中心投影就在画布中心 */
+      #welcome .wRing {
+        position: absolute; left: 50%; top: 50%; width: var(--ring); height: var(--ring);
+        margin: calc(var(--ring) / -2) 0 0 calc(var(--ring) / -2); overflow: visible;
+      }
+      #welcome .wRing .track, #welcome .wRing .segs { transition: opacity .7s ease; }
+      /* ★ 底环（.track）：**首帧就可见的七色暗环**，由内联脚本填成七段平头弧。
+         没有它的话，进度 0 的时候环上什么都没有，屏幕上只有一片深色 ——
+         用户看到的"加载了好久圈才出现"其实就是这段时间。有了它，HTML 一画出来
+         环就在了，之后亮的弧只是在这枚暗环上逐段"点亮"。
+         再叠一层很慢的呼吸（只在 opacity 上，不碰 transform）表示"正在加载"。 */
+      #welcome .wRing .track { opacity: .26; animation: wBase 3.6s ease-in-out infinite; }
+      @keyframes wBase { 0%, 100% { opacity: .2; } 50% { opacity: .38; } }
+      #welcome .wRing .glow { opacity: .5; animation: wBreath 5.2s ease-in-out infinite; transition: opacity .9s ease; }
+      #welcome .wRing.full .glow { animation-duration: 3.6s; }
+      @keyframes wBreath { 0%, 100% { opacity: .38; } 50% { opacity: .72; } }
+      #welcome .wText {
+        position: absolute; left: 0; right: 0; padding: 0 28px; text-align: center;
+        top: calc(50% + var(--ring) * .455 + clamp(34px, 6vh, 60px));
+        font-size: clamp(14px, 1.9vmin, 17px); font-weight: 300; line-height: 2.2;
+        letter-spacing: .14em; color: rgba(214, 224, 240, .86);
+        transition: opacity 1.4s ease, transform 2s cubic-bezier(.45, 0, .2, 1);
+      }
+      #welcome .wText .ln { display: block; white-space: nowrap; }
+      #welcome .wText .ln.last { margin-top: .7em; color: #f2f6fc; font-weight: 400; }
+      #welcome .wText .ch {
+        display: inline-block; opacity: 0; filter: blur(6px); transform: translateY(.38em);
+        animation: wChar .85s cubic-bezier(.22, .8, .3, 1) forwards; animation-delay: var(--d);
+      }
+      @keyframes wChar { to { opacity: 1; filter: blur(0); transform: none; } }
+      /* 交接：SVG 环与深色底淡掉 → 屏幕上的环从此就是 3D 底盘本身（同位同大同色） */
+      #welcome.handoff .wBg, #welcome.handoff .wRing .segs { opacity: 0; }
+      /* 底环的 opacity 由 wBase 动画掌控，交接时必须**先停动画**才淡得掉 */
+      #welcome.handoff .wRing .track { animation: none; opacity: 0; }
+      /* 进场：文字向上散去，柔光与暗角退场；层本身不再吃指针 */
+      #welcome.leaving { pointer-events: none; }
+      #welcome.leaving .wText { opacity: 0; transform: translateY(-14px); }
+      #welcome.leaving .wRing .glow { animation: none; opacity: 0; }
+      #welcome.leaving .wVig { opacity: 0; }
+      @media (max-width: 520px) { #welcome .wText .ln { white-space: normal; } #welcome .wText { letter-spacing: .08em; } }
+      @media (prefers-reduced-motion: reduce) {
+        #welcome .wText .ch { animation: none; opacity: 1; filter: none; transform: none; }
+        #welcome .wRing .glow, #welcome .wRing .track { animation: none; }
+      }
+    </style>
+    <!-- 不执行 JS 的访问者：欢迎层永远等不到"进场"，直接不显示，让下面 <noscript> 的说明可读 -->
+    <noscript><style>#welcome { display: none; } html, body { overflow: auto; }</style></noscript>
+  </head>
+  <body class="booting welcoming">
+    <!-- ★ 开屏欢迎层：七色加载环（= 站点图标，进度 = 真实下载量）+ 四行文字。
+         环走满后交接给背后同位同形的 3D 底盘环；退场时 3D 镜头倒下、同一枚环展开成底盘（src/welcome.ts）。 -->
+    <div id="welcome" aria-live="polite">
+      <div class="wBg"></div>
+      <div class="wVig"></div>
+      <svg class="wRing" viewBox="0 0 100 100" aria-hidden="true">
+        <defs><filter id="wBlur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.2" /></filter></defs>
+        <!-- ★ 底环：七段平头弧（首帧就有环，**连内联脚本都不等** —— HTML 一解析到这里就画出来）。
+             颜色与脚本里的 colors 同一套七个根色；每段 = 1/7 周长 37.99，第二段起用 dashoffset 依次错开。
+             脚本里的 build() 会按 view.deckHex 重建一份完全一样（颜色可能微调），
+             所以这里只是"脚本跑起来之前的那几百毫秒"的替身，两边不一致也不会闪。 -->
+        <g class="track" transform="rotate(180 50 50)" fill="none" stroke-width="6">
+          <circle cx="50" cy="50" r="42" stroke="#84cc16" stroke-dasharray="37.99 263.89" stroke-dashoffset="0" />
+          <circle cx="50" cy="50" r="42" stroke="#eab308" stroke-dasharray="37.99 263.89" stroke-dashoffset="-37.7" />
+          <circle cx="50" cy="50" r="42" stroke="#3b82f6" stroke-dasharray="37.99 263.89" stroke-dashoffset="-75.4" />
+          <circle cx="50" cy="50" r="42" stroke="#d946ef" stroke-dasharray="37.99 263.89" stroke-dashoffset="-113.1" />
+          <circle cx="50" cy="50" r="42" stroke="#8b5cf6" stroke-dasharray="37.99 263.89" stroke-dashoffset="-150.8" />
+          <circle cx="50" cy="50" r="42" stroke="#10b981" stroke-dasharray="37.99 263.89" stroke-dashoffset="-188.5" />
+          <circle cx="50" cy="50" r="42" stroke="#ef4444" stroke-dasharray="37.7 263.89" stroke-dashoffset="-226.2" />
+        </g>
+        <g class="glow" filter="url(#wBlur)" transform="rotate(180 50 50)" fill="none" stroke-width="9"></g>
+        <g class="segs" transform="rotate(180 50 50)" fill="none" stroke-width="7"></g>
+      </svg>
+      <div class="wText">
+        <div class="ln">这里的一切，原本只为 AI 而建。</div>
+        <div class="ln">知识已被交给新的智能，继续生长与远行。</div>
+        <div class="ln">但我们仍留下了最后一个页面，</div>
+        <div class="ln last">为了想回来看看这一切的你。</div>
+      </div>
+    </div>
+    <!-- ★ 不执行 JS 的代理（或纯文本抓取）看到的就是这一段：
+         不去加载 3D 知识树，直接告诉它数据在哪。 -->
+    <noscript>
+      <div style="max-width: 46rem; margin: 3rem auto 0; padding: 0 1.2rem; line-height: 1.8; color: #e6ecf5">
+        <h1 style="font-size: 1.3rem; letter-spacing: 0.08em">电导实验室AI知识库</h1>
+        <p style="opacity: 0.7; font-size: 0.9rem">Conductance Lab · 面向人类与 AI 开放的人类知识树</p>
+        <p>
+          这里，学科、课程与知识点交织成一棵面向 AI 的人类知识树。
+          目前正以电子信息领域为试点，持续整理课程脉络与知识节点。
+        </p>
+        <p>
+          知识库位于 <a style="color: #8fd0ff" href="https://ai.conductance-lab.xyz/kb/index.json">ai.conductance-lab.xyz/kb/index.json</a>。
+          给 AI 的用法：先读 <a style="color: #8fd0ff" href="./kb/index.json">/kb/index.json</a>
+          （规模统计、各层取数路径、知识点→分片号），然后顺着每个对象的 <code>links</code> 逐层取数。
+          文件说明见 <a style="color: #8fd0ff" href="./llms.txt">/llms.txt</a>。
+        </p>
+        <p>整座知识体系以机器可读的方式向 AI 开放。我们仍为人类留下一页，作为一扇温和的窗口；也欢迎熟悉电子信息或其他领域的同行，带来知识与经验。</p>
+      </div>
+    </noscript>
+    <div id="app"></div>
+    <!-- 左上角面板（左栏）：头部（Logo）+ 三级导航（类别 → 课程 → 知识点）。
+         三块 .screen 排成一条横向 track，靠 --i 在**面板内部**左右滑动（#navView 负责裁剪）；
+         每一层自己是一个纵向滚动容器。
+         ★ 这一栏**默认折叠**（内容块滑出窗口左侧，Logo 与左侧把手留在原地）；
+           开合与内容互不影响 —— 开合开关在 sidebar.ts（leftOpen），内容在 panel.ts。 -->
+    <aside id="panel">
+      <div id="panelTop">
+        <h1 id="logo" aria-label="AI.CONDUCTANCE-LAB.XYZ">
+          <span class="siteUrl">AI.CONDUCTANCE-LAB.XYZ</span>
+        </h1>
+      </div>
+      <div id="panelBody">
+        <div id="navView">
+          <div id="navTrack">
+            <section class="screen"><div id="legend"></div></section>
+            <section class="screen" id="scrCourses"></section>
+            <section class="screen" id="scrNodes"></section>
+          </div>
+        </div>
+        <!-- 顶部状态条：**绝对定位覆盖在列表上方**（内容由 panel.ts 的 renderCrumbs 生成），且
+             pointer-events:none（可点的格子自己开 auto）。它不占流，所以把它那层高度用 --barh
+             还给列表（.screen 用等高的透明上边框）。
+             这样做的好处：它那条带子仍然属于列表，滚轮/点击都走**原生**，
+             不需要任何"手动转发滚动"的代码。内容永远不会漏到它下面（边框区不属于滚动区）。 -->
+        <div id="crumbsBar"></div>
+      </div>
+    </aside>
+    <!-- 页面底部的落款 = **电导实验室 LOGO**。
+         横屏在底部正中，竖屏移到右上角（见 portrait.css）。
+         ⚠ #hint 自己是 pointer-events:none，所以这张图不会挡住画布的点击/拖拽。 -->
+    <div id="hint"><img class="hintLogo" src="./logo/conductance-lab.png" alt="电导实验室 · Conductance Lab" /></div>
+    <!-- ★ 竖屏模式（body.is-portrait）的底部栏。横屏放不下两栏时接管全部操作：
+           · 一条**紧凑胶囊**，高度只有一个值（--dock-h），正好容下三个 44px 圆钮：
+             左 = 知识架构（左侧栏）、中 = 详细文本（右侧栏）、右 = AI 星芒（星辰模式）；
+             左边两个**互斥**，共用同一块抽屉区域（见 portrait.css 的「竖屏」一段）。
+         三者同高、同圆、同一行 —— 星芒不再单独浮在长条上方，整体是一块东西。
+         横屏时整块 opacity:0 / visibility:hidden，既不可见也不吃点击。 -->
+    <div id="dock">
+      <div id="dockBar">
+        <button type="button" id="dockL" class="dockBtn" aria-label="知识架构">
+          <!-- 知识架构：一棵三层小树（根 + 三个子节点） -->
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="4.3" r="1.9" />
+            <path d="M12 6.2v3.3" />
+            <path d="M4.9 15.2v-2.2a2 2 0 0 1 2-2h10.2a2 2 0 0 1 2 2v2.2" />
+            <path d="M12 9.5v5.7" />
+            <circle cx="4.9" cy="17.1" r="1.9" />
+            <circle cx="12" cy="17.1" r="1.9" />
+            <circle cx="19.1" cy="17.1" r="1.9" />
+          </svg>
+        </button>
+        <button type="button" id="dockR" class="dockBtn" aria-label="详细文本">
+          <!-- 详细文本：三行左对齐的文字线 -->
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 7h14" />
+            <path d="M5 12h11" />
+            <path d="M5 17h7" />
+          </svg>
+        </button>
+        <!-- 星芒（最右）：七色环走与右上角那颗同一个 --ring 变量 -->
+        <button type="button" id="dockStar" aria-label="问 AI">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 1.6C12.9 8.5 15.5 11.1 22.4 12C15.5 12.9 12.9 15.5 12 22.4C11.1 15.5 8.5 12.9 1.6 12C8.5 11.1 11.1 8.5 12 1.6Z" fill="currentColor" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <!-- ★ 两侧统一的「折叠把手」：贴屏幕边缘中部的竖排小把手。
+         该侧收起时贴屏幕边缘，展开时贴到那一栏的内边缘（位移由 CSS 按 body 类驱动）。
+         雪佛龙箭头指向 = 点击后这一栏要去的方向（指向内=收起，指向外=展开）。 -->
+    <button type="button" id="railL" class="rail" aria-label="展开或收起左侧栏">
+      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="url(#railGradL)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <!-- ★ 箭头用"主题色渐变"：取七色环上正好相对的两档（--rail-a / --rail-b，由 CSS 上色；
+             这里的 stop-color 只是兜底）。右把手是它的**镜像** —— 同一对颜色、相反方向。 -->
+        <defs>
+          <linearGradient id="railGradL" gradientUnits="userSpaceOnUse" x1="7" y1="5" x2="17" y2="19">
+            <stop offset="0" stop-color="#5eead4" />
+            <stop offset="1" stop-color="#a78bfa" />
+          </linearGradient>
+        </defs>
+        <path d="M15 4 7 12l8 8" />
+      </svg>
+    </button>
+    <button type="button" id="railR" class="rail" aria-label="展开或收起右侧栏">
+      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="url(#railGradR)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <defs>
+          <linearGradient id="railGradR" gradientUnits="userSpaceOnUse" x1="17" y1="5" x2="7" y2="19">
+            <stop offset="0" stop-color="#5eead4" />
+            <stop offset="1" stop-color="#a78bfa" />
+          </linearGradient>
+        </defs>
+        <path d="M15 4 7 12l8 8" />
+      </svg>
+    </button>
+    <!-- 右上角的 AI 星芒（不属于任何一栏）：外面一圈七色环 + 玻璃 + 四角星芒，
+         色环颜色由 intro.paintThemeColors(view.deckHex) 注入。
+         ★ 位置：屏幕右上角（原来放用户徽标的地方）。右侧栏顶部给它让出空白（见 #hudTop）。 -->
+    <div id="searchTop">
+      <!-- 星芒钮：内里是一颗**四角星芒**（不是放大镜），点它 = 进/出「星辰模式」问 AI。
+           三层嵌套各自只动一个 transform，互不打架：
+             .eye  → 眼球"来回看"（左右平移）/  .ic → 眨一下（垂直压扁）/  .spark → 星芒闪烁
+           动画全在 CSS（见 style.css 的「搜索圆钮」一段）。 -->
+      <button type="button" class="searchBtn" aria-label="问 AI">
+        <span class="eye">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path class="spark" d="M12 1.6C12.9 8.5 15.5 11.1 22.4 12C15.5 12.9 12.9 15.5 12 22.4C11.1 15.5 8.5 12.9 1.6 12C8.5 11.1 11.1 8.5 12 1.6Z" fill="currentColor" />
+          </svg>
+        </span>
+      </button>
+    </div>
+    <!-- 星辰模式（由顶部星芒开启）：顶部提问条 + 回复窗。
+         两者由 src/ask.ts 填充；宽度与水平位置由 sidebar.ts 每帧喂进来（--ask-x / --ask-w），
+         取的是"两侧栏之间的自由带" —— 项目最多同时开两列，所以它**结构上不可能**压住侧栏。 -->
+    <div id="askBar"></div>
+    <div id="askPanel"></div>
+    <!-- 右侧栏：当前聚焦对象（学科 / 课程 / 知识点）的介绍。内容由 src/intro.ts 生成。
+         ★ 与左侧栏**同步开合**（同一个 open 开关，见 sidebar.ts）；顶部 #hudTop 是给右上角
+           那颗 AI 星芒让出的空白。 -->
+    <aside id="hud"></aside>
+    <!-- ★ 欢迎层驱动（经典内联脚本，不等任何包，HTML 一解析到这里就跑）：
+           · 文字：逐字排程（CSS 动画，跑在合成线程上 —— 主线程解析大 JSON 时也不卡）；
+           · 七色环：底下是一圈**同色暗弧**（首帧就在，不依赖任何下载），
+             上面是七段**平头**亮弧（不互相覆盖），按进度依次点亮；
+           · 进度：前 60% = JS 分块（主包 / three / 知识库数据）实际下载完成数，
+             每块在途时只在自己那一格里缓慢爬（最多 90%），绝不超前于真实下载；
+             后 40% 由 main.ts 通过 __welcome.report() 接力（布局 / 建场景 / 首帧）。
+           · full：环走满 → resolve；src/welcome.ts 等它，把环交接给背后同形的 3D 底盘环，
+             再等文字全部出现后停留 1 秒进场。环满后点一下 / 按任意键可提前进入。 -->
+    <script>
+      ;(function () {
+        var root = document.getElementById('welcome')
+        if (!root) return
+        var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+        var T0 = performance.now()
+
+        // ── 文字：拆成单字，逐字排时间表；标点后多停一拍，最后一行稍慢、稍晚 ──
+        //   整段约 3.5 秒出完；全部出现后再停 1 秒才进场（见 src/welcome.ts）
+        var t = 0.25, textEnd = 0
+        var lines = root.querySelectorAll('.wText .ln')
+        for (var li = 0; li < lines.length; li++) {
+          var ln = lines[li], last = ln.classList.contains('last')
+          var step = last ? 0.042 : 0.026
+          if (li) t += last ? 0.3 : 0.12
+          var s = ln.textContent.trim()
+          ln.textContent = ''
+          for (var ci = 0; ci < s.length; ci++) {
+            var ch = s.charAt(ci), sp = document.createElement('span')
+            sp.className = 'ch'
+            sp.textContent = ch === ' ' ? ' ' : ch
+            sp.style.setProperty('--d', t.toFixed(3) + 's')
+            ln.appendChild(sp)
+            t += ch === ' ' ? step * 0.4 : '，。、'.indexOf(ch) >= 0 ? step * 3 : step
+          }
+          textEnd = t + 0.85
+        }
+        if (reduced) textEnd = 0.8
+
+        // ── 七色环 ──
+        var NS = 'http://www.w3.org/2000/svg', R = 42, C = 2 * Math.PI * R
+        var colors = ['#84cc16', '#eab308', '#3b82f6', '#d946ef', '#8b5cf6', '#10b981', '#ef4444']
+        var ring = root.querySelector('.wRing')
+        var track = ring.querySelector('.track')
+        var groups = [ring.querySelector('.glow'), ring.querySelector('.segs')]
+        var arcs = []
+        function build() {
+          arcs = []
+          var seg = C / colors.length
+          // ★ 底环：七段**同色暗弧**（首帧就有环，见 CSS 里 .track 的说明）。
+          //   每段比一格多铺 0.3 盖住抗锯齿缝；最后一段不铺，免得压住第一段的起点。
+          track.textContent = ''
+          colors.forEach(function (col, i) {
+            var c = document.createElementNS(NS, 'circle')
+            c.setAttribute('cx', 50); c.setAttribute('cy', 50); c.setAttribute('r', R)
+            c.setAttribute('stroke', col)
+            c.setAttribute('stroke-dashoffset', String(-i * seg))
+            c.setAttribute('stroke-dasharray', (seg + (i < colors.length - 1 ? 0.3 : 0)).toFixed(2) + ' ' + C)
+            track.appendChild(c)
+          })
+          groups.forEach(function (g) {
+            g.textContent = ''
+            colors.forEach(function (col, i) {
+              var c = document.createElementNS(NS, 'circle')
+              c.setAttribute('cx', 50); c.setAttribute('cy', 50); c.setAttribute('r', R)
+              c.setAttribute('stroke', col)
+              c.setAttribute('stroke-dashoffset', String(-i * seg))
+              c.setAttribute('stroke-dasharray', '0 ' + C)
+              g.appendChild(c)
+              arcs.push({ el: c, i: i })
+            })
+          })
+        }
+        function paint(p) {
+          var n = colors.length, seg = C / n
+          arcs.forEach(function (a) {
+            var f = Math.max(0, Math.min(1, p * n - a.i))
+            // 走满的段向前多铺 0.3 盖住抗锯齿缝；最后一段不铺（不压第一段的起点）
+            var L = f * seg + (f >= 1 && a.i < n - 1 ? 0.3 : 0)
+            a.el.setAttribute('stroke-dasharray', L.toFixed(2) + ' ' + C)
+          })
+        }
+        build()
+
+        // ── 进度：真实下载的 JS 分块计数 ──
+        var urls = []
+        document.querySelectorAll('script[type=module][src], link[rel=modulepreload][href]').forEach(function (el) {
+          urls.push(new URL(el.getAttribute('src') || el.getAttribute('href'), location.href).href)
+        })
+        var got = {}, nGot = 0, lastGotAt = T0
+        try {
+          new PerformanceObserver(function (list) {
+            list.getEntries().forEach(function (e) {
+              // ★ 只认**真的拿到了字节**的条目：请求失败（断网 / 404 / 被拦）也会产生一条
+              //   resource 条目，若照单全收，环会假走到 60% 然后卡死，比不走更糟。
+              if (!got[e.name] && urls.indexOf(e.name) >= 0 && (e.decodedBodySize || e.transferSize)) {
+                got[e.name] = 1; nGot++; lastGotAt = performance.now()
+              }
+            })
+          }).observe({ type: 'resource', buffered: true })
+        } catch (e) {}
+        function bundleTarget(now) {
+          // 开发模式只有一个入口模块（依赖逐个请求、数不出总数）：只在第一格里慢爬
+          var total = Math.max(urls.length, 1)
+          if (urls.length <= 1) nGot = 0
+          // ★ 在途爬升的时间常数（900ms）要明显快于首块的到达时间：不然第一块下来之前
+          //   环上一点都不亮，"环出现了"这件事就整个押在网络上（用户反馈过"等了很久圈才出现"）。
+          //   上限 0.8 保证一块在途时**绝不走满**，还是等它真的到达才算数。
+          var inFlight = nGot < total ? 0.8 * (1 - Math.exp(-(now - lastGotAt) / 900)) : 0
+          return (0.6 * (nGot + inFlight)) / total
+        }
+
+        var reported = 0, shown = 0, prev = T0, full = false, skip = false, resolveFull
+        var fullP = new Promise(function (r) { resolveFull = r })
+        function frame(now) {
+          var dt = Math.min(0.1, (now - prev) / 1000)
+          prev = now
+          var target = Math.max(reported, bundleTarget(now))
+          shown += (target - shown) * (1 - Math.exp(-dt * 6))
+          if (target >= 1 && shown > 0.995) shown = 1
+          paint(shown)
+          if (shown === 1) { full = true; ring.classList.add('full'); return resolveFull() }
+          requestAnimationFrame(frame)
+        }
+        requestAnimationFrame(frame)
+        function onSkip() { if (full) skip = true }
+        root.addEventListener('pointerdown', onSkip)
+        addEventListener('keydown', onSkip)
+
+        window.__welcome = {
+          reduced: reduced,
+          full: fullP,
+          T0: T0,
+          textEndMs: textEnd * 1000,
+          skipped: function () { return skip },
+          ringPx: function () { return ring.getBoundingClientRect().width * 0.455 },
+          report: function (p) { reported = Math.max(reported, Math.min(1, p)) },
+          setColors: function (c) {
+            if (c.join() === colors.join()) return
+            colors = c.slice(); build(); paint(shown)
+          },
+        }
+      })()
+    </script>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

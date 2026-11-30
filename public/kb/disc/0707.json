@@ -1,0 +1,1 @@
+{"kind":"disc","id":"0707","name":"海洋科学类","nameEn":"Ocean Science","group":"理学","desc":"海洋科学类考察海水的物理性质、化学组成、环流与生态系统。它研究风浪与潮汐的生成、温盐环流的驱动、碳与营养盐的循环，以及海洋生物对环境的响应；船基观测、浮标阵列与卫星遥感是主要的数据来源，海上作业成本高昂。","counts":{"courses":1,"nodes":16},"courses":[{"id":"marine_science","name":"海洋科学","stage":"undergrad","nodes":14}],"links":{"self":"/kb/disc/0707.json","index":"/kb/index.json"}}
