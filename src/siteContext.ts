@@ -33,7 +33,7 @@ export type SiteContext = {
 }
 
 /** 站名只在这里写一次，前端与提示词两边都对得上 */
-const SITE_NAME = 'AICLASS.CENTER'
+const SITE_NAME = '电导实验室知识库'
 
 /**
  * 组装一份网站情况快照。

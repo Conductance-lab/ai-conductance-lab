@@ -6,24 +6,28 @@
          浏览器画布用的就是深色底，而不是先闪一下默认的白 —— 这是“白屏很久”的第一段。 -->
     <meta name="color-scheme" content="dark" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AICLASS.CENTER · 电导实验室</title>
+    <title>电导实验室知识库 · Conductance Lab</title>
     <!-- 站点图标：七色环（public/favicon.svg，与站内 AI 星芒同一套七个根色） -->
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="mask-icon" href="./favicon.svg" color="#84cc16" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="mask-icon" href="/favicon.svg" color="#84cc16" />
     <meta name="theme-color" content="#0a1220" />
     <meta
       name="description"
-      content="AICLASS.CENTER 是电导实验室（Conductance Lab）旗下、面向 AI 教学的人类知识树（学科 → 课程 → 知识点）。知识库是一包公开的静态 JSON，把你的 AI 指向本站即可加载全部能力。"
+      content="电导实验室知识库持续整理电子信息领域的课程脉络与知识节点，以学科、课程和知识点构建可供人类与 AI 阅读的人类知识树；目前以电子信息领域为试点。"
     />
+    <link rel="canonical" href="https://ai.conductance-lab.xyz/human/" />
+    <meta property="og:title" content="电导实验室知识库 · Conductance Lab" />
+    <meta property="og:description" content="持续整理电子信息领域的课程脉络与知识节点，以电子信息领域为试点建设面向人类与 AI 开放的人类知识树。" />
+    <meta property="og:url" content="https://ai.conductance-lab.xyz/human/" />
     <!--
       ★ 给 AI / LLM 的机器可读入口（声明三种，按代理的成熟度自动选）：
         · llms.txt             —— 约定俗成的「给 AI 的说明书」（llmstxt.org）
-        · application/json     —— 知识库总索引，读完顺着 links 逐层取数
+        · application/json     —— 知识库 API 总索引，读完顺着 links 逐层取数
         · text/markdown        —— 同上，Markdown 形态
-      三者都是静态文件，不经过任何函数；爬虫不需要执行页面里的 JS。
+      说明文件为静态资源，知识库通过 API 提供纯 JSON；爬虫不需要执行页面里的 JS。
     -->
-    <link rel="alternate" type="text/markdown" href="./llms.txt" title="AICLASS.CENTER · 给 AI 的说明" />
-    <link rel="alternate" type="application/json" href="./kb/index.json" title="AICLASS.CENTER · 知识库总索引" />
+    <link rel="alternate" type="text/markdown" href="/llms.txt" title="电导实验室知识库 · 给 AI 的说明" />
+    <link rel="alternate" type="application/json" href="/api/kb" title="电导实验室知识库 · 总索引" />
     <!-- ★ 开屏欢迎层的样式**必须内联在这里**：它要在任何 JS / CSS 包下载之前就画出来
          （主样式 style.css 是跟着 JS 包一起来的，等它就等于白屏）。逻辑见 body 末尾的内联脚本
          与 src/welcome.ts。 -->
@@ -142,18 +146,19 @@
          不去加载 3D 知识树，直接告诉它数据在哪。 -->
     <noscript>
       <div style="max-width: 46rem; margin: 3rem auto 0; padding: 0 1.2rem; line-height: 1.8; color: #e6ecf5">
-        <h1 style="font-size: 1.3rem; letter-spacing: 0.08em">AICLASS.CENTER</h1>
-        <p style="opacity: 0.7; font-size: 0.9rem">电导实验室（Conductance Lab）旗下 · 面向 AI 教学的人类知识树</p>
+        <h1 style="font-size: 1.3rem; letter-spacing: 0.08em">电导实验室AI知识库</h1>
+        <p style="opacity: 0.7; font-size: 0.9rem">Conductance Lab · 面向人类与 AI 开放的人类知识树</p>
         <p>
-          面向 AI 教学的人类知识树：学科 → 课程 → 知识点三层，用前置 / 延伸 / 关联连成关系网。
-          本站的对外形态是一包公开的静态 JSON，不需要登录、密钥或接口文档。
+          这里，学科、课程与知识点交织成一棵面向 AI 的人类知识树。
+          目前正以电子信息领域为试点，持续整理课程脉络与知识节点。
         </p>
         <p>
-          给 AI 的用法：先读 <a style="color: #8fd0ff" href="./kb/index.json">/kb/index.json</a>
+          知识库位于 <a style="color: #8fd0ff" href="https://ai.conductance-lab.xyz/api/kb">ai.conductance-lab.xyz/api/kb</a>。
+          给 AI 的用法：先读 <a style="color: #8fd0ff" href="/api/kb">/api/kb</a>
           （规模统计、各层取数路径、知识点→分片号），然后顺着每个对象的 <code>links</code> 逐层取数。
-          文件说明见 <a style="color: #8fd0ff" href="./llms.txt">/llms.txt</a>。
+          文件说明见 <a style="color: #8fd0ff" href="/llms.txt">/llms.txt</a>。
         </p>
-        <p>本站自带的聊天只讲解“这个知识库是什么、怎么用”；概念讲解与学习路线请由你自己的 AI 读 JSON 后完成。</p>
+        <p>整座知识体系以机器可读的方式向 AI 开放。我们仍为人类留下一页，作为一扇温和的窗口；也欢迎熟悉电子信息或其他领域的同行，带来知识与经验。</p>
       </div>
     </noscript>
     <div id="app"></div>
@@ -164,11 +169,8 @@
            开合与内容互不影响 —— 开合开关在 sidebar.ts（leftOpen），内容在 panel.ts。 -->
     <aside id="panel">
       <div id="panelTop">
-        <h1 id="logo" aria-label="AICLASS.CENTER">
-          <span class="l1"><i>A</i><i>I</i><i>C</i><i>L</i><i>A</i><i>S</i><i>S</i><b class="dot">.</b></span>
-          <!-- CENTER 拆成 6 个单字母格（3 列 × 2 行）：列中心对齐靠 grid 实现，
-               不靠字距 —— 详见 style.css 的 #logo .cen。 -->
-          <span class="cen"><span>C</span><span>E</span><span>N</span><span>T</span><span>E</span><span>R</span></span>
+        <h1 id="logo" aria-label="AI.CONDUCTANCE-LAB.XYZ">
+          <span class="siteUrl">AI.CONDUCTANCE-LAB.XYZ</span>
         </h1>
       </div>
       <div id="panelBody">
@@ -187,10 +189,10 @@
         <div id="crumbsBar"></div>
       </div>
     </aside>
-    <!-- 页面底部的落款 = **电导实验室 LOGO**（AICLASS.CENTER 是它的子项目）。
+    <!-- 页面底部的落款 = **电导实验室 LOGO**。
          横屏在底部正中，竖屏移到右上角（见 portrait.css）。
          ⚠ #hint 自己是 pointer-events:none，所以这张图不会挡住画布的点击/拖拽。 -->
-    <div id="hint"><img class="hintLogo" src="./logo/conductance-lab.png" alt="电导实验室 · Conductance Lab" /></div>
+    <div id="hint"><img class="hintLogo" src="/logo/conductance-lab.png" alt="电导实验室 · Conductance Lab" /></div>
     <!-- ★ 竖屏模式（body.is-portrait）的底部栏。横屏放不下两栏时接管全部操作：
            · 一条**紧凑胶囊**，高度只有一个值（--dock-h），正好容下三个 44px 圆钮：
              左 = 知识架构（左侧栏）、中 = 详细文本（右侧栏）、右 = AI 星芒（星辰模式）；

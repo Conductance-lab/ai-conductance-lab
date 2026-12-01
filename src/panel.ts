@@ -44,7 +44,7 @@ export type PanelHooks = {
 }
 
 export type Panel = {
-  /** Logo 七个字母上色；colors 顺序 = 底盘扇区顺序（View.deckHex） */
+  /** Logo 七色渐变；colors 顺序 = 底盘扇区顺序（View.deckHex） */
   paintLogo(colors: string[]): void
   /** 顶部状态条里"当前选中的专业类"（-1 = 全不选中） */
   setActiveDisc(di: number): void
@@ -87,7 +87,7 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
   const legend = document.getElementById('legend')!
   const s2 = document.getElementById('scrCourses')!
   const s3 = document.getElementById('scrNodes')!
-  const letters = document.querySelectorAll<HTMLElement>('#logo .l1 i')
+  const siteUrl = document.querySelector<HTMLElement>('#logo .siteUrl')!
 
   // ── 导航状态（只放"拼状态条 / 判断换课"用的最小信息）──
   let level = 0 // 0 = 类别 · 1 = 课程 · 2 = 知识点
@@ -349,10 +349,39 @@ export function createPanel(g: Graph, hooks: PanelHooks): Panel {
 
   return {
     paintLogo(colors) {
-      colors.forEach((hex, k) => {
-        const el = letters[k]
-        if (el) el.style.color = lighten(hex)
+      const domain = siteUrl.textContent ?? ''
+      const middle = 'CONDUCTANCE-LAB'
+      const middleStart = domain.indexOf(middle)
+      const letterCount = Array.from(domain).filter((_, characterIndex) =>
+        characterIndex < middleStart || characterIndex >= middleStart + middle.length,
+      ).length
+      let letterIndex = 0
+      const characters = Array.from(domain, (character, characterIndex) => {
+        const span = document.createElement('span')
+        span.textContent = character
+        const isMiddleCharacter =
+          characterIndex >= middleStart &&
+          characterIndex < middleStart + middle.length
+        const isOuterCharacter = !isMiddleCharacter
+        if (!isOuterCharacter || !colors.length) {
+          span.style.color = '#fff'
+        } else {
+          const position = (letterIndex++ / Math.max(letterCount - 1, 1)) * (colors.length - 1)
+          const start = Math.floor(position)
+          const end = Math.min(start + 1, colors.length - 1)
+          const blend = position - start
+          const channel = (offset: number) => {
+            const from = Number.parseInt(colors[start].slice(offset, offset + 2), 16)
+            const to = Number.parseInt(colors[end].slice(offset, offset + 2), 16)
+            return Math.round(from + (to - from) * blend)
+              .toString(16)
+              .padStart(2, '0')
+          }
+          span.style.color = lighten(`#${channel(1)}${channel(3)}${channel(5)}`)
+        }
+        return span
       })
+      siteUrl.replaceChildren(...characters)
     },
 
     setActiveDisc(di) {

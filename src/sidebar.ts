@@ -495,7 +495,7 @@ export function createSidebar(g: Graph, view: View): Sidebar {
   function contextOf(f: Focus): { title: string; content: string } {
     if (!f) {
       return {
-        title: 'AICLASS.CENTER · 人类知识树',
+        title: '电导实验室知识库 · 全科学科图谱',
         content: `用户当前在首页，没有选中具体内容。整棵树有 ${DISCIPLINES.length} 个学科、${COURSES.length} 门课程、${NODES.length} 个知识点。`,
       }
     }
@@ -550,8 +550,7 @@ export function createSidebar(g: Graph, view: View): Sidebar {
   /**
    * 提问 → 流式回答。失败就写一句友好提示（与 docs 项目同一句话），不抛到控制台以外。
    *
-   * ★ 星芒助手的定位：**只讲解这个知识库的概况与用法**（是什么 / 怎么组织 / 怎么用 /
-   *   怎么接给外部 AI）。具体的学科讲解、学习路线这类复杂逻辑不在站内做 ——
+   * ★ 星芒助手以介绍知识库概况与用法为主；深入的专业讲解和学习路线可交由读取开放目录的 AI 探索。
    *   提示词、职责边界与对外接口清单全在 data/site-kb.json，后端拼进 system prompt
    *   （见 agents/chat/index.ts 的 buildSystemPrompt）。
    * ★ 每次提问都附带两份上下文：pageContext（用户在看哪块内容）+ siteContext（网站情况：

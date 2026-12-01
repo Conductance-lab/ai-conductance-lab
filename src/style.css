@@ -74,35 +74,10 @@ canvas { display: block; }
 /* 头部：只有 Logo（原来还有个折叠按钮，已移除 —— 折叠改由动画自动驱动） */
 #panelTop { display: flex; align-items: flex-start; }
 
-/* Logo = AICLASS. + 右侧两行三列的小字块（CEN / TER）。
-   整个 Logo **只有一个尺寸旋钮 --logo-h**：大字直接用它，小字所有值按它等比推导，改大小只动这一行。
-
-   ── CENTER 的排列逻辑（整体重构过，别再退回"两个字串 + 字距对齐"）─────────────
-   三条目标，按重要性排列：
-     ① 整块的**墨迹**上下边缘 = AICLASS 大写的墨迹上下边缘（大字墨迹高 ≈ 0.714 × 字号）；
-     ② **三列各自中心对齐**：C 与 T、E 与 E、N 与 R 落在同一条竖线上。
-        两行的字宽天生不等（CEN 墨迹 25.7px、TER 只有 22.3px），
-        靠 `text-align`/左右对齐做不到"逐列对齐"，只能各列独立居中；
-     ③ **行间空隙 ≈ 字间空隙**（上下密度与左右密度一致，否则看着"上面松下面紧"）。
-   实现方式（这是关键）：
-     · 6 个字母是 **6 个独立的 grid 单元**（3 列 × 2 行），每格 `text-align:center`
-       → 列宽取该列两字母的较大者，每个字母在自己的列里居中 ⇒ 列中心天然重合，
-         不需要任何逐字母的手工微调（也就不会因为换字体而散架）；
-     · 字距用 **column-gap**，不用 letter-spacing：letter-spacing 会在最后一个字母后面
-       留一段尾隙，把"居中"算偏半格，还会让左右间距无法与行距对齐；
-     · 行距用 **line-height**（行盒高 = 墨迹高 + 行间空隙），`align-content:start` 保证
-       两行从顶部开始排（默认的 stretch 会把行高拉满 28px，行距就失控了）；
-     · 整块下移用 **transform**，不用 padding —— .cen 是定高 28 的盒子，
-       padding 会挤小内容盒、被 flex/grid 压缩，行高直接失效（踩过）。
-   ⚠ 墨迹对齐无法用纯 CSS 表达：下面四个比例是按 "Segoe UI"（300 字重）的字形度量标定的，
-     换字体族必须重新标定（判据见文件末尾的注释）。 */
+/* 完整知识库域名。 */
 #logo {
-  --logo-h: 28px;
-  --cen-fs: calc(var(--logo-h) * 0.454); /* 字号：单行大写墨迹 ≈ 8.5px（块高 = 两行墨迹 + 行间空隙 = 大写高 20） */  /* prettier-ignore */
-  --cen-lh: calc(var(--logo-h) * 0.411); /* 行高 = 墨迹高 + 行间空隙（小于字号 ⇒ 负行距） */         /* prettier-ignore */
-  --cen-gap: calc(var(--logo-h) * 0.018); /* 列间距（字距靠它控制，不用 letter-spacing） */           /* prettier-ignore */
-  --cen-pt: calc(var(--logo-h) * 0.1275); /* 整块下移量：让两行墨迹的上下沿贴住大写墨迹的上下沿 */  /* prettier-ignore */
-  margin: 0;
+  --logo-h: 34px;
+  margin: 0 0 0 8px;
   height: var(--logo-h);
   display: flex;
   align-items: stretch;
@@ -113,32 +88,16 @@ canvas { display: block; }
   /* Logo 已经浮在框外了（背景透明）：给一点投影，免得在亮场景上看不清 */
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
 }
-#logo .l1 {
-  font-size: var(--logo-h);
+#logo .siteUrl {
+  display: inline-block;
+  font-size: 17px;
   font-weight: 700;
   line-height: var(--logo-h);
-  letter-spacing: 1.5px;
+  letter-spacing: 0.035em;
   white-space: nowrap;
-}
-#logo i { font-style: normal; } /* 七个字母的 color 由 panel.paintLogo（sidebar.ts 传入底盘七色）注入 */
-#logo .dot { color: #7d8ca3; }
-/* CENTER 块：3 列 × 2 行，六个字母各占一格（见上面「排列逻辑」） */
-#logo .cen {
-  display: grid;
-  grid-template-columns: repeat(3, auto);
-  align-content: start; /* ★ 必须 start：默认 stretch 会把两行拉满 28px，行距就变了 */
-  column-gap: var(--cen-gap);
-  height: var(--logo-h);
-  transform: translateY(var(--cen-pt));
-  font-size: var(--cen-fs);
-  font-weight: 300; /* 细线条（用户要求）：不用 700/800 的粗笔画 */
-  line-height: var(--cen-lh);
-  letter-spacing: 0;
-  text-align: center;
   color: #fff;
+  text-shadow: 0 0 12px rgba(135, 180, 255, 0.2);
 }
-#logo .cen > span { display: block; }
-/* 大字的字号即 --logo-h，所以它的墨迹高就是标定基准：小字块两行墨迹合计必须等于它。 */
 
 /* ══ ★★ 两侧栏的**统一排版标尺**（左 #panelBody / 右 #intro 共用）════════════════
    两栏里“同一类元素”必须长得一样：同一个字号级、同一种行高、同一套色阶。
@@ -600,10 +559,10 @@ body.is-folded #hint { left: 50%; }
    原来这里是用户徽标（头像 / 昵称 / 点·元）—— 用户系统已移除，现在只是一块留白。 */
 #hudTop {
   flex: 0 0 auto;
-  /* ★ 28 = 54 − 16 − 10：#panelBody 的上边是 16(顶距) + 28(Logo) + 10(缝) = 54，
+  /* ★ 34 = 60 − 16 − 10：#panelBody 的上边是 16(顶距) + 34(Logo) + 10(缝) = 60，
      这里给同样的量，两侧内容框的**顶边就落在同一条水平线上**（用户要求）。
-     AI 星芒高 31、底边到 47 < 54，不会压到内容。 */
-  height: 28px;
+     AI 星芒高 31、底边到 47 < 60，不会压到内容。 */
+  height: 34px;
   pointer-events: none; /* 整条空白不吃事件（也就能把滚轮漏给三维视图） */
 }
 
@@ -706,17 +665,6 @@ body.is-folded #hint { left: 50%; }
   font-variant-numeric: tabular-nums;
 }
 #intro .ivRunU i { font-style: normal; font-size: var(--sb-fs-label); color: var(--sb-fg4); }
-/* 「AI 访问」暂不公开数字时的小状态胶囊（"内测中"）：比数字轻，不抢「已运行」那排数字 */
-#intro .ivRunBadge {
-  padding: 1px 7px;
-  border-radius: 999px;
-  border: 1px solid rgba(94, 234, 212, 0.32);
-  background: rgba(94, 234, 212, 0.1);
-  color: #7ee7d6;
-  font-size: var(--sb-fs-label);
-  letter-spacing: 0.08em;
-  line-height: 1.6;
-}
 #intro .ivStat b { display: block; font-size: var(--sb-fs-title); font-weight: 700; color: var(--sb-fg1); font-variant-numeric: tabular-nums; line-height: 1.3; }
 #intro .ivStat span { font-size: var(--sb-fs-label); color: var(--sb-fg4); }
 #intro .ivSec { margin-top: var(--sb-gap-sec); }
@@ -747,13 +695,8 @@ body.is-folded #hint { left: 50%; }
 }
 #intro .ivManifesto p + p { margin-top: 10px; }
 #intro .ivManifesto b { color: var(--sb-fg1); font-weight: 600; }
-/* 两句题眼（"知识一旦拥有结构…" / "人类曾经仰望星空…"）：整段加粗、独立成段，
-   与正文段落多拉开一点呼吸，读起来是引文而不是叙述。 */
-#intro .ivManifesto .ivQuote { margin-top: 17px; }
 #intro .ivManifesto .ivQuote b { font-weight: 600; letter-spacing: 0.01em; }
 #intro .ivManifesto .ivQuote--end { margin-bottom: 2px; }
-/* 收尾那句（"这是机器世界留给人类的一道窗口。"）与前一段多拉开一点，像落款 */
-#intro .ivManifesto p:last-child { margin-top: 17px; }
 #intro .ivChips { display: flex; flex-wrap: wrap; gap: 4px; }
 #intro .ivChip { display: inline-flex; align-items: center; gap: 5px; min-height: var(--sb-row-h); padding: 0 6px; border-radius: var(--sb-row-radius); border: 1px solid rgba(140, 180, 240, 0.22); background: rgba(255, 255, 255, 0.04); color: var(--sb-fg2); font: inherit; font-size: var(--sb-fs-body); cursor: pointer; transition: background 0.16s ease, border-color 0.16s ease; }
 #intro .ivChip:hover { background: rgba(120, 200, 255, 0.15); border-color: rgba(150, 225, 255, 0.5); color: var(--sb-fg1); }
@@ -1197,6 +1140,51 @@ body.is-ask #hint { opacity: 0; transition: opacity var(--slide) ease; }
   word-break: break-word;
 }
 .askA { font-size: 13px; line-height: 1.68; color: #dfe9f7; }
+.askA > :first-child { margin-top: 0; }
+.askA > :last-child { margin-bottom: 0; }
+.askA p,
+.askA ul,
+.askA ol,
+.askA blockquote,
+.askA pre,
+.askA table { margin: 0 0 10px; }
+.askA ul,
+.askA ol { padding-left: 20px; }
+.askA li + li { margin-top: 3px; }
+.askA strong { color: #f5f8ff; font-weight: 700; }
+.askA a { color: #8fd0ff; text-decoration: underline; text-underline-offset: 2px; }
+.askA blockquote {
+  padding: 2px 0 2px 10px;
+  border-left: 2px solid rgba(120, 190, 255, 0.45);
+  color: rgba(214, 231, 250, 0.74);
+}
+.askA code,
+.askA pre { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.askA :not(pre) > code {
+  padding: 1px 4px;
+  border: 1px solid rgba(170, 205, 245, 0.13);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #b9e3ff;
+  font-size: 0.92em;
+}
+.askA pre {
+  overflow-x: auto;
+  max-width: 100%;
+  padding: 10px 12px;
+  border: 1px solid rgba(150, 190, 240, 0.16);
+  border-radius: 8px;
+  background: rgba(3, 8, 16, 0.68);
+  color: #dceaff;
+  line-height: 1.55;
+  tab-size: 2;
+}
+.askA pre code { font-size: 11.5px; white-space: pre; }
+.askA hr { margin: 12px 0; border: 0; border-top: 1px solid rgba(150, 210, 255, 0.18); }
+.askA table { display: block; overflow-x: auto; border-collapse: collapse; }
+.askA th,
+.askA td { padding: 5px 8px; border: 1px solid rgba(150, 190, 240, 0.2); text-align: left; }
+.askA th { color: #f1f6ff; background: rgba(255, 255, 255, 0.05); }
 .askTools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
 .askTools .tl {
   padding: 2px 6px;

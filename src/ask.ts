@@ -13,7 +13,8 @@
  * 后端还没接：`AskReply` 就是留给真接口的结构（intro + picks + tools），
  * sidebar.ts 的 askSend() 已经走真实 SSE（本地由 scripts/dev-chat-mock.mjs 模拟）。
  */
-import { esc, lines } from './text'
+import { esc } from './text'
+import { renderMarkdown } from './markdown'
 
 export type AskPick = {
   /** 跳到哪一层内容：学科 / 课程 / 知识点 */
@@ -71,12 +72,11 @@ const EXAMPLES = ['如何使用这个知识库？', '这里都有哪些内容？
  */
 const ASK_PLACEHOLDER = '问点什么，开始链接...'
 
-/** 回复窗空态的那段话（用户 2026-11-11 定稿：说明这是什么地方 + 怎么接入） */
+/** 回复窗空态：介绍开放知识图谱与新站入口 */
 const ASK_HELLO =
-  '这里，知识为 AI 教学而汇聚，生长成一座向智能开放的世界。' +
-  '将「AICLASS.CENTER」告诉你的 AI，它便可循着知识的脉络，即刻启程。' +
-  '我们仍为人类留下一页，作为一扇温和的窗口，让那些想回来看看的人，' +
-  '得以一览这棵知识树，以及它所连接的广阔知识世界。'
+  '这里正在整理电子信息领域的课程脉络与知识节点，以电子信息为试点，让知识积累清晰可循。' +
+  '完整知识库也保留了其他学科的图谱。将「ai.conductance-lab.xyz」告诉你的 AI，' +
+  '即可从课程与知识点继续探索。'
 
 /**
  * 「AI 正在回答」加载态：一句话 + 三个脉动的小点。
@@ -112,6 +112,22 @@ export function createAsk(hooks: AskHooks): Ask {
 
   const input = bar.querySelector<HTMLInputElement>('.askIn')!
   const goBtn = bar.querySelector<HTMLButtonElement>('.askGo')!
+  let streamedAnswer = ''
+  let markdownTimer = 0
+
+  function renderStreamedAnswer(): void {
+    markdownTimer = 0
+    const box = scroll.querySelector<HTMLElement>('.askA--stream')
+    if (!box) return
+    const near = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 60
+    box.innerHTML = renderMarkdown(streamedAnswer)
+    if (near) scroll.scrollTop = scroll.scrollHeight
+  }
+
+  function flushStreamedAnswer(): void {
+    if (markdownTimer) window.clearTimeout(markdownTimer)
+    renderStreamedAnswer()
+  }
 
   /** 初始态：一句定位（这是什么地方）+ 示例提示词（点一下就填进输入框并直接发送） */
   function renderIntro(): void {
@@ -190,6 +206,9 @@ export function createAsk(hooks: AskHooks): Ask {
       else scroll.insertAdjacentHTML('beforeend', THINK_HTML)
     },
     push(text, reply): void {
+      if (markdownTimer) window.clearTimeout(markdownTimer)
+      markdownTimer = 0
+      streamedAnswer = ''
       const tools = reply.tools?.length
         ? `<div class="askTools">${reply.tools.map(t => `<span class="tl">${esc(t)}</span>`).join('')}</div>`
         : ''
@@ -198,13 +217,16 @@ export function createAsk(hooks: AskHooks): Ask {
         : ''
       // 与流式一致：不留历史，直接换掉上一轮
       scroll.innerHTML = `<div class="askQ">${esc(text)}</div>
-         <div class="askA">${lines(reply.intro)}${tools}${picks}</div>`
+         <div class="askA">${renderMarkdown(reply.intro)}${tools}${picks}</div>`
       scroll.scrollTop = 0
     },
 
     // ── 新一轮提问：整块覆盖上一轮；问题就是回复窗的第一行 ──
     beginAnswer(text): void {
       // ★ 不留历史（用户要求）：上一次的问题和回答整块扔掉，重新显示新的问答
+      if (markdownTimer) window.clearTimeout(markdownTimer)
+      markdownTimer = 0
+      streamedAnswer = ''
       scroll.innerHTML = ''
       // 第 1 行 = 问题本身（不是气泡，是一行标题；CSS 用下边框当分割线），下面是回答
       scroll.insertAdjacentHTML(
@@ -217,12 +239,12 @@ export function createAsk(hooks: AskHooks): Ask {
       const box = scroll.querySelector<HTMLElement>('.askA--stream')
       if (!box) return
       document.getElementById('askThink')?.remove() // 第一个字到了就撤掉加载态
-      const near = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 60
-      box.textContent = (box.textContent ?? '') + delta
-      if (near) scroll.scrollTop = scroll.scrollHeight // 只在贴底时自动跟随，别抢用户上滚
+      streamedAnswer += delta
+      if (!markdownTimer) markdownTimer = window.setTimeout(renderStreamedAnswer, 80)
     },
     endAnswer(): void {
       document.getElementById('askThink')?.remove()
+      flushStreamedAnswer()
       scroll.querySelector('.askA--stream')?.classList.remove('askA--stream')
     },
     failAnswer(msg): void {
@@ -231,9 +253,15 @@ export function createAsk(hooks: AskHooks): Ask {
       // ⚠ 文案只有一种（与 sidebar 的失败分支、agents/chat 的 FAIL_TEXT 一致）：
       //   对用户不暴露 HTTP / 网关 / 上游原因
       if (box) box.textContent = msg ?? '😵 AI 暂时没能回答，请稍后再试'
+      streamedAnswer = ''
+      if (markdownTimer) window.clearTimeout(markdownTimer)
+      markdownTimer = 0
       scroll.scrollTop = scroll.scrollHeight
     },
     reset(): void {
+      if (markdownTimer) window.clearTimeout(markdownTimer)
+      markdownTimer = 0
+      streamedAnswer = ''
       renderIntro()
     },
   }

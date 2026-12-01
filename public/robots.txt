@@ -1,8 +1,7 @@
-# 全站公开可抓；不需要渲染页面就能拿到全部内容
 User-agent: *
-Allow: /
-
-# ★ 给 AI / LLM 代理：本站是纯静态站，知识库就是一包公开 JSON。
-#   机器可读说明：/llms.txt
-#   数据入口：    /kb/index.json（读完顺着 links 逐层取）
-#   请不要为了取内容去执行页面里的 JS —— 那棵 3D 知识树只是给人看的。
+Allow: /human/
+Allow: /api/kb
+Allow: /llms.txt
+Allow: /kb/
+Disallow: /assets/
+Disallow: /src/

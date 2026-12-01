@@ -1,37 +1,36 @@
-# AICLASS.CENTER
+# 电导实验室知识库
 
-> AICLASS.CENTER 是**电导实验室（Conductance Lab）**旗下、面向 AI 教学而构建的人类知识树：**学科 → 课程 → 知识点**三层，用前置 / 延伸 / 关联连成一张可被机器读取的关系网。内容重心在**嵌入式系统与电子设计竞赛（电赛）**，同时收录完整的 12 个学科门类。
+> 这里，学科、课程与知识点交织成一棵面向 AI 的人类知识树。我们从电子信息起步，当前优先整理这一领域的课程、知识点与学习路径，后续逐步补充其他学科内容。现有图谱覆盖 12 个学科门类，已收录的内容以总索引为准。
 >
-> **给 AI 的用法只有一句话：不要去渲染本站页面，直接读下面的 JSON。**
+> 人类阅读页面：[https://ai.conductance-lab.xyz/human/](https://ai.conductance-lab.xyz/human/)
 
-本站是一个纯静态站，知识库就是一包公开的 JSON —— 没有 /api、没有鉴权、不需要注册或密钥。
-把你的 AI 指向 `https://ai.conductance-lab.xyz/`，它读一次总索引就能顺着 `links` 把整棵树拿走。
+知识库提供公开的静态 JSON 文件和 JSON API，AI 和工具无需执行页面脚本。电子信息是当前教育试点，全科图谱仍然开放。
 
-## 先读这个
+## 总索引
 
-- [总索引](https://ai.conductance-lab.xyz/kb/index.json)：规模统计 `counts`、各层取数路径 `files`、知识点 → 分片号 `nodeShard`。
+- [知识库总索引](https://ai.conductance-lab.xyz/api/kb)：规模统计、学科与课程目录、接口路径和知识点分片映射。
+- [静态总索引](https://ai.conductance-lab.xyz/kb/index.json)：无需 API 即可读取的目录及静态文件路径。
+- [电子信息类](https://ai.conductance-lab.xyz/kb/disc/0807.json)：当前试点的学科与课程目录。
+- [静态搜索数据](https://ai.conductance-lab.xyz/kb/search.json)：包含名称、描述和标签，可供客户端检索。
+- [站点说明](https://ai.conductance-lab.xyz/api/kb?kind=site)：知识库定位、共建方向、使用方式和常见问题。
+- [关键词检索](https://ai.conductance-lab.xyz/api/kb?q=电子信息)：搜索学科、课程和知识点。
+- [AI 访问次数](https://ai.conductance-lab.xyz/api/kb?stats=1)：只读统计，不会增加计数。
 
-## 取数规则
+## 取数方式
 
-1. 入口只有 `/kb/index.json`，不要猜别的路径；
-2. 只跟着对象里的 `links` 往下走（`links.disc` / `links.node` 直接就是文件地址）；
-3. 知识点是**分片数组**：先查 `index.json` 的 `nodeShard[id]` 得到分片号 n，再读 `/kb/node/<n>.json`，在数组里按 `id` 找；
-4. 全部只读、无鉴权、无查询参数，错误只有 404。
+1. 从 `https://ai.conductance-lab.xyz/kb/index.json` 或 `https://ai.conductance-lab.xyz/api/kb` 开始。
+2. 依据总索引中的 `staticFiles`、`files` 和对象里的 `links` 读取学科、课程及知识点。静态知识点分片按总索引的 `nodeShard` 映射查找。
+3. 使用 `/api/kb?q=<关键词>` 检索，或按 `kind` 与 `id` 查询索引中列出的课程、学科和知识点分片。
+4. 知识点对象的 `pre`、`next`、`rel` 字段分别表示先修、延伸与关联知识点。
 
-## 文件清单
+## 主要接口
 
-- [/kb/index.json](https://ai.conductance-lab.xyz/kb/index.json) —— 总索引（先读这个）
-- [/kb/site.json](https://ai.conductance-lab.xyz/kb/site.json) —— 站点说明：这是什么、怎么用、FAQ
-- [/kb/search.json](https://ai.conductance-lab.xyz/kb/search.json) —— 检索表 `[id, 名称, 英文名, 'course' | 'node']`，做子串匹配
-- `/kb/disc/<学科代码>.json` —— 一个学科下的课程清单
-- `/kb/course/<课程id>.json` —— 一门课的知识点清单 + 按课内依赖排好序的教学路线 `outline`
-- `/kb/node/<分片号>.json` —— 知识点分片（每片 ≤250），每项带 `pre` / `next` / `rel`
+- `/api/kb`：总索引。
+- `/api/kb?kind=site`：站点说明。
+- `/api/kb?q=<关键词>`：关键词检索。
+- `/api/kb?kind=disc&id=<学科代码>`：学科及课程。
+- `/api/kb?kind=course&id=<课程id>`：课程介绍、知识点与课内学习路线。
+- `/api/kb?kind=node&id=<知识点id>`：单个知识点。
+- `/api/kb?kind=node-shard&id=<分片号>`：知识点分片。
 
-## 规模
-
-12 个门类、92 个专业类、178 门课程、2949 个知识点（以 `index.json` 的 `counts` 为准，不要硬编码）。
-
-## 边界
-
-本站自带的站内聊天**只讲解这个知识库是什么、怎么用**（概况与用法）。
-概念讲解、学习路线、跨课程推理这类工作请在你读完 JSON 之后自己完成 —— 那才是本站想让你做的事。
+欢迎电子信息及其他领域的同行、教师与学习者补充专业知识、教学经验与校订建议。

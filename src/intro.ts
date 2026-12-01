@@ -6,7 +6,7 @@
 //   两边永远同开同合、同时指向同一个对象 —— 所以这里**不保存任何状态**，
 //   只提供 `show(focus)` 一个渲染入口，状态机在 sidebar.ts。
 //
-// ★ focus === null（总图例页、什么都没选）→ 显示 AICLASS CENTER 的品牌介绍。
+// ★ focus === null（总图例页、什么都没选）→ 显示知识库介绍。
 //
 // 约定与 panel/hud 一脉相承：**唯一**知道右侧 DOM 的地方。
 // 可点元素统一用 data 属性（data-disc / data-course / data-node），由这里转发给 hooks.onPick。
@@ -24,6 +24,7 @@ import {
 import { R_COURSE, R_DOWN, R_RELATED, R_SELF, R_UP, rolesOf, type Graph } from './graph'
 import { esc } from './text'
 import { paintFavicon } from './favicon'
+import { KB_URL } from './api'
 
 /** 当前聚焦：null = 什么都没选（总览） */
 export type Focus = { kind: 'disc' | 'course' | 'node'; id: number } | null
@@ -191,15 +192,16 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
       ? `<section class="ivSec${tone ? ' ivSec--' + tone : ''}"><div class="ivTitle">${title}</div>${body}</section>`
       : ''
 
-  /**
-   * ★ 首页的「已运行」计时：从 **2026-11-08 00:00（本地时间）** 起算。
-   *   · 拆成 年 / 天 / 时 / 分 / 秒 五段，**缺的补 0**（用户要求：没有就填 0）；
-   *   · 一秒按 365 天算年（纯展示用，不做日历换算）；
-   *   · 每秒只重写那五个 <b>，不重绘面板；未到上线时刻按 0 显示（max(0, …)），不会出现负数。
-   *   ⚠ 中间多留了一个「分」：只给 年/天/时/秒 的话，秒数每满 60 会跳回 0，
-   *     看起来像坏了；要严格四段就去掉 parts.m 那一段。
-   */
-  const RUN_START = new Date(2026, 10, 8, 0, 0, 0).getTime() // 月份 0 基：10 = 11 月
+  // 首页「已运行」从 2026-11-08 00:00（本地时间）起算，按年 / 天 / 时 / 分 / 秒展示。
+  const RUN_START = new Date(2026, 10, 8, 0, 0, 0).getTime()
+  const UPTIME_UNITS = [
+    ['y', '年'],
+    ['d', '天'],
+    ['h', '时'],
+    ['m', '分'],
+    ['s', '秒'],
+  ] as const
+
   function uptimeParts(): { y: number; d: number; h: number; m: number; s: number } {
     let sec = Math.max(0, Math.floor((Date.now() - RUN_START) / 1000))
     const y = Math.floor(sec / 31536000)
@@ -211,50 +213,29 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
     const m = Math.floor(sec / 60)
     return { y, d, h, m, s: sec - m * 60 }
   }
-  const UPTIME_UNITS = [
-    ['y', '年'],
-    ['d', '天'],
-    ['h', '时'],
-    ['m', '分'],
-    ['s', '秒'],
-  ] as const
-  /**
-   * 时 / 分 / 秒 **个位补 0**（00 01 02 …）：三个数字等宽，秒数跳动时不会左右推挤。
-   * 年 / 天 不补（它们不是滚动的个位，补了反而像编号）。
-   */
+
   function fmtUnit(k: (typeof UPTIME_UNITS)[number][0], v: number): string {
     return k === 'h' || k === 'm' || k === 's' ? String(v).padStart(2, '0') : String(v)
   }
+
   function updateUptime(): void {
     const box = scroll.querySelector<HTMLElement>('[data-uptime]')
     if (!box) return
     const p = uptimeParts()
     for (const [k] of UPTIME_UNITS) {
       const el = box.querySelector<HTMLElement>(`[data-u="${k}"]`)
-      const t = fmtUnit(k, p[k])
-      if (el && el.textContent !== t) el.textContent = t
+      const value = fmtUnit(k, p[k])
+      if (el && el.textContent !== value) el.textContent = value
     }
   }
 
-  // ══ 1. 总览（什么都没选）：人类知识树 / 首页文案 ════════════════════════
-  /**
-   * ★ 首页文案 = **用户亲手写的定稿**（2026-11-11 版），逐句照抄，不要再"优化"措辞。
-   *   结构：`## 人类知识树` → `# AICLASS CENTER` → 一句定位（加粗）
-   *   → 规模卡 / 已运行 / AI 访问 → `.ivManifesto` 五段：
-   *   ① 三层交织成一棵知识树 / 资料与经验扎根其间 / 每个节点注入纵深
-   *   ② 始终开源；**知识，不属于某个时代，也不止于某种智能。**（句内加粗）
-   *   ③ **将「AICLASS.CENTER」告诉你的 AI，即可接入这片知识世界。**
-   *   ④ 以机器可读的方式向 AI 开放；仍为人类留一扇温和的窗口
-   *   ⑤ **人类曾仰望星空；如今，将知识交予新的智能，继续远行。**
-   *   ⚠ ③⑤ 是**独立的题眼段**（`class="ivQuote"` 整段加粗），② 只是句内加粗，别弄混。
-   *   ⚠ 别再往里加统计数字 / 条目 / 小节标题 / 界面走读 —— 用户要的就是这篇纯文字。
-   */
+  // ══ 1. 总览（什么都没选）：人类知识树 ═════════════════════════════════
   function renderBrand(): string {
     pendingDesc = ''
     return `
       <div class="ivHero">
         <div class="ivKind"><i class="ivDot" style="background:linear-gradient(135deg,#5eead4,#a78bfa)"></i>人类知识树</div>
-        <h2 class="ivH2">AICLASS<span class="ivThin">CENTER</span></h2>
+        <h2 class="ivH2">电导实验室<span class="ivThin">AI知识库</span></h2>
         <p class="ivLead"><b>一座为 AI 教学而构建的知识世界。</b></p>
       </div>
       ${stats([
@@ -268,18 +249,13 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
           <span class="ivRunVals">${(() => {
             const p = uptimeParts()
             return UPTIME_UNITS.map(
-              ([k, u]) => `<span class="ivRunU"><b data-u="${k}">${fmtUnit(k, p[k])}</b><i>${u}</i></span>`,
+              ([k, unit]) => `<span class="ivRunU"><b data-u="${k}">${fmtUnit(k, p[k])}</b><i>${unit}</i></span>`,
             ).join('')
           })()}</span>
         </div>
         <div class="ivRunRow">
-          <!-- ★「AI 访问」= 整座知识库被 AI 链接 / 取数的次数（KV: page_analytics/ai_fetch_count，
-               每成功读一次知识库就 +1），**不是**顶部星芒提问的次数。
-               内测期不对外展示数字（用户要求），只标「内测中」。
-               ⚠ 本站已经没有 /api 路由（知识库是 /kb/** 静态文件），要在前端展示这个数字，
-                 得另开一个读计数的入口；目前只有站内聊天在服务端累加它。 -->
           <span class="ivRunTitle">AI 访问</span>
-          <span class="ivRunVals"><span class="ivRunBadge">内测中</span></span>
+          <span class="ivRunVals"><span class="ivRunU"><b data-ai-view-count>读取中</b><i data-ai-view-unit hidden>次</i></span></span>
         </div>
       </div>
       <div class="ivManifesto">
@@ -287,12 +263,31 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
         海量教学资料与人类经验扎根其间，为每个节点注入理解与讲授的纵深。</p>
         <p>这座知识世界始终开源，向所有智能与所有时代敞开。
         <b>知识，不属于某个时代，也不止于某种智能。</b></p>
-        <p class="ivQuote"><b>将「AICLASS.CENTER」告诉你的 AI，即可接入这片知识世界。</b></p>
+        <p class="ivQuote"><b>将「ai.conductance-lab.xyz」告诉你的 AI，即可接入这片知识世界。</b></p>
         <p>整座知识体系以机器可读的方式向 AI 开放。
         我们仍为人类留下一页，作为一扇温和的窗口，
         让那些想回来看看的人，得以一览这棵知识树，以及它所连接的广阔知识世界。</p>
+        <p><b>眼下，我们从电子信息开始。也欢迎各领域的同行，留下所知。</b></p>
         <p class="ivQuote ivQuote--end"><b>人类曾仰望星空；如今，将知识交予新的智能，继续远行。</b></p>
       </div>`
+  }
+
+  async function refreshAiViewCount(): Promise<void> {
+    const target = scroll.querySelector<HTMLElement>('[data-ai-view-count]')
+    if (!target) return
+    const unit = scroll.querySelector<HTMLElement>('[data-ai-view-unit]')
+    try {
+      const response = await fetch(`${KB_URL}?stats=1`, { cache: 'no-store' })
+      if (!response.ok) throw new Error('counter unavailable')
+      const result = await response.json()
+      const count = Number(result?.data?.ai_view_count)
+      if (!Number.isSafeInteger(count) || count < 0) throw new Error('invalid counter')
+      target.textContent = count.toLocaleString('en-US')
+      if (unit) unit.hidden = false
+    } catch {
+      target.textContent = '暂不可用'
+      if (unit) unit.hidden = true
+    }
   }
 
   // ══ 2. 学科介绍 ════════════════════════════════════════════════════════
@@ -442,7 +437,6 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
     else if (el.dataset.node !== undefined) hooks.onPick({ kind: 'node', id: Number(el.dataset.node) })
   })
 
-  // 首页「已运行」每秒走一格（整页只这一个定时器）
   window.setInterval(updateUptime, 1000)
 
   return {
@@ -456,6 +450,7 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
       scroll.innerHTML =
         head +
         (!focus ? renderBrand() : focus.kind === 'disc' ? renderDisc(focus.id) : focus.kind === 'course' ? renderCourse(focus.id) : renderNode(focus.id))
+      if (!focus) void refreshAiViewCount()
       // ★ 描述走流式（模拟 AI 实时生成）；没有 desc 就把占位的空块整个拿掉，不留空隙
       const descEl = scroll.querySelector<HTMLElement>('.ivDesc')
       if (descEl) {
@@ -463,9 +458,8 @@ export function createIntro(g: Graph, hooks: IntroHooks): Intro {
         else descEl.remove()
       }
       scroll.scrollTop = 0
-      // 首页有「已运行」计数：每次切换都先写一个当下值（之后由 1s 定时器接着刷）
       updateUptime()
-      // 顶部那行"人类知识树 / 学科 / 课程 / 知识点"的色条跟着走，整栏一眼知道自己在看哪一层
+      // 顶部的知识库 / 学科 / 课程 / 知识点色条随当前选择切换
       hud.dataset.kind = focus ? focus.kind : 'brand'
     },
     paintThemeColors(colors) {

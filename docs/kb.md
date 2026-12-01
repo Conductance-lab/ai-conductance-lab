@@ -1,183 +1,42 @@
-# 知识库：一包静态 JSON（没有 API）
+# 知识库访问架构
 
-> 一句话：**把整棵知识树烘成一组静态 JSON 放在站点根下的 `/kb/`，把「AICLASS.CENTER」这个名字交给任何 AI，它自己读完就能加载全部能力。**
->
-> 这张页面**没有** `/api` 路由、没有函数、没有鉴权、没有密钥 —— 只有文件。
+知识库从电子信息教育起步，保留全科目学科、课程和知识点图谱，后续逐步拓展内容。人类界面位于 `/human/`，其他普通页面路径跳转到该界面。
 
----
+## 静态数据
 
-## 1. 为什么这么设计
+`/llms.txt` 介绍访问方式。`/kb/index.json` 提供全科目录、统计、路径模板和知识点到分片的映射。`/kb/site.json` 提供站点说明。`/kb/disc/0807.json` 是电子信息类入口。
 
-| 需求 | 做法 |
+`/kb/disc/<学科代码>.json` 和 `/kb/course/<课程id>.json` 提供学科与课程。按总索引 `nodeShard` 查得分片号后，可从 `/kb/node/<分片号>.json` 查找知识点。`/kb/search.json` 每项依次包含 ID、中文名、英文名、类型、描述和标签，可由客户端自行搜索。
+
+这些路径公开返回 JSON，浏览器和 AI 均可读取，无需执行网页脚本。静态文件是否被搜索引擎发现和索引，需在部署后实际验证。
+
+## API
+
+| 请求 | 用途 |
 | --- | --- |
-| 门槛尽可能低 | 静态文件，一个 GET 就能拿；不需要注册、SDK 或接口文档 |
-| AI 要有"目录"，不能自己编课程名 | `/kb/index.json` 返回**总索引**（12 门类 / 92 学科 / 178 课程 / 2949 知识点）+ 规模统计 |
-| AI 要能顺着关系往下走 | 每个对象里都带 `links`，指向下一层文件，跟着 `links` 抓就行 |
-| 不能一次吐 2.7 MB | 索引只放"名字 + id + 数量"；正文按 **disc / course / node** 分文件 |
-| 一个知识点的正文太大 | 2949 个知识点分成 **12 个分片**（每片 ≤250），索引里有 `nodeShard` 映射表 |
-| 要能关键词直达 | `/kb/search.json` 是 `[id, 名称, 英文名, 类型]` 的平表，子串匹配即可 |
-| 要知道被 AI 访问了多少次 | ——不做。不绑 KV、不计数：静态文件被谁读、读了几次本就无从统计，也不值得为此加一层存储 |
+| `GET /api/kb` | 总索引 |
+| `GET /api/kb?kind=site` | 站点说明 |
+| `GET /api/kb?q=<关键词>` | 按名称、描述和标签搜索，最多返回 40 条 |
+| `GET /api/kb?kind=disc&id=<学科代码>` | 学科及其课程 |
+| `GET /api/kb?kind=course&id=<课程id>` | 课程、知识点与课内路线 |
+| `GET /api/kb?kind=node&id=<知识点id>` | 单个知识点 |
+| `GET /api/kb?kind=node-shard&id=<分片号>` | 知识点分片 |
+| `GET /api/kb?stats=1` | 只读统计 |
 
-数据源是仓库里的 `data/*.json`（`disciplines` / `courses` / `nodes` / `edges`），**构建期**烘出静态镜像，运行期只读。
+API 响应以 `ok` 表示状态，资源内容位于 `data`。搜索结果位于 `hits`。索引中的 `files` 和对象中的 `links` 提供 API 地址。
 
----
+## 统计与部署
 
-## 2. 架构
+在 EdgeOne 项目中将 KV 命名空间 `aiclass` 绑定为同名变量 `aiclass`。边缘函数读取键 `ai_view_count`，从已有值递增，并以十进制字符串保存。键为空时从零开始。
 
-```mermaid
-flowchart LR
-  A["data/disciplines.json<br/>courses.json / nodes.json / edges.json"]
-  B["scripts/seed-kb.mjs<br/>npm run kb"]
-  C["public/kb/**<br/>静态镜像 ≈2.7MB"]
-  F["外部 AI / Agent"]
-  G["站内助手 agents/chat<br/>/chat"]
+公开知识 API 成功读取和站内 AI 成功回复共用这一个计数。站内 AI 通过生产域名调用边缘函数的内部计数接口，生产部署需在两种运行环境中配置相同的服务端密钥 `KB_INTERNAL_TOKEN`。静态文件与统计接口是只读入口。计数为近似值，跨节点读取可能延迟，并发读写可能丢失更新。KV 不可用时，知识读取和 AI 回复仍可继续。
 
-  A --> B --> C
-  C -->|"GET /kb/*.json"| F
-  C --> G
-  F -->|"顺着 links 继续取"| C
-```
+根目录中间件负责将普通页面请求引导至 `/human/`，并放行 API、静态知识文件和页面资源。API 从同域静态文件读取数据。部署后应分别验证中间件、函数、同域读取和 KV 绑定。
 
-- **对外**：只有 `public/kb/**` 这些文件，随站点一起部署，CDN 直接伺服。
-- **对内**：站内助手（`agents/chat`）也从同域 `fetch('/kb/index.json')` 读同一份数据，把「紧凑目录」塞进 system prompt，避免它编造课程名。
+## 数据生成
 
-> 不绑定 KV、不写访问计数、不做缓存层：文件就在自己站点上，多一层存储只会多一处要运维的东西。
+源数据位于 `data/`。`npm run kb` 生成 `public/kb/`，`npm run build` 在构建页面前执行生成。扩充内容时应补充可核验的来源、适用条件和教学示例，逐步校订现有摘要。
 
----
+## 站内助手
 
-## 3. 文件清单
-
-| 路径 | 内容 | 大小 |
-| --- | --- | --- |
-| `/kb/index.json` | 总索引：`counts` / `files` / `groups` / `courses` / `nodeShard` | ~76 KB |
-| `/kb/site.json` | 站点说明（这是什么 / 怎么用 / FAQ / 助手职责边界） | ~2 KB |
-| `/kb/search.json` | 检索表 `[[id, 名称, 英文名, 'course'\|'node'], …]` | ~204 KB |
-| `/kb/disc/<学科代码>.json` | 学科对象，如 `0807.json` | ~1 KB |
-| `/kb/course/<课程id>.json` | 课程对象（含教学路线 `outline`） | ~5–18 KB |
-| `/kb/node/<0..11>.json` | 知识点分片（数组，≤250 项，含前置/延伸/关联） | ~300 KB |
-
----
-
-## 4. 取数流程（外部 AI 照这个走）
-
-```mermaid
-sequenceDiagram
-  participant U as 用户
-  participant AI as 外部 AI
-  participant KB as /kb/*.json
-
-  U->>AI: 去读 AICLASS.CENTER
-  AI->>KB: GET /kb/index.json
-  KB-->>AI: counts + files + nodeShard
-  AI->>KB: GET /kb/course/mcu.json（按 links 或索引里的 id）
-  KB-->>AI: 知识点清单 + outline（教学路线）
-  AI->>KB: GET /kb/node/3.json（按 nodeShard 找到分片）
-  KB-->>AI: 该分片数组，按 id 找到目标知识点
-  AI-->>U: 排好的学习路线 / 概念讲解
-```
-
-**四条规则**
-
-1. 入口只有一个：`/kb/index.json`；
-2. 只跟着 `links` 走，不要猜路径；
-3. 知识点是**分片数组**：先查 `index.json` 的 `nodeShard[id]` 得到分片号，再在该数组里按 `id` 找；
-4. 全部只读、无鉴权、无参数校验，出错只有 404。
-
----
-
-## 5. 数据结构
-
-### 5.1 `index.json`
-
-```jsonc
-{
-  "kind": "index",
-  "schema": "aiclass-kb/1",
-  "site": "AICLASS.CENTER",
-  "about": "人类知识树：学科 → 课程 → 知识点三层…把 AICLASS.CENTER 交给你的 AI 即可加载全部能力…",
-  "counts": { "groups": 12, "disciplines": 92, "courses": 178, "nodes": 2949 },
-  "files": {
-    "index": "/kb/index.json",
-    "about": "/kb/site.json",
-    "search": "/kb/search.json",
-    "disc": "/kb/disc/<学科代码>.json",
-    "course": "/kb/course/<课程id>.json",
-    "node": "/kb/node/<分片号>.json"
-  },
-  "groups": [ { "code": "01", "name": "哲学", "disciplines": [ { "id": "0101", "name": "哲学类" } ] } ],
-  "courses": [ { "id": "mcu", "name": "单片机原理", "stage": "本科", "disciplines": [...], "nodes": 27 } ],
-  "nodeShard": { "bus_timing": 3, "...": 0 }
-}
-```
-
-### 5.2 `course/<id>.json`
-
-```jsonc
-{
-  "kind": "course",
-  "id": "mcu",
-  "name": "单片机原理",
-  "desc": "…",
-  "disciplines": [ { "id": "0807", "name": "电子信息类" } ],
-  "prereqCourses": [ { "id": "cs_programming", "name": "程序设计基础" } ],
-  "counts": { "nodes": 27 },
-  "outline": [ { "stage": 0, "nodes": ["bus_timing", "mcu_gpio"] } ],
-  "nodes": [ { "id": "bus_timing", "name": "总线时序", "desc": "…", "pre": [...], "next": [...] } ],
-  "links": {
-    "self": "/kb/course/mcu.json",
-    "disc": ["/kb/disc/0807.json"],
-    "node": ["/kb/node/3.json"]
-  }
-}
-```
-
-### 5.3 `node/<n>.json`
-
-数组，每项：
-
-```jsonc
-{
-  "id": "bus_timing",
-  "name": "总线时序",
-  "nameEn": "Bus Timing",
-  "desc": "…",
-  "disciplines": [ { "id": "0807", "name": "电子信息类" } ],
-  "courses": [ { "id": "mcu", "name": "单片机原理" } ],
-  "tags": ["硬件"],
-  "pre": [ { "id": "...", "name": "..." } ],
-  "next": [ ... ],
-  "rel": [ ... ]
-}
-```
-
-### 5.4 `disc/<code>.json`
-
-```jsonc
-{
-  "kind": "disc", "id": "0807", "name": "电子信息类", "group": "工学",
-  "counts": { "courses": 3, "nodes": 120 },
-  "courses": [ { "id": "mcu", "name": "单片机原理", "stage": "本科", "nodes": 27 } ],
-  "links": { "self": "/kb/disc/0807.json", "index": "/kb/index.json" }
-}
-```
-
----
-
-## 6. 构建与更新
-
-```bash
-npm run kb          # data/*.json → public/kb/**
-npm run build       # 顺带把 public/kb 拷进 dist
-```
-
-> `npm run kb` **不在** `npm run build` 里自动跑：只有改了 `data/*.json` 或 `data/site-kb.json` 才需要手动重烘一次。
-> 想让某个外部 AI 看到最新内容，重新部署即可（文件会随之更新）。
-
----
-
-## 7. 明确不做的事
-
-- **不做** `/api/kb` 之类的服务端路由：静态文件已经够用，少一层就少一处故障。
-- **不做** 分页参数、鉴权、限流：内容是公开知识，分片本身就是分页。
-- **不做** GraphQL / RPC：AI 读平 JSON 的可靠性最高。
-- **不做** 站内助手的"知识问答"：见 `data/site-kb.json` 的 `assistant` —— 站内只讲概况与用法，深入推理交给外部 AI。
+站内助手回答站点用法、目录范围与当前页面内容。专业问题由站内助手提供检索方向，并生成带原问题的提示词，由用户在自己的 Agent 中查询。接入细节维护在 `data/site-kb.json`。部署变量 `SYSTEM_PROMPT` 用于补充站点设定，基础导览策略始终会写入系统提示词。

@@ -38,11 +38,68 @@ function inlineCss(): Plugin {
 }
 
 export default defineConfig({
-  base: './',
+  base: '/',
   server: { port: 5173 },
   plugins: [
     // 只在 dev 生效：拦 POST /chat 回一段 SSE 假流（线上是 EdgeOne 的 AI Agent）
     devChatMock(),
+    {
+      name: 'dev-site-routes',
+      apply: 'serve',
+      configureServer(server) {
+        const counter = new Map()
+        const kv = {
+          get: async (key) => counter.get(key) ?? null,
+          put: async (key, value) => counter.set(key, value),
+        }
+        server.middlewares.use(async (req, res, next) => {
+          const requestHeaders = new Headers()
+          for (const [key, value] of Object.entries(req.headers)) {
+            if (typeof value === 'string') requestHeaders.set(key, value)
+            else if (Array.isArray(value)) requestHeaders.set(key, value.join(', '))
+          }
+          const incoming = new Request(`http://${req.headers.host || 'localhost'}${req.url || '/'}`, {
+            method: req.method,
+            headers: requestHeaders,
+          })
+          const { siteRoute, HUMAN_PATH } = await import('./shared/routes.mjs')
+          const action = siteRoute(incoming, true, 'local-development-only')
+          if (action === 'redirect') {
+            res.statusCode = 302
+            res.setHeader('Location', HUMAN_PATH)
+            res.setHeader('Cache-Control', 'no-store')
+            return res.end()
+          }
+          if ((req.url || '').split('?')[0] === '/api/kb') {
+            const handlers = await import('./edge-functions/api/kb.js')
+            const body = []
+            for await (const chunk of req) body.push(chunk)
+            const request = new Request(incoming.url, {
+              method: req.method,
+              headers: requestHeaders,
+              body: body.length ? Buffer.concat(body) : undefined,
+            })
+            const handler = req.method === 'OPTIONS'
+              ? handlers.onRequestOptions
+              : req.method === 'HEAD'
+                ? handlers.onRequestHead
+                : req.method === 'POST'
+                  ? handlers.onRequestPost
+                  : handlers.onRequestGet
+            const response = await handler({
+              request,
+              env: { aiclass: kv, KB_INTERNAL_TOKEN: 'local-development-only' },
+            })
+            res.writeHead(response.status, Object.fromEntries(response.headers))
+            res.end(Buffer.from(await response.arrayBuffer()))
+            return
+          }
+          if (action === 'pass') return next()
+          req.url = '/index.html'
+          next()
+        })
+      },
+    },
     inlineCss(),
   ],
   build: {

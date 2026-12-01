@@ -47,7 +47,7 @@ async function obtainLayout(
   onProgress: (f: number) => void = () => {},
 ): Promise<{ pos: Float32Array; meta: LayoutMeta; baked: boolean }> {
   try {
-    const res = await fetch('layout.json', { cache: 'no-cache' })
+    const res = await fetch('/layout.json', { cache: 'no-cache' })
     if (res.ok) {
       const baked = JSON.parse(await readWithProgress(res, onProgress)) as { signature: number; n: number; pos: number[] }
       onProgress(1)

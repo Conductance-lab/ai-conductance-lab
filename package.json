@@ -1,12 +1,12 @@
 {
-  "name": "aiclass-center",
+  "name": "conductance-lab-knowledge-base",
   "private": true,
   "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "precompute": "esbuild scripts/precompute-layout.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/precompute.mjs --log-level=warning && node node_modules/.cache/precompute.mjs",
-    "build": "npm run precompute && tsc && vite build",
+    "build": "npm run kb && npm run precompute && tsc && vite build",
     "preview": "vite preview",
     "validate": "node scripts/validate.mjs",
     "audit": "node scripts/validate.mjs --audit",
@@ -15,6 +15,8 @@
     "check": "node scripts/validate.mjs && tsc --noEmit"
   },
   "dependencies": {
+    "dompurify": "^3.5.0",
+    "marked": "^18.3.0",
     "three": "^0.170.0"
   },
   "devDependencies": {
